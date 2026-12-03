@@ -1,0 +1,24 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Email": "kavinunethsarakoswattage@gmail.com",
+                "Name": "Kavinu Nethsara"
+            }
+        ],
+        "Category": "Application Launchers",
+        "Description": "A full-screen launcher inspired by Windows 8 Start Screen",
+        "EnabledByDefault": true,
+        "Icon": "start-here-kde",
+        "Id": "com.github.zakius.tiledstart",
+        "License": "LGPL-2.1+",
+        "Name": "Tiled Start",
+        "Version": "2.3",
+        "Website": ""
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-Provides": [
+        "org.kde.plasma.launchermenu"
+    ]
+}

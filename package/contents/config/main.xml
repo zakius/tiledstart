@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0
+      http://www.kde.org/standards/kcfg/1.0/kcfg.xsd" >
+  <kcfgfile name="" />
+
+  <group name="General">
+    <entry name="icon" type="String">
+      <label>The name of the icon to use for the compact representation (e.g. on a small panel).</label>
+      <default>start-here-kde-symbolic</default>
+    </entry>
+    <entry name="label" type="String">
+      <label>Text label</label>
+      <default></default>
+    </entry>
+    <entry name="cellSize" type="Int">
+      <default>10</default>
+    </entry>
+
+    <entry name="favoriteSystemActions" type="StringList">
+      <label>List of system action favorites.</label>
+      <default>logout,reboot,shutdown</default>
+    </entry>
+    <entry name="favoritesPortedToKAstats" type="Bool">
+      <default>false</default>
+    </entry>
+
+    <entry name="tiles" type="String">
+      <default>[{"metadata":{"name":"Dolphin","icon":"org.kde.dolphin","useCustomBack":false,"useCustomFront":false,"frontColor":{"r":0.019607843831181526,"g":0.019607843831181526,"b":0.019607843831181526,"a":1,"hsvHue":-1,"hsvSaturation":0,"hsvValue":0.019607843831181526,"hslHue":-1,"hslSaturation":0,"hslLightness":0.019607843831181526,"valid":true},"actionType":0,"action":"org.kde.dolphin.desktop"},"plugin":"icon","tileWidth":2,"tileHeight":2,"column":0,"row":0},{"metadata":{"name":"Discover","icon":"plasmadiscover","useCustomBack":false,"useCustomFront":false,"frontColor":{"r":0.019607843831181526,"g":0.019607843831181526,"b":0.019607843831181526,"a":1,"hsvHue":-1,"hsvSaturation":0,"hsvValue":0.019607843831181526,"hslHue":-1,"hslSaturation":0,"hslLightness":0.019607843831181526,"valid":true},"actionType":0,"action":"org.kde.discover.desktop"},"plugin":"icon","tileWidth":2,"tileHeight":2,"column":2,"row":0},{"metadata":{"name":"Gwenview","icon":"org.kde.gwenview","useCustomBack":false,"useCustomFront":false,"frontColor":{"r":0.019607843831181526,"g":0.019607843831181526,"b":0.019607843831181526,"a":1,"hsvHue":-1,"hsvSaturation":0,"hsvValue":0.019607843831181526,"hslHue":-1,"hslSaturation":0,"hslLightness":0.019607843831181526,"valid":true},"actionType":0,"action":"org.kde.gwenview.desktop"},"plugin":"icon","tileWidth":2,"tileHeight":2,"column":6,"row":0},{"metadata":{"name":"KWrite","icon":"kwrite","useCustomBack":false,"useCustomFront":false,"frontColor":{"r":0.019607843831181526,"g":0.019607843831181526,"b":0.019607843831181526,"a":1,"hsvHue":-1,"hsvSaturation":0,"hsvValue":0.019607843831181526,"hslHue":-1,"hslSaturation":0,"hslLightness":0.019607843831181526,"valid":true},"actionType":0,"action":"org.kde.kwrite.desktop"},"plugin":"icon","tileWidth":2,"tileHeight":2,"column":4,"row":0}]</default>
+    </entry>
+
+    <entry name="firstRun" type="Bool">
+      <default>true</default>
+    </entry>
+
+  </group>
+
+  <group name="Appearance">
+    <entry name="useBackgroundImage" type="Bool">
+      <default>false</default>
+    </entry>
+    <entry name="backgroundImage" type="String">
+      <default> </default>
+    </entry>
+    <entry name="backgroundImageBlur" type="Int">
+      <default>100</default>
+      <max>100</max>
+      <min>0</min>
+    </entry>
+    <entry name="backgroundImageBlurMultiplier" type="Int">
+      <default>1</default>
+      <max>5</max>
+      <min>0</min>
+    </entry>
+    <entry name="backgroundOpacity" type="Int">
+      <default>65</default>
+    </entry>
+    <entry name="overlayOpacity" type="Int">
+      <default>65</default>
+    </entry>
+    <entry name="displayUserInfo" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="userInfoStyle" type="Int">
+      <default>0</default>
+    </entry>
+    <entry name="showLogoutButton" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="showLockButton" type="Bool">
+      <default>true</default>
+    </entry>
+  </group>
+
+</kcfg>
