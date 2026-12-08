@@ -14,6 +14,23 @@ Kavinu Nethsara:
 
 Plugin id: `com.github.zakius.tiledstart`.
 
+## Keyboard behaviour to port
+
+What the Tiled Launcher patches do, and this widget should too:
+
+- The menu opens with the tiles focused but no cursor shown, and the app list hidden.
+- Any letter shows the app list and types into the search.
+- The first arrow puts the cursor on the top-left tile.
+- Arrow presses on a focused tile never reach `Grid.qml`, because its `ScrollView` eats them: handle them in
+  `Tile.qml`.
+
+A reinstall of Tiled Launcher wipes the git repo inside its installed folder. The patches are backed up as
+`git format-patch` files in `~/dev/tiledlauncher-patches` (apply with `git am`), except the installed repo's later
+WIP commit `14864bb`.
+
+Open: libplasma caps an AppletPopup at 95% of the screen (`appletpopup.cpp`). A `PlasmaCore.Dialog` instead would
+clamp to the available geometry; whether the menu should fill the screen or keep a fixed size is undecided.
+
 ## Install
 
     ./install.sh
