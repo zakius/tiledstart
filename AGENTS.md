@@ -1,0 +1,4 @@
+# tiledstart
+
+- Work happens in `package/` (the widget) and `extras/`. See README.md for what this widget is built from.
+- `upstream/` holds untracked checkouts of the two upstream widgets, for reading and diffing only. Their author wants no AI contributions: their `CLAUDE.md` files state it. Never send AI-made changes upstream (no PRs, issues or patches); the README's "future PRs" are for zakius to make by hand.
