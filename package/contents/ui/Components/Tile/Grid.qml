@@ -333,10 +333,36 @@ Item {
         }
     }
 
-    function addTile(type: string, metadata: variant, len = 2, breadth = 2, col = 0, row = 0, index = 0) {
+    // Without a position, the tile goes to the first spot where it overlaps
+    // no other tile, scanning rows top to bottom.
+    function addTile(type: string, metadata: variant, len = 2, breadth = 2, col = -1, row = -1, index = 0) {
+        if (col < 0 || row < 0) {
+            const spot = freeSpot(len, breadth)
+            col = spot.column
+            row = spot.row
+        }
         itemModel.append({ grid: grid, controller: root, metadata: JSON.stringify(metadata), plugin: type, tileWidth: len, tileHeight: breadth, column: col, row: row });
 
         root.updateGrid();
+    }
+
+    function freeSpot(len, breadth) {
+        const columns = Math.max(len, grid.columns)
+        const overlaps = (col, row) => {
+            for (let i = 0; i < itemModel.count; i++) {
+                const t = itemModel.get(i)
+                if (col < t.column + t.tileWidth && t.column < col + len &&
+                    row < t.row + t.tileHeight && t.row < row + breadth)
+                    return true
+            }
+            return false
+        }
+        for (let row = 0; ; row++) {
+            for (let col = 0; col + len <= columns; col++) {
+                if (!overlaps(col, row))
+                    return { column: col, row: row }
+            }
+        }
     }
 
     function createTile(tile, col = 0, row = 0) {

@@ -67,7 +67,10 @@ Item {
     }
 
     function sync () {
-        if (!root.tileData) return
+        // tileData changes once while the tile is created, before
+        // Component.onCompleted made the config: writing it to the model
+        // then would replace the saved metadata with {}.
+        if (!root.tileData || !root.config) return
 
         root.model.metadata = JSON.stringify(root.tileData)
         let tileInfo = controller.tiles.find((tile) => tile.plugin == root.model.plugin)
