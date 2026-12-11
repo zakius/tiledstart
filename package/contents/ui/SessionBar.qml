@@ -10,6 +10,7 @@ import org.kde.kirigami as Kirigami
 import org.kde.kirigamiaddons.components 1.0 as KirigamiComponents
 import org.kde.plasma.private.sessions as Sessions
 import org.kde.coreaddons 1.0 as KCoreAddons
+import org.kde.plasma.plasma5support as Plasma5Support
 import './Components'
 
 // User, lock and shutdown, in the bottom left corner as in the Windows 10 start menu.
@@ -23,8 +24,19 @@ Item {
         id: sm
     }
 
-    Sessions.SessionsModel {
-        id: sessionsModel
+    Plasma5Support.DataSource {
+        id: executable
+        engine: "executable"
+        connectedSources: []
+        onNewData: source => disconnectSource(source)
+    }
+
+    // Upstream started a new session here (switch user). Logging in as the
+    // same user again then starts a second Plasma session, which fights the
+    // first over the per-user services and hangs the desktop.
+    function openAccountSettings() {
+        executable.connectSource("systemsettings kcm_users")
+        root.toggle()
     }
 
     KCoreAddons.KUser {
@@ -72,10 +84,10 @@ Item {
                 id: mouseArea
                 hoverEnabled: true
                 anchors.fill: parent
-                onClicked: sessionsModel.startNewSession(sessionsModel.shouldLock)
+                onClicked: root.openAccountSettings()
             }
 
-            Keys.onReturnPressed: sessionsModel.startNewSession(sessionsModel.shouldLock)
+            Keys.onReturnPressed: root.openAccountSettings()
         }
         ToolbarButton {
             id: lockIcon
