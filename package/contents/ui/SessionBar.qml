@@ -7,7 +7,6 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
-import org.kde.kirigamiaddons.components 1.0 as KirigamiComponents
 import org.kde.plasma.private.sessions as Sessions
 import org.kde.coreaddons 1.0 as KCoreAddons
 import org.kde.plasma.plasma5support as Plasma5Support
@@ -60,7 +59,10 @@ Item {
             radius: height
 
 
-            KirigamiComponents.Avatar {
+            // A round picture, or initials without one. Not Kirigami's Avatar:
+            // its "user" icon placeholder searched the icon theme on disk
+            // while the menu's first frame was prepared.
+            Rectangle {
                 id: userIcon
 
                 anchors.left: parent.left
@@ -68,9 +70,36 @@ Item {
                 anchors.margins: Kirigami.Units.mediumSpacing
                 height: Kirigami.Units.gridUnit * 2
                 width: height
+                radius: height / 2
+                color: Kirigami.Theme.alternateBackgroundColor
 
-                name: plasmoid.configuration.userInfoStyle == 0 ? userInfo.fullName : userInfo.loginName
-                source: userInfo.faceIconUrl.toString()
+                Text {
+                    anchors.centerIn: parent
+                    visible: picture.status !== Image.Ready
+                    text: (plasmoid.configuration.userInfoStyle == 0 ? userInfo.fullName : userInfo.loginName)
+                        .split(" ").filter(word => word !== "").slice(0, 2).map(word => word[0].toUpperCase()).join("")
+                    color: Kirigami.Theme.textColor
+                    font.pixelSize: userIcon.height * 0.4
+                }
+
+                // Rounded by ShadowedTexture reading the image directly: a
+                // layer would render it offscreen on the first open.
+                Image {
+                    id: picture
+                    anchors.fill: parent
+                    visible: false
+                    source: userInfo.faceIconUrl
+                    fillMode: Image.PreserveAspectCrop
+                    asynchronous: true
+                    sourceSize: Qt.size(width * Screen.devicePixelRatio, height * Screen.devicePixelRatio)
+                }
+                Kirigami.ShadowedTexture {
+                    anchors.fill: parent
+                    visible: picture.status === Image.Ready
+                    radius: userIcon.radius
+                    color: "transparent"
+                    source: picture
+                }
             }
             Label {
                 id: userLabel
