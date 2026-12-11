@@ -12,7 +12,6 @@
         "useCustomFront": false,
         "backColor": "white",
         "frontColor": "black",
-        "showLabel": true,
-        "rounded": false
+        "showLabel": true
     }
 }

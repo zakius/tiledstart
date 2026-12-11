@@ -46,14 +46,6 @@ FormCard.FormCardPage {
     FormCard.FormCard {
 
         FormCard.FormSwitchDelegate {
-            text: i18n("Rounded corners")
-            checked: config.rounded
-            onCheckedChanged: {
-                config.rounded = checked
-            }
-        }
-
-        FormCard.FormSwitchDelegate {
             text: i18n("Use Album Cover as background")
             checked: config.backCover
             onCheckedChanged: {

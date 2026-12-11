@@ -9,7 +9,6 @@
     "preferredHeight": 7,
     "defaults": {
         "showBackground": true,
-        "roundedCorners": false,
         "showWeeks": false,
         "useCustomBorder": false,
         "borderWidth": 0,
