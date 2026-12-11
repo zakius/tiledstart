@@ -211,28 +211,69 @@ Item {
                         mouse.accepted = false
                         return
                     }
-                    if (item) {
-                        contextMenu.current = item
-                        contextMenu.popup()
-                    }
-                }
-            }
-
-            PlasmaComponents.Menu {
-                id: contextMenu
-                property var current
-                PlasmaComponents.MenuItem{
-                    text: i18n("Add Tile")
-                    icon.name: "application-x-executable"
-                    onClicked: {
-                        tileSelector.position = Qt.point(contextMenu.current.col | 0, contextMenu.current.row | 0)
-                        tileSelector.open()
-                    }
+                    if (item)
+                        root.showCellMenu(item)
                 }
             }
 
         }
 
+    }
+
+    // Context menus are made on each right-click: a menu kept per tile held
+    // about 5 MB for eight tiles. A fresh one each time also because a menu
+    // closed with Escape can stay visible to QML though gone from the
+    // screen, and popup() on it then does nothing.
+    property PlasmaComponents.Menu contextMenu: null
+
+    function showMenu(component: Component, properties) {
+        if (contextMenu)
+            contextMenu.destroy()
+        contextMenu = component.createObject(root, properties)
+        contextMenu.popup()
+    }
+
+    function showTileMenu(tile: Item, index: int) {
+        showMenu(tileMenuComponent, { tile: tile, index: index })
+    }
+
+    function showCellMenu(cell) {
+        showMenu(cellMenuComponent, { cell: cell })
+    }
+
+    Component {
+        id: tileMenuComponent
+        PlasmaComponents.Menu {
+            id: tileMenu
+            property Item tile
+            property int index
+            PlasmaComponents.MenuItem {
+                text: i18n("Edit Tile")
+                icon.name: "editor"
+                onClicked: tileMenu.tile.openEditor()
+            }
+            PlasmaComponents.MenuItem {
+                text: i18n("Delete Tile")
+                icon.name: "delete"
+                onClicked: root.itemModel.remove(tileMenu.index)
+            }
+        }
+    }
+
+    Component {
+        id: cellMenuComponent
+        PlasmaComponents.Menu {
+            id: cellMenu
+            property var cell
+            PlasmaComponents.MenuItem {
+                text: i18n("Add Tile")
+                icon.name: "application-x-executable"
+                onClicked: {
+                    tileSelector.position = Qt.point(cellMenu.cell.col | 0, cellMenu.cell.row | 0)
+                    tileSelector.open()
+                }
+            }
+        }
     }
 
     TileSelector {
