@@ -57,7 +57,6 @@ Item {
 
       onClicked: {
         plasmoid.configuration.firstRun = false
-        guide.destroy()
       }
     }
 
