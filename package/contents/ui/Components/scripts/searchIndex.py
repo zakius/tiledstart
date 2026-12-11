@@ -112,8 +112,9 @@ def theme_dirs(theme, seen):
 
 
 icon_folders = []
+seen_themes = set()
 for theme in [icon_theme(), "hicolor"]:
-    for _, _, folder in theme_dirs(theme, set()):
+    for _, _, folder in theme_dirs(theme, seen_themes):
         if folder not in icon_folders:
             icon_folders.append(folder)
 icon_folders.append("/usr/share/pixmaps")
