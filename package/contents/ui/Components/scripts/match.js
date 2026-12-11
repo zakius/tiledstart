@@ -9,8 +9,13 @@ function fold(text) {
         .replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l")
 }
 
+// By char code: called for most letters of every name on each keystroke,
+// where a regex test made a one-letter string per call.
 function isWordStart(text, i) {
-    return i === 0 || !/[a-z0-9]/.test(text[i - 1])
+    if (i === 0)
+        return true
+    const c = text.charCodeAt(i - 1)
+    return !((c >= 97 && c <= 122) || (c >= 48 && c <= 57)) // a-z, 0-9
 }
 
 // Whole matches only: for long texts such as descriptions, where letters
@@ -42,8 +47,17 @@ function fuzzy(query, text) {
     if (inOrder > 0)
         return inOrder
     if (query.length >= 4) {
+        // One edit leaves one of the query's first two letters among the
+        // word's first two, so the other words are skipped without copying
+        // them out.
+        const q0 = query.charCodeAt(0), q1 = query.charCodeAt(1)
         for (let i = 0; i < text.length; i++) {
-            if (isWordStart(text, i) && withinOneEdit(query, text.substr(i, query.length + 1)))
+            if (!isWordStart(text, i))
+                continue
+            const t0 = text.charCodeAt(i), t1 = text.charCodeAt(i + 1)
+            if (t0 !== q0 && t0 !== q1 && t1 !== q0 && t1 !== q1)
+                continue
+            if (withinOneEdit(query, text.substr(i, query.length + 1)))
                 return 30
         }
     }

@@ -112,8 +112,9 @@ def theme_dirs(theme, seen):
 
 
 icon_folders = []
+seen_themes = set()
 for theme in [icon_theme(), "hicolor"]:
-    for _, _, folder in theme_dirs(theme, set()):
+    for _, _, folder in theme_dirs(theme, seen_themes):
         if folder not in icon_folders:
             icon_folders.append(folder)
 icon_folders.append("/usr/share/pixmaps")
@@ -182,6 +183,6 @@ for storage_id, path in sorted(entries.items()):
         settings.append([storage_id, localized(entry, "Name"), entry.get("Name", ""), icon, entry["Exec"]])
 
 for name in sys.argv[1:]:
-    icons[name] = icon_file(name) or generic_icon
+    icons[name] = icon_file(name)
 
 print(json.dumps({"apps": apps, "settings": settings, "icons": icons, "shrink": shrink}))

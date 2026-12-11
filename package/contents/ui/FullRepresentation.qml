@@ -87,8 +87,8 @@ Kicker.DashboardWindow {
         }
     }
 
+    // RootModel refreshes itself on completion in main.qml.
     Component.onCompleted: {
-        rootModel.refresh();
         kicker.reset.connect(reloadData);
     }
 

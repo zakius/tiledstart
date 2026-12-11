@@ -169,30 +169,32 @@ Item {
                     return { col: col, row: row }
                 }
 
-                // Cell outlines while a tile is dragged, the cell under it highlighted.
-                Canvas {
-                    id: cells
+                // Cell outlines while a tile is dragged, the cell under it
+                // highlighted. Made per drag: a Canvas keeps its grid-sized
+                // image after it is hidden, tens of MB on a 4K screen.
+                Loader {
                     anchors.fill: parent
-                    visible: root.dragMode
-                    opacity: 0.7
-                    onVisibleChanged: requestPaint()
-                    onPaint: {
-                        const ctx = getContext("2d")
-                        ctx.reset()
-                        if (!visible)
-                            return
-                        const size = root.cellSize
-                        for (let row = 0; row < grid.rows; row++) {
-                            for (let col = 0; col < grid.columns; col++) {
-                                const current = grid.current && grid.current.col === col && grid.current.row === row
-                                ctx.fillStyle = current ? Kirigami.Theme.highlightColor : Kirigami.Theme.linkColor
-                                ctx.fillRect(col * size + 2, row * size + 2, size - 4, size - 4)
+                    active: root.dragMode
+                    sourceComponent: Canvas {
+                        id: cells
+                        opacity: 0.7
+                        onAvailableChanged: requestPaint()
+                        onPaint: {
+                            const ctx = getContext("2d")
+                            ctx.reset()
+                            const size = root.cellSize
+                            for (let row = 0; row < grid.rows; row++) {
+                                for (let col = 0; col < grid.columns; col++) {
+                                    const current = grid.current && grid.current.col === col && grid.current.row === row
+                                    ctx.fillStyle = current ? Kirigami.Theme.highlightColor : Kirigami.Theme.linkColor
+                                    ctx.fillRect(col * size + 2, row * size + 2, size - 4, size - 4)
+                                }
                             }
                         }
-                    }
-                    Connections {
-                        target: grid
-                        function onCurrentChanged() { cells.requestPaint() }
+                        Connections {
+                            target: grid
+                            function onCurrentChanged() { cells.requestPaint() }
+                        }
                     }
                 }
             }
