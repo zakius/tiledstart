@@ -11,12 +11,12 @@
 import QtQuick
 import QtCore
 import QtQuick.Dialogs as Dialogs
-import org.kde.kcmutils as KCM
 import org.kde.kirigamiaddons.formcard as FormCard
 
-KCM.SimpleKCM {
+FormCard.FormCardPage {
     id: root
     property alias cfg_useBackgroundImage: useImage.checked
+    property alias cfg_useWallpaper: useWallpaper.checked
     property alias cfg_backgroundImage: imagePath.selectedFile
     property alias cfg_backgroundImageBlur: blurSlider.value
     property alias cfg_backgroundOpacity: opacitySlider.value
@@ -28,76 +28,80 @@ KCM.SimpleKCM {
     property alias cfg_showLockButton: showLock.checked
     property string cfg_backgroundImageDefault
 
-    FormCard.FormCardPage {
-        FormCard.FormHeader {
-            title: i18n("Background")
+    FormCard.FormHeader {
+        title: i18n("Background")
+    }
+    FormCard.FormCard {
+        FormCard.FormSwitchDelegate {
+            id: useImage
+            text: i18n("Background Image")
         }
-        FormCard.FormCard {
-            FormCard.FormSwitchDelegate {
-                id: useImage
-                text: i18n("Background Image")
-            }
-            FormCard.FormButtonDelegate {
-                id: imageSelector
-                enabled: useImage.checked
-                text: i18n("Select Background")
-                onClicked: imagePath.open()
-            }
-            Dialogs.FileDialog {
-                id: imagePath
-                currentFolder: StandardPaths.standardLocations(StandardPaths.PicturesLocation)[0]
-            }
-            FormCard.FormSpinBoxDelegate {
-                id: blurSlider
-                label: i18n("Image Blur")
-                from: 0
-                to: 100
-                stepSize: 1
-                enabled: useImage.checked
-            }
-            FormCard.FormSpinBoxDelegate {
-                id: opacitySlider
-                label: i18n("Background Opacity")
-                from: 0
-                to: 100
-                stepSize: 1
-                enabled: useImage.checked
-            }
-            FormCard.FormSpinBoxDelegate {
-                id: overlaySlider
-                label: i18n("Background Overlay Opacity")
-                from: 0
-                to: 100
-                stepSize: 1
-            }
+        FormCard.FormSwitchDelegate {
+            id: useWallpaper
+            text: i18n("Use desktop wallpaper")
+            description: i18n("Follow the wallpaper of this screen's desktop")
+            enabled: useImage.checked
+        }
+        FormCard.FormButtonDelegate {
+            id: imageSelector
+            enabled: useImage.checked && !useWallpaper.checked
+            text: i18n("Select Background")
+            onClicked: imagePath.open()
+        }
+        Dialogs.FileDialog {
+            id: imagePath
+            currentFolder: StandardPaths.standardLocations(StandardPaths.PicturesLocation)[0]
+        }
+        FormCard.FormSpinBoxDelegate {
+            id: blurSlider
+            label: i18n("Image Blur")
+            from: 0
+            to: 100
+            stepSize: 1
+            enabled: useImage.checked
+        }
+        FormCard.FormSpinBoxDelegate {
+            id: opacitySlider
+            label: i18n("Background Opacity")
+            from: 0
+            to: 100
+            stepSize: 1
+            enabled: useImage.checked
+        }
+        FormCard.FormSpinBoxDelegate {
+            id: overlaySlider
+            label: i18n("Background Overlay Opacity")
+            from: 0
+            to: 100
+            stepSize: 1
+        }
+    }
+
+    FormCard.FormHeader {
+        title: i18n("Toolbar")
+    }
+    FormCard.FormCard {
+        FormCard.FormSwitchDelegate {
+            id: showUser
+            text: i18n("Show User Information")
+        }
+        FormCard.FormComboBoxDelegate {
+            id: userNameStyle
+            text: i18n("Show user name as")
+            model: [
+                i18n("Full Name"),
+                i18n("User Name")
+            ]
+            enabled: showUser.checked
+        }
+        FormCard.FormSwitchDelegate {
+            id: showLock
+            text: i18n("Show lock button")
+        }
+        FormCard.FormSwitchDelegate {
+            id: showLogout
+            text: i18n("Show power button")
         }
 
-        FormCard.FormHeader {
-            title: i18n("Toolbar")
-        }
-        FormCard.FormCard {
-            FormCard.FormSwitchDelegate {
-                id: showUser
-                text: i18n("Show User Information")
-            }
-            FormCard.FormComboBoxDelegate {
-                id: userNameStyle
-                text: i18n("Show user name as")
-                model: [
-                    i18n("Full Name"),
-                    i18n("User Name")
-                ]
-                enabled: showUser.checked
-            }
-            FormCard.FormSwitchDelegate {
-                id: showLock
-                text: i18n("Show lock button")
-            }
-            FormCard.FormSwitchDelegate {
-                id: showLogout
-                text: i18n("Show power button")
-            }
-
-        }
     }
 }

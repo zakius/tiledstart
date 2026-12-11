@@ -3,10 +3,17 @@
     "KPlugin": {
         "Authors": [
             {
+                "Name": "zakius",
+                "Task": "Tiled Start",
+                "Website": "https://github.com/zakius"
+            },
+            {
                 "Email": "kavinunethsarakoswattage@gmail.com",
-                "Name": "Kavinu Nethsara"
+                "Name": "Kavinu Nethsara",
+                "Task": "Original Tiled Screen and Tiled Launcher"
             }
         ],
+        "BugReportUrl": "https://github.com/zakius/tiledstart/issues",
         "Category": "Application Launchers",
         "Description": "A full-screen, Windows 10 style start menu with tiles",
         "EnabledByDefault": true,
