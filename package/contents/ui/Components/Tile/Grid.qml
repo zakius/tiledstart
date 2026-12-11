@@ -8,6 +8,7 @@ import QtQuick.Layouts
 import QtQuick.Controls
 import org.kde.plasma.plasmoid
 import org.kde.plasma.components as PlasmaComponents
+import ".." as Components
 import org.kde.kirigami as Kirigami
 
 import org.kde.plasma.plasma5support as Plasma5Support
@@ -246,16 +247,16 @@ Item {
 
     Component {
         id: tileMenuComponent
-        PlasmaComponents.Menu {
+        Components.SquareMenu {
             id: tileMenu
             property Item tile
             property int index
-            PlasmaComponents.MenuItem {
+            Components.SquareMenuItem {
                 text: i18n("Edit Tile")
                 icon.name: "editor"
                 onClicked: tileMenu.tile.openEditor()
             }
-            PlasmaComponents.MenuItem {
+            Components.SquareMenuItem {
                 text: i18n("Delete Tile")
                 icon.name: "delete"
                 onClicked: root.itemModel.remove(tileMenu.index)
@@ -265,10 +266,10 @@ Item {
 
     Component {
         id: cellMenuComponent
-        PlasmaComponents.Menu {
+        Components.SquareMenu {
             id: cellMenu
             property var cell
-            PlasmaComponents.MenuItem {
+            Components.SquareMenuItem {
                 text: i18n("Add Tile")
                 icon.name: "application-x-executable"
                 onClicked: {

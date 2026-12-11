@@ -50,10 +50,10 @@ Page {
       }
     }
 
-    PlasmaComponents.Menu {
+    Components.SquareMenu {
       id: contextMenu
 
-      PlasmaComponents.MenuItem{
+      Components.SquareMenuItem{
         text: "Add to Tiles"
         icon.name: "emblem-favorite-symbolic"
         onClicked: guide.next()
@@ -61,7 +61,7 @@ Page {
 
       PlasmaComponents.MenuSeparator {}
 
-      PlasmaComponents.MenuItem{
+      Components.SquareMenuItem{
         text: "Add to Desktop"
         icon.name: "list-add"
       }
