@@ -1,0 +1,30 @@
+// node tests/match.test.mjs
+import { readFileSync } from "node:fs"
+import assert from "node:assert/strict"
+
+const source = readFileSync(new URL("../package/contents/ui/Components/scripts/match.js", import.meta.url), "utf8")
+const M = new Function(source.replace(".pragma library", "") + "; return { fold, exact, fuzzy }")()
+const f = (q, t) => M.fuzzy(M.fold(q), M.fold(t))
+
+assert.equal(M.fold("Łącz Się"), "lacz sie")
+assert.equal(f("firefox", "Firefox"), 100)
+assert.equal(f("fire", "Firefox"), 90)
+assert.equal(f("fox", "Mozilla Firefox"), 70)
+assert.equal(f("fire", "Mozilla Firefox"), 80)
+assert.ok(f("ffx", "firefox") >= 40, "letters in order")
+assert.ok(f("sysset", "System Settings") > f("sysset", "sssyyyyyyyyyyyysssssset"), "word starts score higher")
+assert.equal(f("fz", "f" + "a".repeat(20) + "z"), 0, "letters spread too far")
+assert.ok(f("firfox", "Firefox") >= 40, "missing letter is letters in order")
+assert.equal(f("fierfox", "Firefox"), 30, "swapped letters")
+assert.equal(f("firwfox", "Firefox"), 30, "wrong letter")
+assert.equal(f("fiirefox", "Firefox"), 30, "extra letter")
+assert.equal(f("fbx", "Firefox"), 0)
+assert.equal(f("dolpin", "Menedżer plików Dolphin"), 30, "typo in a later word")
+assert.equal(f("x", "Firefox"), 0, "short queries match word starts only")
+assert.equal(f("di", "Audio CDs"), 0)
+assert.equal(f("di", "Day-Night Cycle"), 0)
+assert.equal(f("di", "Discover"), 90)
+assert.equal(f("cd", "Audio CDs"), 80)
+assert.equal(f("q", "Firefox"), 0)
+assert.equal(M.exact("ffx", "firefox"), 0, "descriptions need whole matches")
+console.log("match: ok")

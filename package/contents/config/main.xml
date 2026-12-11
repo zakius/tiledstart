@@ -71,6 +71,15 @@
     <entry name="showLockButton" type="Bool">
       <default>true</default>
     </entry>
+    <entry name="searchSettings" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="showAppList" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="keepPanelVisible" type="Bool">
+      <default>true</default>
+    </entry>
   </group>
 
 </kcfg>

@@ -39,10 +39,10 @@ add "Tiled Start" to the panel.
 Tagging `v<version>` (the version in `package/metadata.json`) builds the .rpm and
 .deb with `ci/make-packages.sh` and publishes a GitHub release, which the repo picks up.
 
-For a quick local test without packaging:
+During development, copy the widget straight over and restart plasmashell:
 
-    ./install.sh
-    systemctl --user restart plasma-plasmashell
+    ./install.sh            # this machine
+    ./install.sh vivobook   # over ssh
 
 ## Tiles
 

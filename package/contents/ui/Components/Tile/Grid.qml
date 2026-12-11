@@ -25,9 +25,6 @@ Item {
     property int minRows: 0
     property int count: 0
 
-    property int currentRow: 0
-    property int currentColumn: 0
-    property var navigationGrid: []
 
     property ListModel itemModel: ListModel {
         onDataChanged: {
@@ -48,6 +45,8 @@ Item {
     property bool initialLoad: true
 
     signal toggled()
+    // Left pressed on a tile with no tile further left.
+    signal exitLeft()
     signal expanded(view: variant , config: variant )
 
     Component.onCompleted: {
@@ -127,36 +126,53 @@ Item {
                 return (root.count - 1);
             }
 
-            GridLayout {
+            // The cells exist only as arithmetic. An item per cell, hundreds
+            // of them in a GridLayout, took about 175 ms to build and lay out
+            // on the first open.
+            Item {
                 id: grid
-                columns: Math.floor(scroll.width / root.cellSize)
-                property real celx: 0
-                columnSpacing: 0
-                rowSpacing: 0
-                Repeater {
-                    model : Math.floor(scroll.width / root.cellSize) * Math.floor(Math.max(scroll.height / root.cellSize, root.minRows))
-                    delegate: Item {
-                        id: rt
-                        required property int index
-                        property int row: Math.floor(index / grid.columns)
-                        property int col: index - (row * grid.columns)
-                        property bool current: false
-                        property bool gridBox: true
-                        height: root.cellSize
-                        width: root.cellSize
+                readonly property int columns: Math.floor(scroll.width / root.cellSize)
+                readonly property int rows: Math.floor(Math.max(scroll.height / root.cellSize, root.minRows))
+                // The cell under a dragged tile, or null.
+                property var current: null
+                implicitWidth: columns * root.cellSize
+                implicitHeight: rows * root.cellSize
+                width: implicitWidth
+                height: implicitHeight
 
-                        Rectangle {
-                            anchors.fill: parent
-                            anchors.margins: 2
-                            color: rt.current? Kirigami.Theme.highlightColor : Kirigami.Theme.linkColor
-                            opacity: root.dragMode ? 0.7 : 0
-                        }
+                // The cell at a point in the grid, as { col, row }, or null outside it.
+                function cellAt(x, y) {
+                    const col = Math.floor(x / root.cellSize)
+                    const row = Math.floor(y / root.cellSize)
+                    if (x < 0 || y < 0 || col >= columns || row >= rows)
+                        return null
+                    return { col: col, row: row }
+                }
 
-                        Component.onCompleted: {
-                            if (index == 1) {
-                                grid.celx = rt.col
+                // Cell outlines while a tile is dragged, the cell under it highlighted.
+                Canvas {
+                    id: cells
+                    anchors.fill: parent
+                    visible: root.dragMode
+                    opacity: 0.7
+                    onVisibleChanged: requestPaint()
+                    onPaint: {
+                        const ctx = getContext("2d")
+                        ctx.reset()
+                        if (!visible)
+                            return
+                        const size = root.cellSize
+                        for (let row = 0; row < grid.rows; row++) {
+                            for (let col = 0; col < grid.columns; col++) {
+                                const current = grid.current && grid.current.col === col && grid.current.row === row
+                                ctx.fillStyle = current ? Kirigami.Theme.highlightColor : Kirigami.Theme.linkColor
+                                ctx.fillRect(col * size + 2, row * size + 2, size - 4, size - 4)
                             }
                         }
+                    }
+                    Connections {
+                        target: grid
+                        function onCurrentChanged() { cells.requestPaint() }
                     }
                 }
             }
@@ -176,12 +192,12 @@ Item {
                 acceptedButtons: Qt.RightButton
                 onClicked: function (mouse) {
                     var tile = tileBody.childAt(mouse.x, mouse.y)
-                    var item = grid.childAt(mouse.x, mouse.y)
+                    var item = grid.cellAt(mouse.x, mouse.y)
                     if (tile && tile.model.plugin) {
                         mouse.accepted = false
                         return
                     }
-                    if (item.gridBox) {
+                    if (item) {
                         contextMenu.current = item
                         contextMenu.popup()
                     }
@@ -217,56 +233,42 @@ Item {
         id: errorDialog
     }
 
-    Keys.onPressed: event => handleKeys(event)
+    // Arrow keys move by tile geometry rather than grid cells, so tiles of
+    // any size and position stay reachable.
+    function focusTileInDirection(from, key) {
+        const dir = { [Qt.Key_Left]: { x: -1, y: 0 }, [Qt.Key_Right]: { x: 1, y: 0 },
+                      [Qt.Key_Up]: { x: 0, y: -1 }, [Qt.Key_Down]: { x: 0, y: 1 } }[key]
+        if (!dir) return false
+        const tiles = tileItems()
+        const box = t => ({ x0: t.model.column, y0: t.model.row,
+                            x1: t.model.column + t.model.tileWidth, y1: t.model.row + t.model.tileHeight })
+        const next = tiles[Utils.nearestInDirection(tiles.map(box), box(from), dir)]
+        if (!next) return false
+        next.forceActiveFocus()
+        return true
+    }
 
-    function handleKeys(event) {
-        if (event.key === Qt.Key_Right) {
-            const item = Utils.findClosestInDirection(navigationGrid, currentRow, currentColumn, { row: 0, col: 1 })
-            if (item) {
-                item.value.forceActiveFocus()
-                currentColumn = item.col
-                currentRow = item.row
-            }
-        }
+    // The first arrow enters the grid from its top-left corner, moving the
+    // way the arrow points (Left and Up as Right and Down): with tiles far
+    // apart, the topmost tile can be the rightmost one.
+    function focusFirstTile(key = Qt.Key_Right) {
+        const tiles = tileItems()
+        const box = t => ({ x0: t.model.column, y0: t.model.row,
+                            x1: t.model.column + t.model.tileWidth, y1: t.model.row + t.model.tileHeight })
+        const vertical = key === Qt.Key_Up || key === Qt.Key_Down
+        const corner = vertical ? { x0: 0, y0: -1, x1: 1, y1: 0 } : { x0: -1, y0: 0, x1: 0, y1: 1 }
+        const dir = vertical ? { x: 0, y: 1 } : { x: 1, y: 0 }
+        const first = tiles[Utils.nearestInDirection(tiles.map(box), corner, dir)]
+        if (!first) return false
+        first.forceActiveFocus()
+        return true
+    }
 
-        if (event.key === Qt.Key_Left) {
-            const item = Utils.findClosestInDirection(navigationGrid, currentRow, currentColumn, { row: 0, col: -1 })
-            if (item) {
-                item.value.forceActiveFocus()
-                currentColumn = item.col
-                currentRow = item.row
-            }
-        }
-
-        if (event.key === Qt.Key_Up) {
-            let item = Utils.findClosestInDirection(navigationGrid, currentRow, currentColumn, { row: -1, col: 0 })
-            for (let i in [-1,-2,1,2]) {
-                if (item) break;
-                item = Utils.findClosestInDirection(navigationGrid, currentRow, currentColumn, { row: -1, col: i })
-            }
-            if (item) {
-                item.value.forceActiveFocus()
-                currentColumn = item.col
-                currentRow = item.row
-            }
-        }
-
-        if (event.key === Qt.Key_Down) {
-            let item = Utils.findClosestInDirection(navigationGrid, currentRow, currentColumn, { row: 1, col: 0 })
-            for (let i in [-1,-2,1,2]) {
-                if (item) break;
-                item = Utils.findClosestInDirection(navigationGrid, currentRow, currentColumn, { row: 1, col: i })
-            }
-            if (item) {
-                item.value.forceActiveFocus()
-                currentColumn = item.col
-                currentRow = item.row
-            }
-        }
+    function tileItems() {
+        return tileBody.children.filter(child => child.hasOwnProperty("tileData"))
     }
 
     function updateGrid() {
-        var rows = Math.floor(grid.children.length / grid.columns)
         var row = 0
         for (var i=0; i < root.itemModel.count; i++) {
             var item = root.itemModel.get(i);
@@ -276,25 +278,6 @@ Item {
             root.minRows = row
         }
 
-        updateNavigationGrid()
-    }
-
-    function updateNavigationGrid() {
-        const tiles = tileBody.children.filter(child => child.hasOwnProperty("tileData"))
-        navigationGrid = []
-
-        for (var i=0; i < tiles.length; i++) {
-            const item = tiles[i]
-            const row = item.model.row
-            const column = item.model.column
-            if (navigationGrid[row]) {
-                navigationGrid[row][column] = item
-            } else {
-                navigationGrid[row] = []
-                navigationGrid[row][column] = item
-            }
-            navigationGrid = [...navigationGrid].map(item => item ? item : [])
-        }
     }
 
     function serializeModel() {
@@ -333,10 +316,36 @@ Item {
         }
     }
 
-    function addTile(type: string, metadata: variant, len = 2, breadth = 2, col = 0, row = 0, index = 0) {
+    // Without a position, the tile goes to the first spot where it overlaps
+    // no other tile, scanning rows top to bottom.
+    function addTile(type: string, metadata: variant, len = 2, breadth = 2, col = -1, row = -1, index = 0) {
+        if (col < 0 || row < 0) {
+            const spot = freeSpot(len, breadth)
+            col = spot.column
+            row = spot.row
+        }
         itemModel.append({ grid: grid, controller: root, metadata: JSON.stringify(metadata), plugin: type, tileWidth: len, tileHeight: breadth, column: col, row: row });
 
         root.updateGrid();
+    }
+
+    function freeSpot(len, breadth) {
+        const columns = Math.max(len, grid.columns)
+        const overlaps = (col, row) => {
+            for (let i = 0; i < itemModel.count; i++) {
+                const t = itemModel.get(i)
+                if (col < t.column + t.tileWidth && t.column < col + len &&
+                    row < t.row + t.tileHeight && t.row < row + breadth)
+                    return true
+            }
+            return false
+        }
+        for (let row = 0; ; row++) {
+            for (let col = 0; col + len <= columns; col++) {
+                if (!overlaps(col, row))
+                    return { column: col, row: row }
+            }
+        }
     }
 
     function createTile(tile, col = 0, row = 0) {

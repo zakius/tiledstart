@@ -8,6 +8,7 @@ import QtQuick.Layouts
 import QtQuick.Effects
 import org.kde.plasma.core as PlasmaCore
 import org.kde.kirigami as Kirigami
+import org.kde.plasma.components as PlasmaComponents
 import org.kde.plasma.private.kicker as Kicker
 
 import './Components'
@@ -17,7 +18,7 @@ import './Components/Tutorial' as Tutorial
 Kicker.DashboardWindow {
     id: root
 
-    property string currentPage: "home"
+    readonly property bool searching: searchField.text != ""
     property Timer activationTimer: Timer {
         interval: 250
         running: false
@@ -28,31 +29,58 @@ Kicker.DashboardWindow {
 
     onVisibleChanged: {
         if (visible) {
-            root.currentPage = "home"
-            mainCat.searchText = ""
-            mainCat.grabFocus()
+            searchField.text = ""
+            mainItem.forceActiveFocus()
         }
         tileView.closeEditor()
     }
 
-    onCurrentPageChanged: {
+    onSearchingChanged: {
+        // Keys go to the shown list, never to the hidden one.
+        if (root.searching)
+            searchView.forceActiveFocus()
+        else if (searchView.activeFocus)
+            mainItem.forceActiveFocus()
         tileView.closeEditor()
+        if (expandedView.currentView)
+            expandedView.currentView.destroy()
+    }
+
+    // The All Apps button: shows or hides the app list, and remembers it.
+    function setAppListShown(shown) {
+        plasmoid.configuration.showAppList = shown
+        if (shown)
+            appsView.focusFirst()
     }
 
     function reloadData() {
     }
 
+    // DashboardWindow.toggle() always opens full screen, over the panels. A
+    // maximized frameless window gets the screen minus always-visible panels.
+    function toggleWindow() {
+        if (root.visible) {
+            root.close()
+        } else if (plasmoid.configuration.keepPanelVisible) {
+            root.showMaximized()
+            root.requestActivate()
+        } else {
+            root.showFullScreen()
+            root.requestActivate()
+        }
+    }
+
     function toggleMode() {
         if (root.visible) {
-            if (activationTimer.running && root.currentPage == "home") {
-                root.currentPage = "all";
+            if (activationTimer.running && !root.searching) {
+                root.setAppListShown(true);
                 return;
             }
             activationTimer.stop();
         } else {
             activationTimer.start();
         }
-        root.toggle();
+        root.toggleWindow();
     }
 
     Component.onCompleted: {
@@ -62,6 +90,7 @@ Kicker.DashboardWindow {
 
 
     mainItem: Item {
+        id: mainItem
         anchors.fill: parent
         focus: true
 
@@ -69,23 +98,27 @@ Kicker.DashboardWindow {
             if (event.key === Qt.Key_Escape) {
                 root.close()
             }
-            if ([Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down].includes(event.key)) {
-                if (root.currentPage == "home")
-                    tileView.handleKeys(event);
-                else
-                    return;
-            }
         }
 
-        Keys.onPressed: function (button) {
-            const pressedKey = button.key;
-            if (pressedKey == Qt.Key_Backspace) {
-                mainCat.textField.text = mainCat.textField.text.substr(0,mainCat.textField.text.length - 1)
-                return;
-            }
-            if ((pressedKey >= Qt.Key_A && pressedKey <= Qt.Key_Z) || (pressedKey >= Qt.Key_0 && pressedKey <= Qt.Key_9) || button.text == " ") {
-                mainCat.textField.text += button.text
-                return;
+        // Keys a focused tile, the app list or the search results don't use
+        // propagate here.
+        Keys.onPressed: event => {
+            if (event.key === Qt.Key_Backspace) {
+                searchField.text = searchField.text.substr(0, searchField.text.length - 1)
+                event.accepted = true
+            } else if (/^[^\x00-\x1f\x7f]+$/.test(event.text)) {
+                // printable text only, so Tab, Esc and Backspace keep their meaning
+                searchField.text += event.text
+                event.accepted = true
+            } else if (event.key === Qt.Key_Left && appPane.shown) {
+                // past the leftmost tile: into the list
+                (root.searching ? searchView : appsView).forceActiveFocus()
+                event.accepted = true
+            } else if ([Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down].includes(event.key)) {
+                // In a freshly opened menu the first arrow puts the cursor on
+                // the top-left tile.
+                if (root.activeFocusItem === mainItem)
+                    event.accepted = tileView.focusFirstTile(event.key)
             }
         }
 
@@ -131,133 +164,162 @@ Kicker.DashboardWindow {
         ColumnLayout{
             id: container
             anchors.fill: parent
+            anchors.margins: Kirigami.Units.largeSpacing * 2
             visible: !plasmoid.configuration.firstRun
+            spacing: Kirigami.Units.largeSpacing
 
-            ColumnLayout {
-                spacing: Kirigami.Units.smallSpacing * 2
-                Layout.alignment: Qt.AlignHCenter
-                Layout.margins: Kirigami.Units.largeSpacing * 2
-                Layout.bottomMargin: 0
-                Layout.fillHeight: true
+            ToolBar {
+                id: toolBar
                 Layout.fillWidth: true
+                onToggleAppList: root.setAppListShown(!plasmoid.configuration.showAppList)
+            }
 
-                ToolBar {
-                    id: toolBar
-                    onToggle: {
-                        root.toggle();
+            Item {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+
+                // App list and search results, on the left as in the Windows 10
+                // start menu. With the list hidden, search shows it over the
+                // tiles instead of beside them: moving the tiles aside would lay
+                // them all out again on the first and last letter, and make
+                // them jump while typing.
+                Item {
+                    id: appPane
+                    // Hidden by opacity, so its lists stay laid out and their rows
+                    // exist before they are shown, and moved off screen so the
+                    // mouse reaches the tiles. Not disabled: switching enabled
+                    // restyles every label inside, a 6 ms layout pass per switch.
+                    readonly property bool shown: plasmoid.configuration.showAppList || root.searching
+                    opacity: shown ? 1 : 0
+                    transform: Translate { x: appPane.shown ? 0 : -2 * appPane.width }
+                    width: Kirigami.Units.gridUnit * 16
+                    height: parent.height
+                    z: 1
+
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.margins: -Kirigami.Units.largeSpacing
+                        visible: !plasmoid.configuration.showAppList
+                        color: Kirigami.Theme.backgroundColor
+                    }
+
+                    ColumnLayout {
+                        id: appColumn
+                        anchors.fill: parent
+
+                        PlasmaComponents.TextField {
+                            id: searchField
+                            Layout.fillWidth: true
+                            placeholderText: i18n("Search...")
+                            // Square, to line up with the result rows below.
+                            leftPadding: Kirigami.Units.largeSpacing
+                            rightPadding: Kirigami.Units.largeSpacing
+                            background: Rectangle {
+                                implicitHeight: Kirigami.Units.gridUnit * 2
+                                Kirigami.Theme.colorSet: Kirigami.Theme.View
+                                Kirigami.Theme.inherit: false
+                                color: Kirigami.Theme.backgroundColor
+                                border.width: 1
+                                border.color: searchField.activeFocus ? Kirigami.Theme.highlightColor
+                                    : Qt.alpha(Kirigami.Theme.textColor, 0.3)
+                            }
+                            Keys.onDownPressed: (root.searching ? searchView : appsView).forceActiveFocus()
+                        }
+
+                        // The search list stays laid out under the app list, for
+                        // the same reason.
+                        Item {
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+
+                            AppView {
+                                id: appsView
+                                visible: !root.searching
+                                listMode: true
+                                anchors.fill: parent
+                                model: rootModel.count ? rootModel.modelForRow(0) : null
+                                iconFiles: searchView.iconFiles
+                                onAddTile: metadata => tileView.addTile("icon", metadata)
+                                onToggle: root.toggleWindow()
+                                onExitUp: searchField.forceActiveFocus()
+                                onExitRight: tileView.focusFirstTile()
+                            }
+
+                            SearchView {
+                                id: searchView
+                                // Hidden like appPane, for the same reasons.
+                                opacity: root.searching ? 1 : 0
+                                transform: Translate { x: root.searching ? 0 : -2 * searchView.width }
+                                listMode: true
+                                anchors.fill: parent
+                                appsModel: appsView.model
+                                query: searchField.text
+                                showSettings: plasmoid.configuration.searchSettings
+                                onAddTile: metadata => tileView.addTile("icon", metadata)
+                                onToggle: root.toggleWindow()
+                                onExitUp: searchField.forceActiveFocus()
+                                onExitRight: tileView.focusFirstTile()
+                            }
+                        }
                     }
                 }
 
-                Category{
-                    id: mainCat
+                RowLayout {
+                    anchors.fill: parent
+                    spacing: Kirigami.Units.largeSpacing * 2
 
-                    title: (root.currentPage == "search") ? i18n("Search") :
-                    root.currentPage == "home" ? i18n("Favourites") :
-                    root.currentPage == "all" ? i18n("All Apps") : root.currentPage
-
-                    action: root.currentPage != "home" ? i18n("Favourites") : i18n("All Apps")
-
-                    Layout.fillHeight: parent? true : false
-                    anchors {
-                        top: toolBar.bottom
-                        bottom: parent.bottom
-                        left: parent.left
-                        right: parent.right
-                    }
-
-                    hasSearch: true
-                    fill: true
-                    useBackground: false
-
-                    onActivated: {
-                        if (expandedView.currentView) {
-                            expandedView.currentView.destroy()
-                        }
-
-                        if (searchText != "") {
-                            searchText = ""
-                            return
-                        }
-                        if (root.currentPage == "home") {
-                            root.currentPage = "all"
-                            appsView.forceActiveFocus();
-                        } else {
-                            root.currentPage = "home"
-                        }
-                    }
-
-                    onSearchTextChanged: {
-                        if (searchText != "") {
-                            root.currentPage = "search"
-                        } else {
-                            root.currentPage = "home"
-                            return
-                        }
-                        runnerModel.query = searchText;
-                        searchView.forceActiveFocus();
-                    }
-
-                    AppView {
-                        id: appsView
-                        visible: root.currentPage == "all"
-                        model: rootModel.count ? rootModel.modelForRow(0) : null
-                        onAddTile: function (metadata) {
-                            tileView.addTile("icon", metadata)
-                        }
-                        onToggle: {
-                            root.toggle()
-                        }
-                    }
-
-                    AppView {
-                        id: searchView
-                        // Forces the function be re-run every time runnerModel.count changes.
-                        // This is absolutely necessary to make the search view work reliably.'
-                        // (From Kickoff source code)
-                        model: runnerModel.count ? runnerModel.modelForRow(0) : null
-                        visible: root.currentPage == "search"
-                        onAddTile: function (metadata) {
-                            tileView.addTile("icon", metadata)
-                        }
-                        onToggle: {
-                            root.toggle()
-                        }
-                    }
-
-                    Tile.Grid {
-                        id: tileView
-                        visible: root.currentPage == "home"
-                        property variant appsView: appsView
-
-                        onToggled: {
-                            root.toggle()
-                        }
-
-                        onExpanded: function (view, data) {
-                            if (expandedView.currentView)
-                                expandedView.currentView.destroy()
-                            expandedView.currentView = view.createObject(expandedView, data)
-                        }
+                    // Keeps the shown app list's place.
+                    Item {
+                        visible: plasmoid.configuration.showAppList
+                        Layout.preferredWidth: appPane.width
+                        Layout.fillHeight: true
                     }
 
                     Item {
-                        id: expandedView
-                        anchors.centerIn: parent
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
 
-                        property Item currentView: null
-                        visible: currentView
-
-                        width: parent.width / 2
-                        height: parent.height / 2
-
-                        Rectangle {
+                        Tile.Grid {
+                            id: tileView
                             anchors.fill: parent
-                            color: Kirigami.Theme.backgroundColor
-                            radius: Kirigami.Units.mediumSpacing
+                            property variant appsView: appsView
+
+                            onToggled: root.toggleWindow()
+                            onExitLeft: {
+                                if (appPane.shown)
+                                    (root.searching ? searchView : appsView).forceActiveFocus()
+                            }
+
+                            onExpanded: function (view, data) {
+                                if (expandedView.currentView)
+                                    expandedView.currentView.destroy()
+                                expandedView.currentView = view.createObject(expandedView, data)
+                            }
                         }
 
+                        Item {
+                            id: expandedView
+                            anchors.centerIn: parent
+
+                            property Item currentView: null
+                            visible: currentView
+
+                            width: parent.width / 2
+                            height: parent.height / 2
+
+                            Rectangle {
+                                anchors.fill: parent
+                                color: Kirigami.Theme.backgroundColor
+                                radius: Kirigami.Units.mediumSpacing
+                            }
+                        }
                     }
                 }
+            }
+
+            SessionBar {
+                Layout.alignment: Qt.AlignLeft | Qt.AlignBottom
+                onToggle: root.toggleWindow()
             }
         }
     }

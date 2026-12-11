@@ -1,0 +1,144 @@
+# SPDX-License-Identifier: LGPL-2.1-or-later
+# Prints what search needs from the installed .desktop files, as JSON:
+#   apps:     {storage id: [English name, generic name, comment, keywords, icon file]}
+#   settings: [[storage id, name, English name, icon file, command]]
+# The menu's own app list decides which apps exist; this only adds the
+# texts it lacks. Settings pages are the kcm_*.desktop files.
+# Icon files are resolved here, following the icon theme spec, so the menu
+# can load them off its main thread: Kirigami.Icon rasterizes on it, which
+# made the first letter of a search lag.
+
+import configparser
+import json
+import os
+
+ICON_SIZE = 48
+
+dirs = os.environ.get("XDG_DATA_DIRS", "/usr/local/share:/usr/share").split(":")
+dirs.insert(0, os.environ.get("XDG_DATA_HOME", os.path.expanduser("~/.local/share")))
+
+lang = os.environ.get("LANGUAGE", "").split(":")[0] or os.environ.get("LC_MESSAGES") or os.environ.get("LANG", "")
+lang = lang.split(".")[0].split("@")[0]
+locales = [lang, lang.split("_")[0]] if lang else []
+
+
+def read_entry(path):
+    entry = {}
+    with open(path, encoding="utf-8", errors="replace") as f:
+        in_entry = False
+        for line in f:
+            line = line.strip()
+            if line.startswith("["):
+                if in_entry:
+                    break
+                in_entry = line == "[Desktop Entry]"
+            elif in_entry and "=" in line:
+                key, value = line.split("=", 1)
+                entry[key.strip()] = value.strip()
+    return entry
+
+
+def localized(entry, key):
+    for locale in locales:
+        if f"{key}[{locale}]" in entry:
+            return entry[f"{key}[{locale}]"]
+    return entry.get(key, "")
+
+
+entries = {}
+for base in reversed(dirs):  # earlier dirs win, so they are read last
+    root = os.path.join(base, "applications")
+    for folder, _, files in os.walk(root):
+        for file in files:
+            if file.endswith(".desktop"):
+                path = os.path.join(folder, file)
+                entries[os.path.relpath(path, root).replace("/", "-")] = path
+
+def icon_theme():
+    home = os.path.expanduser("~/.config")
+    for path in [f"{home}/kdeglobals", f"{home}/kdedefaults/kdeglobals", "/etc/xdg/kdeglobals"]:
+        config = configparser.ConfigParser(interpolation=None, strict=False)
+        try:
+            config.read(path, encoding="utf-8")
+        except configparser.Error:
+            continue
+        if config.has_option("Icons", "Theme"):
+            return config.get("Icons", "Theme")
+    return "breeze"
+
+
+icon_bases = [os.path.join(base, "icons") for base in dirs] + [os.path.expanduser("~/.icons")]
+
+
+def theme_dirs(theme, seen):
+    # (size, scalable, folder) for every folder of the theme, then of the
+    # themes it inherits.
+    if theme in seen:
+        return []
+    seen.add(theme)
+    index = configparser.ConfigParser(interpolation=None, strict=False)
+    roots = [os.path.join(base, theme) for base in icon_bases if os.path.isdir(os.path.join(base, theme))]
+    for root in roots:
+        try:
+            index.read(os.path.join(root, "index.theme"), encoding="utf-8")
+        except configparser.Error:
+            pass
+    if not index.has_section("Icon Theme"):
+        return []
+    found = []
+    for sub in index.get("Icon Theme", "Directories", fallback="").split(","):
+        sub = sub.strip()
+        if not sub or not index.has_section(sub) or index.getint(sub, "Scale", fallback=1) != 1:
+            continue
+        size = index.getint(sub, "Size", fallback=0)
+        scalable = index.get(sub, "Type", fallback="Threshold") == "Scalable"
+        for root in roots:
+            folder = os.path.join(root, sub)
+            if os.path.isdir(folder):
+                found.append((size, scalable, folder))
+    # Exact size first, then scalable, then larger, then smaller.
+    found.sort(key=lambda d: (d[0] != ICON_SIZE, not d[1], d[0] < ICON_SIZE, abs(d[0] - ICON_SIZE)))
+    for parent in index.get("Icon Theme", "Inherits", fallback="").split(","):
+        if parent.strip():
+            found += theme_dirs(parent.strip(), seen)
+    return found
+
+
+icon_folders = []
+for theme in [icon_theme(), "hicolor"]:
+    for _, _, folder in theme_dirs(theme, set()):
+        if folder not in icon_folders:
+            icon_folders.append(folder)
+icon_folders.append("/usr/share/pixmaps")
+icon_files = {}  # name -> path, first folder wins
+for folder in icon_folders:
+    try:
+        names = os.listdir(folder)
+    except OSError:
+        continue
+    for file in names:
+        name, ext = os.path.splitext(file)
+        if ext in (".svg", ".svgz", ".png") and name not in icon_files:
+            icon_files[name] = os.path.join(folder, file)
+
+
+def icon_file(icon):
+    if os.path.isabs(icon):
+        return icon if os.path.exists(icon) else ""
+    return icon_files.get(icon, "")
+
+
+apps = {}
+settings = []
+for storage_id, path in sorted(entries.items()):
+    try:
+        entry = read_entry(path)
+    except OSError:
+        continue
+    keywords = " ".join([localized(entry, "Keywords"), entry.get("Keywords", "")]).replace(";", " ")
+    icon = icon_file(entry.get("Icon", ""))
+    apps[storage_id] = [entry.get("Name", ""), localized(entry, "GenericName"), localized(entry, "Comment"), keywords, icon]
+    if storage_id.startswith("kcm_") and entry.get("Exec", "").startswith("systemsettings "):
+        settings.append([storage_id, localized(entry, "Name"), entry.get("Name", ""), icon, entry["Exec"]])
+
+print(json.dumps({"apps": apps, "settings": settings}))

@@ -70,6 +70,23 @@ FormCard.FormCardPage {
             }
         }
 
+        FormCard.FormComboBoxDelegate {
+            text: i18n("Icon size")
+            model: [i18n("Small"), i18n("Medium"), i18n("Large")]
+            currentIndex: config.iconSize
+            onCurrentIndexChanged: {
+                config.iconSize = currentIndex
+            }
+        }
+
+        FormCard.FormSwitchDelegate {
+            text: i18n("Show name")
+            checked: config.showLabel
+            onCheckedChanged: {
+                config.showLabel = checked
+            }
+        }
+
         FormCard.FormSwitchDelegate {
             id: customBack
             text: i18n("Custom background")

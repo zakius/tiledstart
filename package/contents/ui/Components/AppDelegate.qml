@@ -4,7 +4,6 @@
  */
 
 import QtQuick
-import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents
 Item {
@@ -15,26 +14,49 @@ Item {
     property real itemWidth: Kirigami.Units.gridUnit * 14
     property bool small: false
     required property variant itemController
+    // The row in itemController.sourceModel; search results carry it as a role.
+    readonly property int sourceRow: model.row !== undefined ? model.row : model.index
+    // Search results put group headings in the list as rows.
+    readonly property bool heading: model.kind === "heading"
+    // Search rows don't carry the icon; their sourceModel looks it up.
+    readonly property var decoration: model.decoration !== undefined ? model.decoration
+        : root.itemController.sourceModel.decorationFor ? root.itemController.sourceModel.decorationFor(root.sourceRow) : ""
     signal toggle
 
-    height: content.implicitHeight
-    width: root.itemWidth - Kirigami.Units.gridUnit * 2
+    // A list row fills its cell, so the highlight lines up with the search
+    // field above it.
+    readonly property bool listRow: root.itemController.listMode === true
+    height: listRow ? GridView.view.cellHeight : content.implicitHeight
+    width: listRow ? root.itemWidth : root.itemWidth - Kirigami.Units.gridUnit * 2
 
-    RowLayout {
+    // Placed by hand rather than by a RowLayout, which lays the row out
+    // again in an extra pass whenever a search changes its text.
+    Item {
         id: content
-        Layout.fillWidth: true
-        Kirigami.Icon {
+        readonly property real spacing: Kirigami.Units.largeSpacing
+        anchors.verticalCenter: parent.verticalCenter
+        width: parent.width
+        implicitHeight: Math.max(icon.size, label.implicitHeight) + 2 * spacing
+
+        AppIcon {
             id: icon
-            Layout.margins: Kirigami.Units.largeSpacing
-            Layout.preferredWidth: root.small ? Kirigami.Units.gridUnit : Kirigami.Units.gridUnit * 2
-            source: root.model.decoration
+            visible: !root.heading
+            x: content.spacing
+            anchors.verticalCenter: parent.verticalCenter
+            size: root.small ? Kirigami.Units.gridUnit : Kirigami.Units.gridUnit * 2
+            // Search rows carry the file; app list rows look it up.
+            file: root.model.iconFile !== undefined ? root.model.iconFile
+                : root.itemController.iconFiles[String(root.model.favoriteId || "").replace("applications:", "")] || ""
+            fallback: root.decoration
         }
         PlasmaComponents.Label {
-            Layout.fillWidth: true
-            Layout.maximumWidth: root.width - 5 * Kirigami.Units.largeSpacing - icon.implicitWidth
-            Layout.margins:  Kirigami.Units.largeSpacing
+            id: label
+            x: root.heading ? content.spacing : icon.x + icon.size + 3 * content.spacing
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.min(implicitWidth, content.width - x - content.spacing)
             text: root.model.display
             elide: Qt.ElideRight
+            opacity: root.heading ? 0.7 : 1
         }
     }
 
@@ -43,8 +65,10 @@ Item {
         anchors.fill: parent
         acceptedButtons: Qt.RightButton | Qt.LeftButton
         onClicked: function (mouse) {
-            if (mouse.button == Qt.RightButton) {
-                root.itemController.showContextMenu(root.model.index)
+            if (root.heading) {
+                return
+            } else if (mouse.button == Qt.RightButton) {
+                root.itemController.showContextMenu(root)
             } else {
                 root.trigger()
             }
@@ -59,8 +83,11 @@ Item {
     }
 
     function trigger() {
-        if ("trigger" in root.itemController.model) {
-            root.itemController.model.trigger(root.model.index, "", null)
+        if (root.heading)
+            return
+        const model = root.itemController.sourceModel
+        if (model && "trigger" in model) {
+            model.trigger(root.sourceRow, "", null)
             root.toggle()
         }
     }

@@ -1,0 +1,229 @@
+/*
+ SPDX-License-Identifier: LGPL-2.1-or-later
+ */
+
+import QtQuick
+import QtQml.Models
+import org.kde.kirigami as Kirigami
+import org.kde.plasma.components as PlasmaComponents
+import org.kde.plasma.plasma5support as Plasma5Support
+import "scripts/match.js" as Match
+
+// Searches the menu's own app list in place, on every keystroke. KRunner,
+// which this replaced, answered in bursts from worker threads, so results
+// flickered through partial lists.
+// Groups: apps whose shown or English name matches, apps that match on
+// their description or keywords, then settings pages.
+FocusScope {
+    id: root
+
+    // The menu's flat list of all apps; results launch through it.
+    property var appsModel
+    property string query
+    property bool showSettings: true
+
+    property bool listMode: false
+
+    signal addTile(metadata: variant)
+    signal toggle
+    signal exitUp
+    signal exitRight
+
+    // From scripts/searchIndex.py.
+    property var extras: ({ apps: {}, settings: [] })
+    // One entry per app row and per settings page, with folded texts.
+    property var apps: []
+    property var settings: []
+    // Storage id to icon file, for the app list too.
+    property var iconFiles: ({})
+    property string shownQuery
+
+    onQueryChanged: search()
+    onShowSettingsChanged: search()
+    onExtrasChanged: rebuild()
+
+    DelegateModel {
+        id: source
+        model: root.appsModel
+        items.onChanged: Qt.callLater(root.rebuild)
+    }
+
+    function rebuild() {
+        const apps = []
+        for (let i = 0; i < source.items.count; i++) {
+            const m = source.items.get(i).model
+            const id = String(m.favoriteId || "").replace("applications:", "")
+            const extra = root.extras.apps[id] || ["", "", "", "", ""]
+            apps.push({
+                row: i,
+                display: m.display,
+                decoration: m.decoration,
+                favoriteId: String(m.favoriteId || ""),
+                iconFile: extra[4],
+                name: Match.fold(m.display),
+                english: Match.fold(extra[0]),
+                about: [extra[1], extra[2], extra[3], m.description].map(Match.fold),
+            })
+        }
+        root.apps = apps
+        const files = {}
+        for (const [id, extra] of Object.entries(root.extras.apps))
+            files[id] = extra[4]
+        root.iconFiles = files
+        root.settings = root.extras.settings.map((s, i) => ({
+            row: i,
+            display: s[1],
+            decoration: "",
+            iconFile: s[3],
+            command: s[4],
+            name: Match.fold(s[1]),
+            english: Match.fold(s[2]),
+        }))
+        // Rows for the hidden list to build ahead, until the first search.
+        if (root.shown.length === 0)
+            write(root.apps.slice(0, 60))
+        search()
+    }
+
+    function nameScore(entry, query) {
+        return Math.max(Match.fuzzy(query, entry.name), Match.fuzzy(query, entry.english))
+    }
+
+    function ranked(entries, score) {
+        return entries.map(entry => ({ entry: entry, score: score(entry) }))
+            .filter(hit => hit.score > 0)
+            .sort((a, b) => b.score - a.score || a.entry.name.localeCompare(b.entry.name))
+            .map(hit => hit.entry)
+    }
+
+    function search() {
+        const query = Match.fold(root.query.trim())
+        if (query === "")
+            return
+        const best = ranked(root.apps, entry => nameScore(entry, query))
+        const other = ranked(root.apps, entry => nameScore(entry, query) > 0 ? 0
+            : Math.max(...entry.about.map(text => Match.exact(query, text))))
+        const settings = root.showSettings ? ranked(root.settings, entry => nameScore(entry, query)) : []
+        const shown = best
+        if (other.length > 0 && best.length > 0)
+            shown.push(otherHeading)
+        shown.push(...other)
+        if (settings.length > 0)
+            shown.push(settingsHeading)
+        shown.push(...settings)
+        write(shown)
+        if (root.shownQuery !== query && root.activeFocus)
+            results.focusFirst()
+        root.shownQuery = query
+    }
+
+    readonly property var otherHeading: ({ kind: "heading", display: i18n("Other matches") })
+    readonly property var settingsHeading: ({ kind: "heading", display: i18n("Settings") })
+
+    // Entries behind the rows of resultList, for launching.
+    property var shown: []
+
+    // Sets only the rows that changed: each set re-runs that row's bindings.
+    function write(entries) {
+        for (let i = 0; i < entries.length; i++) {
+            if (entries[i] === root.shown[i])
+                continue
+            const entry = entries[i]
+            const row = {
+                kind: entry.kind || (entry.command ? "setting" : "app"),
+                display: entry.display,
+                iconFile: entry.iconFile || "",
+                favoriteId: entry.favoriteId || "",
+                command: entry.command || "",
+            }
+            if (i < resultList.count)
+                resultList.set(i, row)
+            else
+                resultList.append(row)
+        }
+        if (resultList.count > entries.length)
+            resultList.remove(entries.length, resultList.count - entries.length)
+        root.shown = entries
+    }
+
+    // One list for every group, so the view builds only the rows on screen.
+    ListModel { id: resultList }
+
+    // Stands in for a source model in the view: its rows are resultList's.
+    QtObject {
+        id: launcher
+        function trigger(index, actionId, argument) {
+            const entry = root.shown[index]
+            if (entry.command) {
+                executable.connectSource(entry.command)
+                return true
+            }
+            return root.appsModel.trigger(entry.row, actionId, argument)
+        }
+        function actionsFor(index) {
+            const entry = root.shown[index]
+            if (!entry || entry.kind || entry.command)
+                return null
+            const m = source.items.get(entry.row).model
+            return m.hasActionList ? m.actionList : null
+        }
+        function decorationFor(index) {
+            const entry = root.shown[index]
+            return entry && entry.decoration || ""
+        }
+    }
+
+    function focusResults() {
+        results.focusFirst()
+    }
+
+    onActiveFocusChanged: {
+        if (activeFocus && !results.activeFocus)
+            focusResults()
+    }
+
+    Plasma5Support.DataSource {
+        id: executable
+        engine: "executable"
+        connectedSources: []
+        onNewData: function(source, data) {
+            disconnectSource(source)
+            if (source !== indexCommand)
+                return
+            try {
+                root.extras = JSON.parse(data.stdout)
+            } catch (e) {
+                console.warn("searchIndex.py:", data.stderr)
+            }
+        }
+    }
+
+    readonly property string indexCommand: "python3 '" + Qt.resolvedUrl("scripts/searchIndex.py").toString().replace("file://", "") + "'"
+    Component.onCompleted: executable.connectSource(indexCommand)
+
+    // Loads every icon once, off the main thread, and holds it in the pixmap
+    // cache so result rows show theirs at once.
+    Repeater {
+        model: [...new Set(Object.values(root.iconFiles).concat(root.settings.map(s => s.iconFile)))].filter(f => f)
+        delegate: Image {
+            required property string modelData
+            visible: false
+            asynchronous: true
+            source: "file://" + modelData
+            sourceSize: Qt.size(Kirigami.Units.gridUnit * 2, Kirigami.Units.gridUnit * 2)
+        }
+    }
+
+    AppView {
+        id: results
+        anchors.fill: parent
+        listMode: root.listMode
+        model: resultList
+        sourceModel: launcher
+        skip: index => root.shown[index] !== undefined && root.shown[index].kind === "heading"
+        onExitUp: root.exitUp()
+        onExitRight: root.exitRight()
+        onAddTile: metadata => root.addTile(metadata)
+        onToggle: root.toggle()
+    }
+}

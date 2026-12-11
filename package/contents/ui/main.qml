@@ -17,6 +17,10 @@ PlasmoidItem {
     id: kicker
     switchHeight: 0
     switchWidth: 0
+
+    readonly property bool inPanel: [PlasmaCore.Types.TopEdge, PlasmaCore.Types.RightEdge,
+        PlasmaCore.Types.BottomEdge, PlasmaCore.Types.LeftEdge].includes(Plasmoid.location)
+    readonly property bool vertical: Plasmoid.formFactor === PlasmaCore.Types.Vertical
     preferredRepresentation: fullRepresentation
     compactRepresentation: null
     fullRepresentation: compactRepresentationComponent
@@ -50,24 +54,8 @@ PlasmoidItem {
         Component.onCompleted: {
             favoritesModel.initForClient("whjjackwhite.tiledstart.favorites.instance-" + Plasmoid.id)
 
-            if (!Plasmoid.configuration.favoritesPortedToKAstats) {
-                if (favoritesModel.count < 1) {
-                    favoritesModel.portOldFavorites(Plasmoid.configuration.favoriteApps);
-                }
-                Plasmoid.configuration.favoritesPortedToKAstats = true;
-            }
-
             rootModel.refresh();
         }
-    }
-
-    Kicker.RunnerModel {
-        id: runnerModel
-
-        appletInterface: kicker
-        mergeResults: true
-
-        runners: []
     }
 
     Kicker.WindowSystem {
@@ -100,7 +88,6 @@ PlasmoidItem {
         kicker.hideOnWindowDeactivate = true;
 
         rootModel.refreshed.connect(reset);
-        runnerModel.completed.connect(reset);
         if (rootModel.status == Component.Ready) rootModel.refresh();
 
     }

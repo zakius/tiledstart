@@ -20,6 +20,8 @@
         "useBackgroundImage": false,
         "backgroundImage": "/usr/share/wallpapers/Next/contents/images/1024x768.png",
         "actionType": 0,
-        "action": ""
+        "action": "",
+        "showLabel": true,
+        "iconSize": 1
     }
 }
