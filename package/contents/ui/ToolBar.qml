@@ -5,6 +5,7 @@
 
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Templates as T
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.components as PlasmaComponents
@@ -17,11 +18,27 @@ Item {
     property var iconPaths: ({})
     height: Kirigami.Units.gridUnit * 2 + Kirigami.Units.largeSpacing
 
-    PlasmaComponents.ToolButton {
+    // A template button with a plain frame: Plasma's ToolButton parsed its
+    // SVG theme frame on the first open, 9 ms on main.
+    T.AbstractButton {
         id: appListButton
         text: i18n("All apps")
-        // AppIcon, not icon.source: the button's own Kirigami.Icon searched
-        // the icon theme for the name even when given the file.
+        hoverEnabled: true
+        activeFocusOnTab: true
+        padding: Kirigami.Units.smallSpacing * 2
+        implicitWidth: implicitContentWidth + leftPadding + rightPadding
+        implicitHeight: implicitContentHeight + topPadding + bottomPadding
+        Keys.onReturnPressed: clicked()
+        Keys.onEnterPressed: clicked()
+        background: Rectangle {
+            radius: Kirigami.Units.cornerRadius
+            color: appListButton.checked || appListButton.down ? Qt.alpha(Kirigami.Theme.highlightColor, 0.3)
+                : appListButton.hovered ? Qt.alpha(Kirigami.Theme.highlightColor, 0.15) : "transparent"
+            border.width: appListButton.checked || appListButton.hovered || appListButton.visualFocus ? 1 : 0
+            border.color: Kirigami.Theme.highlightColor
+        }
+        // AppIcon loads the file the index resolved; a Kirigami.Icon would
+        // search the icon theme for the name.
         contentItem: Row {
             spacing: Kirigami.Units.smallSpacing
             AppIcon {
