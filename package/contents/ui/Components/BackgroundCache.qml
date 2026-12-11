@@ -4,7 +4,9 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtCore
 import QtQuick.Effects
+import Qt.labs.folderlistmodel
 import org.kde.plasma.plasmoid
 import org.kde.plasma.plasma5support as Plasma5Support
 
@@ -27,14 +29,21 @@ Item {
     // The blur runs on a copy this many times smaller, which the menu scales
     // back up: a blurred image has no detail to lose. Weak blurs shrink less.
     readonly property int shrink: Math.max(1, Math.min(4, Math.round(blur * 8)))
+    readonly property bool useWallpaper: Plasmoid.configuration.useWallpaper
+
+    // Dark as Plasma's image wallpaper decides it, for packages' dark variants.
+    SystemPalette {
+        id: palette
+    }
+    readonly property bool dark: (palette.window.r * 11 + palette.window.g * 16 + palette.window.b * 5) / 32 < 192 / 255
 
     function shellQuote(text) {
         return "'" + String(text).replace(/'/g, "'\\''") + "'"
     }
     readonly property string script: Qt.resolvedUrl("scripts/background.py").toString().replace("file://", "")
     readonly property string command: Plasmoid.configuration.useBackgroundImage
-        ? "python3 " + [script, Plasmoid.configuration.backgroundImage, Screen.width, Screen.height,
-            Plasmoid.configuration.backgroundImageBlur].map(shellQuote).join(" ")
+        ? "python3 " + [script, useWallpaper ? "" : Plasmoid.configuration.backgroundImage,
+            Plasmoid.containment.screen, Screen.width, Screen.height, Plasmoid.configuration.backgroundImageBlur, dark ? 1 : 0].map(shellQuote).join(" ")
         : ""
 
     function update() {
@@ -70,6 +79,19 @@ Item {
                 maker.job = null
                 maker.job = result
             }
+        }
+    }
+
+    // Plasma writes the wallpaper to its applets file, saved by renaming a
+    // new copy over it, which this folder model sees.
+    Loader {
+        active: Plasmoid.configuration.useBackgroundImage && root.useWallpaper
+        sourceComponent: FolderListModel {
+            folder: StandardPaths.writableLocation(StandardPaths.GenericConfigLocation)
+            nameFilters: ["plasma-org.kde.plasma.desktop-appletsrc", "kactivitymanagerdrc"]
+            showDirs: false
+            onDataChanged: root.update()
+            onRowsInserted: root.update()
         }
     }
 

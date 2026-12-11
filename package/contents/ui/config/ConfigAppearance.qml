@@ -16,6 +16,7 @@ import org.kde.kirigamiaddons.formcard as FormCard
 FormCard.FormCardPage {
     id: root
     property alias cfg_useBackgroundImage: useImage.checked
+    property alias cfg_useWallpaper: useWallpaper.checked
     property alias cfg_backgroundImage: imagePath.selectedFile
     property alias cfg_backgroundImageBlur: blurSlider.value
     property alias cfg_backgroundOpacity: opacitySlider.value
@@ -35,9 +36,15 @@ FormCard.FormCardPage {
             id: useImage
             text: i18n("Background Image")
         }
+        FormCard.FormSwitchDelegate {
+            id: useWallpaper
+            text: i18n("Use desktop wallpaper")
+            description: i18n("Follow the wallpaper of this screen's desktop")
+            enabled: useImage.checked
+        }
         FormCard.FormButtonDelegate {
             id: imageSelector
-            enabled: useImage.checked
+            enabled: useImage.checked && !useWallpaper.checked
             text: i18n("Select Background")
             onClicked: imagePath.open()
         }
