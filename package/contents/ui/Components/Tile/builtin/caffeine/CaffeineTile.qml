@@ -38,7 +38,8 @@ AbstractToggle {
                     elem = Qt.createComponent("PowerManagementAPI.qml")
                 }
             }
-            if (elem.status == Component.Ready) {
+            // No value until the sensor answers.
+            if (elem && elem.status == Component.Ready) {
                 var inhibitor = elem.createObject(root, {} );
                 root.inhibitor = inhibitor
             }
