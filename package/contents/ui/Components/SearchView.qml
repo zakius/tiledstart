@@ -7,6 +7,7 @@ import QtQml.Models
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.plasma.plasma5support as Plasma5Support
+import org.kde.plasma.plasmoid
 import "scripts/match.js" as Match
 
 // Searches the menu's own app list in place, on every keystroke. KRunner,
@@ -204,9 +205,21 @@ FocusScope {
         }
     }
 
-    // The icons of the menu's own buttons, which also load from files.
+    // The icons of the menu's own buttons and of the tiles, which also load
+    // from files. A tile's icon need not belong to any app.
     readonly property var buttonIcons: ["view-list-details-symbolic", "lock", "system-shutdown"]
-    readonly property string indexCommand: "python3 '" + Qt.resolvedUrl("scripts/searchIndex.py").toString().replace("file://", "") + "' " + buttonIcons.join(" ")
+    readonly property var tileIcons: {
+        try {
+            return JSON.parse(Plasmoid.configuration.tiles).map(tile => JSON.parse(tile.metadata).icon).filter(icon => typeof icon === "string" && icon !== "")
+        } catch (e) {
+            return []
+        }
+    }
+    function shellQuote(text) {
+        return "'" + text.replace(/'/g, "'\\''") + "'"
+    }
+    readonly property string indexCommand: "python3 " + shellQuote(Qt.resolvedUrl("scripts/searchIndex.py").toString().replace("file://", "")) + " " + [...new Set(buttonIcons.concat(tileIcons))].map(shellQuote).join(" ")
+    onIndexCommandChanged: executable.connectSource(indexCommand)
     Component.onCompleted: executable.connectSource(indexCommand)
 
     // Loads every icon once, off the main thread, and holds it in the pixmap

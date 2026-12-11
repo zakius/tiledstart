@@ -129,7 +129,7 @@ for folder in icon_folders:
 def icon_file(icon):
     # An absolute Icon= can name any file, such as a program.
     if os.path.isabs(icon):
-        is_image = icon.lower().endswith((".svg", ".svgz", ".png", ".xpm", ".jpg", ".jpeg"))
+        is_image = icon.lower().endswith((".svg", ".svgz", ".png", ".xpm", ".jpg", ".jpeg", ".ico"))
         return icon if is_image and os.path.exists(icon) else ""
     return icon_files.get(icon, "")
 
