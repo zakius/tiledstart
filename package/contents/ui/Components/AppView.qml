@@ -24,22 +24,50 @@ FocusScope {
 
     signal addTile(metadata: variant)
     signal toggle
+    // Arrow presses past the first or last row, for a view stacked with others.
+    signal exitUp
+    signal exitDown
+
+    // The model that triggers items. Differs from model when model is a
+    // DelegateModel that filters or reorders it.
+    property var sourceModel: list.model
+    // Size to the items instead of scrolling, for a view inside a Flickable.
+    property bool fitContent: false
+    implicitHeight: fitContent ? list.contentHeight : 0
 
     property alias delegate: list.delegate
     property alias model: list.model
     property alias mouseActive: list.mouseActive
-    readonly property int itemWidth: root.width / Math.round(root.width / (Kirigami.Units.gridUnit * 12))
+    // One item per row, for the app list beside the tiles.
+    property bool listMode: false
+    readonly property int itemWidth: listMode ? root.width : root.width / Math.round(root.width / (Kirigami.Units.gridUnit * 12))
 
     GridView {
         id: list
         anchors.fill: parent
         property bool mouseActive: true
         cellWidth: root.itemWidth
-        cellHeight: Kirigami.Units.gridUnit * 2 + Kirigami.Units.largeSpacing * 4
+        cellHeight: Kirigami.Units.gridUnit * 2 + Kirigami.Units.largeSpacing * (root.listMode ? 2 : 4)
         clip: true
         focus: true
+        interactive: !root.fitContent
+
+        readonly property int columns: Math.max(1, Math.floor(width / cellWidth))
+        Keys.onDownPressed: event => {
+            if (currentIndex + columns >= count)
+                root.exitDown()
+            else
+                event.accepted = false
+        }
+        Keys.onUpPressed: event => {
+            if (currentIndex - columns < 0)
+                root.exitUp()
+            else
+                event.accepted = false
+        }
 
         highlight: Rectangle {
+            visible: list.activeFocus
             color: Kirigami.Theme.highlightColor
             radius: Kirigami.Units.largeSpacing
             opacity: 0.7
@@ -62,26 +90,29 @@ FocusScope {
         onPositionChanged: function(mouse) {
             let pos = list.contentItem.mapFromItem(root, mouse.x, mouse.y)
             list.currentIndex = list.indexAt(pos.x, pos.y)
+            if (list.currentIndex >= 0)
+                list.forceActiveFocus()
         }
     }
 
     PlasmaComponents.Menu {
         id: contextMenu
-        property int current: 0
+        // The delegate the menu was opened on.
+        property Item item: null
 
         PlasmaComponents.MenuItem{
             text: "Add to Tiles"
             icon.name: "emblem-favorite-symbolic"
             onClicked: {
                 var metadata = {
-                    name: list.currentItem.model.display,
-                    icon: list.currentItem.model.decoration,
+                    name: contextMenu.item.model.display,
+                    icon: contextMenu.item.model.decoration,
                     useCustomBack: false,
                     useCustomFront: false,
                     backColor: Kirigami.Theme.backgroundColor.toString(),
                     frontColor: Kirigami.Theme.textColor.toString(),
                     actionType: 0,
-                    action: list.currentItem.model.favoriteId.replace("applications:", "")
+                    action: contextMenu.item.model.favoriteId.replace("applications:", "")
                 }
                 root.addTile(metadata);
             }
@@ -96,7 +127,7 @@ FocusScope {
                 text: model.text
                 icon.name: model.icon
                 onTriggered: {
-                    list.model.trigger(list.itemAtIndex(contextMenu.current).model.index, model.actionId, model.actionArgument);
+                    root.sourceModel.trigger(contextMenu.item.model.index, model.actionId, model.actionArgument);
                     contextMenu.close();
                 }
             }
@@ -109,8 +140,7 @@ FocusScope {
         }
 
         Repeater {
-            model: list.itemAtIndex(contextMenu.current) && list.itemAtIndex(contextMenu.current).model.hasActionList ?
-            list.itemAtIndex(contextMenu.current).model.actionList : null
+            model: contextMenu.item && contextMenu.item.model.hasActionList ? contextMenu.item.model.actionList : null
 
             delegate: Component {
                 Loader {
@@ -134,8 +164,18 @@ FocusScope {
         }
     }
 
-    function showContextMenu(index: int) {
-        contextMenu.current = index;
+    function showContextMenu(item: Item) {
+        contextMenu.item = item;
         contextMenu.popup();
+    }
+
+    function focusFirst() {
+        list.currentIndex = 0
+        list.forceActiveFocus()
+    }
+
+    function focusLast() {
+        list.currentIndex = list.count - 1
+        list.forceActiveFocus()
     }
 }

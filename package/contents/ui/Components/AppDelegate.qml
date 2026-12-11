@@ -44,7 +44,7 @@ Item {
         acceptedButtons: Qt.RightButton | Qt.LeftButton
         onClicked: function (mouse) {
             if (mouse.button == Qt.RightButton) {
-                root.itemController.showContextMenu(root.model.index)
+                root.itemController.showContextMenu(root)
             } else {
                 root.trigger()
             }
@@ -59,8 +59,9 @@ Item {
     }
 
     function trigger() {
-        if ("trigger" in root.itemController.model) {
-            root.itemController.model.trigger(root.model.index, "", null)
+        const model = root.itemController.sourceModel
+        if (model && "trigger" in model) {
+            model.trigger(root.model.index, "", null)
             root.toggle()
         }
     }

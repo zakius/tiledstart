@@ -12,17 +12,22 @@ import './Components'
 Item {
     id: root
     signal toggle
-    anchors {
-        left: parent.left
-        right: parent.right
-        top: parent.top
-    }
+    signal toggleAppList
     height: Kirigami.Units.gridUnit * 2 + Kirigami.Units.largeSpacing
 
     ToolbarButton {
+        id: appListButton
+        source: "view-list-details-symbolic"
+        hint: i18n("All Apps")
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        onActivated: root.toggleAppList()
+    }
+    ToolbarButton {
         source: "desktop-symbolic"
         hint: "Desktop"
-        anchors.left: parent.left
+        anchors.left: appListButton.right
+        anchors.leftMargin: Kirigami.Units.largeSpacing
         anchors.verticalCenter: parent.verticalCenter
         onActivated: {
             root.toggle()
