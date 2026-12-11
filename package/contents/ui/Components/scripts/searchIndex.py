@@ -2,6 +2,7 @@
 # Prints what search needs from the installed .desktop files, as JSON:
 #   apps:     {storage id: [English name, generic name, comment, keywords, icon file]}
 #   settings: [[storage id, name, English name, icon file, command]]
+#   icons:    {icon name: icon file}, for the apps' icon names, which tiles use
 # The menu's own app list decides which apps exist; this only adds the
 # texts it lacks. Settings pages are the kcm_*.desktop files.
 # Icon files are resolved here, following the icon theme spec, so the menu
@@ -132,6 +133,7 @@ def icon_file(icon):
 
 apps = {}
 settings = []
+icons = {}
 for storage_id, path in sorted(entries.items()):
     try:
         entry = read_entry(path)
@@ -139,8 +141,10 @@ for storage_id, path in sorted(entries.items()):
         continue
     keywords = " ".join([localized(entry, "Keywords"), entry.get("Keywords", "")]).replace(";", " ")
     icon = icon_file(entry.get("Icon", ""))
+    if icon:
+        icons[entry["Icon"]] = icon
     apps[storage_id] = [entry.get("Name", ""), localized(entry, "GenericName"), localized(entry, "Comment"), keywords, icon]
     if storage_id.startswith("kcm_") and entry.get("Exec", "").startswith("systemsettings "):
         settings.append([storage_id, localized(entry, "Name"), entry.get("Name", ""), icon, entry["Exec"]])
 
-print(json.dumps({"apps": apps, "settings": settings}))
+print(json.dumps({"apps": apps, "settings": settings, "icons": icons}))

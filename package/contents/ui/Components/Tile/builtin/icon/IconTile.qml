@@ -8,6 +8,7 @@ import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.plasma.plasma5support as Plasma5Support
 import "../.."
+import "../../.."
 
 Rectangle {
     id: root
@@ -93,12 +94,14 @@ Rectangle {
             top: parent.top
             bottom: textLabel.visible ? textLabel.top : parent.bottom
         }
-        Kirigami.Icon {
+        // Loads off the main thread, before the menu first opens; Kirigami.Icon
+        // would load on the first open, during layout.
+        AppIcon {
             anchors.centerIn: parent
             // Small, medium and large, as a share of the free area's shorter side.
-            width: Math.min(parent.width, parent.height) * [0.4, 0.6, 0.85][root.metadata.iconSize]
-            height: width
-            source: root.metadata.icon
+            size: Math.round(Math.min(parent.width, parent.height) * [0.4, 0.6, 0.85][root.metadata.iconSize])
+            file: root.container.controller.iconPaths[root.metadata.icon] || ""
+            fallback: root.metadata.icon
         }
 
     }

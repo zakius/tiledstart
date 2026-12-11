@@ -30,12 +30,14 @@ FocusScope {
     signal exitRight
 
     // From scripts/searchIndex.py.
-    property var extras: ({ apps: {}, settings: [] })
+    property var extras: ({ apps: {}, settings: [], icons: {} })
     // One entry per app row and per settings page, with folded texts.
     property var apps: []
     property var settings: []
     // Storage id to icon file, for the app list too.
     property var iconFiles: ({})
+    // Icon name to icon file, for the tiles.
+    readonly property var iconPaths: extras.icons || ({})
     property string shownQuery
 
     onQueryChanged: search()

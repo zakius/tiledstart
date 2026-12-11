@@ -41,6 +41,8 @@ Item {
     property QtObject tileContainer: tileBody
 
     property bool dragMode: false
+    // Icon name to icon file, from the search index, so tiles load icons off the main thread.
+    property var iconPaths: ({})
     property bool editMode: sidebar.visible
     property bool initialLoad: true
 

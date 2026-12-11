@@ -283,6 +283,7 @@ Kicker.DashboardWindow {
                             id: tileView
                             anchors.fill: parent
                             property variant appsView: appsView
+                            iconPaths: searchView.iconPaths
 
                             onToggled: root.toggleWindow()
                             onExitLeft: {
