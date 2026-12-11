@@ -77,14 +77,18 @@ Item {
 
     FullRepresentation {
         id: dashWindow
-        backgroundFile: backgroundCache.file
+        backgroundFile: backgroundCache.item ? backgroundCache.item.file : ""
     }
 
-    Components.BackgroundCache {
+    // From its file and only with a background image: its imports
+    // (QtQuick.Effects, Qt.labs.folderlistmodel) cost memory at startup.
+    Loader {
         id: backgroundCache
+        active: plasmoid.configuration.useBackgroundImage
+        source: "Components/BackgroundCache.qml"
     }
 
-    // Writes the small icon copies scripts/searchIndex.py asks for. A grab
+    // Writes the small app icon copies scripts/searchIndex.py asks for. A grab
     // needs a shown window, which the panel button has and the menu, while
     // closed, lacks. Each copy is made once; later the index hands it out.
     Item {
@@ -96,9 +100,9 @@ Item {
             delegate: Image {
                 id: big
                 required property var modelData
-                width: 64
-                height: 64
-                sourceSize: Qt.size(64, 64)
+                width: Kirigami.Units.gridUnit * 2
+                height: Kirigami.Units.gridUnit * 2
+                sourceSize: Qt.size(width, height)
                 asynchronous: true
                 source: "file://" + modelData[0]
                 onStatusChanged: {

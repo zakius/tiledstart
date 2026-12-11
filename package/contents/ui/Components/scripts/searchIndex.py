@@ -5,7 +5,7 @@
 #   icons:    {icon name: icon file}, for the apps' icon names, which tiles
 #             use, and for the icon names given as arguments, which the menu's
 #             own buttons use
-#   shrink:   [[icon file, small copy]], the app icons to shrink, see small_copy
+#   shrink:   [[icon file, small copy]], app icons to copy small, see small_copy
 # The menu's own app list decides which apps exist; this only adds the
 # texts it lacks. Settings pages are the kcm_*.desktop files.
 # Icon files are resolved here, following the icon theme spec, so the menu
@@ -15,7 +15,6 @@
 import configparser
 import hashlib
 import json
-import struct
 import sys
 import os
 
@@ -138,27 +137,21 @@ def icon_file(icon):
     return icon_files.get(icon, "")
 
 
-# Some apps ship their icon only as a PNG of 512 or 1024 px. Decoding one,
-# even for a 36 px row, takes up to 12 ms, and on Qt's image thread it left
-# about 1 MB per icon stranded in that thread's malloc arena. The app list
-# and search use a 64 px copy instead, which the menu makes once
-# (CompactRepresentation.qml) from the files listed under "shrink".
+# The app list and search show app icons from row-sized PNG copies, which the
+# menu makes once (CompactRepresentation.qml) from the files listed under
+# "shrink". Each open used to decode every app icon again: SVGs, and PNGs
+# of up to 1024 px that took 12 ms each. On Qt's image thread that also
+# left freed memory stranded in its malloc arena. Small PNGs get copies
+# too, so that no icon is scaled when it loads.
 shrink = []
 
 
 def small_copy(icon):
-    if not icon.endswith(".png"):
-        return icon
     try:
-        with open(icon, "rb") as f:
-            header = f.read(24)
         stamp = os.stat(icon).st_mtime_ns
     except OSError:
         return icon
-    width = struct.unpack(">I", header[16:20])[0] if header[12:16] == b"IHDR" else 0
-    if width <= 256:
-        return icon
-    small = os.path.join(SMALL_DIR, hashlib.sha1(f"{icon} {stamp}".encode()).hexdigest() + ".png")
+    small = os.path.join(SMALL_DIR, hashlib.sha1(f"{icon} {stamp} row-size".encode()).hexdigest() + ".png")
     if os.path.exists(small):
         return small
     os.makedirs(SMALL_DIR, exist_ok=True)
