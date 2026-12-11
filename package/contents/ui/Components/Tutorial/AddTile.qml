@@ -45,7 +45,6 @@ Page {
         anchors.fill: parent
         visible: del.mouse.containsMouse
         color: Kirigami.Theme.highlightColor
-        radius: Kirigami.Units.cornerRadius
         opacity: 0.75
         z: -1
       }

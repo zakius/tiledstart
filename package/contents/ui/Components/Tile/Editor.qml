@@ -11,7 +11,6 @@ import org.kde.kirigami as Kirigami
 Rectangle {
     id: sidebar
     z: 10
-    radius: Kirigami.Units.smallSpacing
 
     Kirigami.Theme.colorSet: Kirigami.Theme.Window
     Kirigami.Theme.inherit: false

@@ -82,7 +82,6 @@ GenericBackground {
         visible: false
         anchors.fill: cover
         color: "black"
-        radius: Kirigami.Units.mediumSpacing
         layer.enabled: true
     }
 

@@ -13,6 +13,6 @@
         "useCustomFront": false,
         "backColor": "white",
         "frontColor": "black",
-        "rounded": true
+        "rounded": false
     }
 }

@@ -93,7 +93,6 @@ Item {
             opacity: 0.3
             anchors.fill: gridContainer
             color: Kirigami.Theme.textColor
-            radius: Kirigami.Units.mediumSpacing
             z: -1
         }
 

@@ -1,9 +1,12 @@
+import QtQuick
 import org.kde.kirigami as Kirigami
 import QtQuick.Controls as Controls
 import org.kde.kquickcontrolsaddons as KQuickControlsAddons
 
 Kirigami.Dialog {
   id: root
+  // Square, as everything in the menu that isn't round.
+  Component.onCompleted: background.radius = 0
   property string error
   padding: Kirigami.Units.largeSpacing
   standardButtons: Kirigami.Dialog.NoButton

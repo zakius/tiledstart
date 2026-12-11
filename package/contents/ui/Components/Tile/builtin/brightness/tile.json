@@ -13,6 +13,6 @@
         "backColor": "white",
         "frontColor": "black",
         "showIcon": true,
-        "rounded": true
+        "rounded": false
     }
 }

@@ -90,6 +90,7 @@ FormCard.FormCardPage {
 
             Kirigami.Dialog {
                 id: infoDial
+                Component.onCompleted: background.radius = 0
                 title: i18n("Requires Re-Login")
                 RowLayout {
                     Layout.margins: Kirigami.Units.smallSpacing

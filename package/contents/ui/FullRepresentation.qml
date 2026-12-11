@@ -312,7 +312,6 @@ Kicker.DashboardWindow {
                             Rectangle {
                                 anchors.fill: parent
                                 color: Kirigami.Theme.backgroundColor
-                                radius: Kirigami.Units.mediumSpacing
                             }
                         }
                     }

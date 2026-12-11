@@ -17,6 +17,8 @@ pragma ComponentBehavior: Bound
 
 Kirigami.Dialog {
     id: root
+    // Square, as everything in the menu that isn't round.
+    Component.onCompleted: background.radius = 0
     title: picking === "apps" ? i18n("Program") : picking === "settings" ? i18n("Settings page") : i18n("Add Tile")
 
     required property var tiles
@@ -53,6 +55,7 @@ Kirigami.Dialog {
     }
 
     property var statusDialog:Kirigami.Dialog {
+        Component.onCompleted: background.radius = 0
         property alias text: statusDialogLabel.text
         ColumnLayout {
             PlasmaComponents.Label {

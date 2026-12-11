@@ -56,7 +56,6 @@ Item {
             color: mouseArea.containsMouse || activeFocus? Kirigami.Theme.highlightColor :Kirigami.Theme.backgroundColor
             Layout.preferredWidth: userIcon.width + userLabel.width + Kirigami.Units.mediumSpacing * 4
             Layout.preferredHeight: userIcon.height + Kirigami.Units.mediumSpacing * 2
-            radius: height
 
 
             // A round picture, or initials without one. Not Kirigami's Avatar:
