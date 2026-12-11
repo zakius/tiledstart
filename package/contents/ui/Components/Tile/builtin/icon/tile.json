@@ -1,14 +1,14 @@
 {
-    "name": "Icon",
+    "name": "Command",
     "plugin": "icon",
-    "description": "A simple launcher tile",
+    "description": "Runs any command",
     "icon": "application-x-executable",
     "main": "IconTile.qml",
     "config": "TileConfig.qml",
     "preferredWidth": 2,
     "preferredHeight": 2,
     "defaults": {
-        "name": "Icon",
+        "name": "Command",
         "alignment": 1,
         "icon": "empty",
         "useCustomBack": false,
@@ -19,7 +19,7 @@
         "imageMode": 1,
         "useBackgroundImage": false,
         "backgroundImage": "/usr/share/wallpapers/Next/contents/images/1024x768.png",
-        "actionType": 0,
+        "actionType": 1,
         "action": "",
         "showLabel": true,
         "iconSize": 1
