@@ -44,6 +44,8 @@ FocusScope {
     property bool listMode: false
     // Storage id to icon file, from SearchView.
     property var iconFiles: ({})
+    // Rows that take no focus, such as group headings: index => bool.
+    property var skip: index => false
     readonly property int itemWidth: listMode ? root.width : root.width / Math.round(root.width / (Kirigami.Units.gridUnit * 12))
 
     GridView {
@@ -58,10 +60,11 @@ FocusScope {
 
         readonly property int columns: Math.max(1, Math.floor(width / cellWidth))
         Keys.onDownPressed: event => {
-            if (currentIndex + columns >= count)
+            const next = root.selectable(currentIndex + columns, columns)
+            if (next < 0)
                 root.exitDown()
             else
-                event.accepted = false
+                currentIndex = next
         }
         Keys.onRightPressed: event => {
             if (root.listMode)
@@ -73,10 +76,11 @@ FocusScope {
             event.accepted = root.listMode
         }
         Keys.onUpPressed: event => {
-            if (currentIndex - columns < 0)
+            const next = root.selectable(currentIndex - columns, -columns)
+            if (next < 0)
                 root.exitUp()
             else
-                event.accepted = false
+                currentIndex = next
         }
 
         highlight: Rectangle {
@@ -102,9 +106,11 @@ FocusScope {
         hoverEnabled: true
         onPositionChanged: function(mouse) {
             let pos = list.contentItem.mapFromItem(root, mouse.x, mouse.y)
-            list.currentIndex = list.indexAt(pos.x, pos.y)
-            if (list.currentIndex >= 0)
+            const index = list.indexAt(pos.x, pos.y)
+            if (index >= 0 && !root.skip(index)) {
+                list.currentIndex = index
                 list.forceActiveFocus()
+            }
         }
     }
 
@@ -119,7 +125,7 @@ FocusScope {
             onClicked: {
                 var metadata = {
                     name: contextMenu.item.model.display,
-                    icon: contextMenu.item.model.decoration,
+                    icon: contextMenu.item.decoration,
                     useCustomBack: false,
                     useCustomFront: false,
                     backColor: Kirigami.Theme.backgroundColor.toString(),
@@ -190,13 +196,20 @@ FocusScope {
         contextMenu.popup();
     }
 
+    // The first row from index on, stepping by step, that takes focus; -1 if none.
+    function selectable(index, step) {
+        while (index >= 0 && index < list.count && root.skip(index))
+            index += step
+        return index >= 0 && index < list.count ? index : -1
+    }
+
     function focusFirst() {
-        list.currentIndex = 0
+        list.currentIndex = Math.max(0, selectable(0, 1))
         list.forceActiveFocus()
     }
 
     function focusLast() {
-        list.currentIndex = list.count - 1
+        list.currentIndex = Math.max(0, selectable(list.count - 1, -1))
         list.forceActiveFocus()
     }
 }

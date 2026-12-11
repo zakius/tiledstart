@@ -3,7 +3,6 @@
  */
 
 import QtQuick
-import QtQuick.Controls as Controls
 import QtQml.Models
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents
@@ -91,82 +90,92 @@ FocusScope {
         return entries.map(entry => ({ entry: entry, score: score(entry) }))
             .filter(hit => hit.score > 0)
             .sort((a, b) => b.score - a.score || a.entry.name.localeCompare(b.entry.name))
-            .map(hit => ({ row: hit.entry.row, display: hit.entry.display, decoration: hit.entry.decoration, iconFile: hit.entry.iconFile,
-                favoriteId: hit.entry.favoriteId || "", command: hit.entry.command || "" }))
+            .map(hit => hit.entry)
     }
 
     function search() {
         const query = Match.fold(root.query.trim())
         if (query === "")
             return
-        write(bestList, ranked(root.apps, entry => nameScore(entry, query)))
-        write(otherList, ranked(root.apps, entry => nameScore(entry, query) > 0 ? 0
-            : Math.max(...entry.about.map(text => Match.exact(query, text)))))
-        write(settingsList, root.showSettings ? ranked(root.settings, entry => nameScore(entry, query)) : [])
+        const best = ranked(root.apps, entry => nameScore(entry, query))
+        const other = ranked(root.apps, entry => nameScore(entry, query) > 0 ? 0
+            : Math.max(...entry.about.map(text => Match.exact(query, text))))
+        const settings = root.showSettings ? ranked(root.settings, entry => nameScore(entry, query)) : []
+        const shown = best
+        if (other.length > 0 && best.length > 0)
+            shown.push(otherHeading)
+        shown.push(...other)
+        if (settings.length > 0)
+            shown.push(settingsHeading)
+        shown.push(...settings)
+        write(shown)
         if (root.shownQuery !== query && root.activeFocus)
-            focusResults()
+            results.focusFirst()
         root.shownQuery = query
     }
 
-    // Writes over existing rows so their delegates and icons stay.
-    function write(list, rows) {
-        for (let i = 0; i < rows.length; i++) {
-            if (i < list.count)
-                list.set(i, rows[i])
+    readonly property var otherHeading: ({ kind: "heading", display: i18n("Other matches") })
+    readonly property var settingsHeading: ({ kind: "heading", display: i18n("Settings") })
+
+    // Entries behind the rows of resultList, for launching.
+    property var shown: []
+
+    // Sets only the rows that changed: each set re-runs that row's bindings.
+    function write(entries) {
+        for (let i = 0; i < entries.length; i++) {
+            if (entries[i] === root.shown[i])
+                continue
+            const entry = entries[i]
+            const row = {
+                kind: entry.kind || (entry.command ? "setting" : "app"),
+                display: entry.display,
+                iconFile: entry.iconFile || "",
+                favoriteId: entry.favoriteId || "",
+                command: entry.command || "",
+            }
+            if (i < resultList.count)
+                resultList.set(i, row)
             else
-                list.append(rows[i])
+                resultList.append(row)
         }
-        if (list.count > rows.length)
-            list.remove(rows.length, list.count - rows.length)
+        if (resultList.count > entries.length)
+            resultList.remove(entries.length, resultList.count - entries.length)
+        root.shown = entries
     }
 
-    ListModel { id: bestList; dynamicRoles: true }
-    ListModel { id: otherList; dynamicRoles: true }
-    ListModel { id: settingsList; dynamicRoles: true }
+    // One list for every group, so the view builds only the rows on screen.
+    ListModel { id: resultList }
 
-    // Stand in for the source models in the views, whose rows carry the
-    // source row as a role.
+    // Stands in for a source model in the view: its rows are resultList's.
     QtObject {
-        id: appLauncher
-        function trigger(row, actionId, argument) {
-            return root.appsModel.trigger(row, actionId, argument)
+        id: launcher
+        function trigger(index, actionId, argument) {
+            const entry = root.shown[index]
+            if (entry.command) {
+                executable.connectSource(entry.command)
+                return true
+            }
+            return root.appsModel.trigger(entry.row, actionId, argument)
         }
-        function actionsFor(row) {
-            const m = source.items.get(row).model
+        function actionsFor(index) {
+            const entry = root.shown[index]
+            if (!entry || entry.kind || entry.command)
+                return null
+            const m = source.items.get(entry.row).model
             return m.hasActionList ? m.actionList : null
         }
-    }
-    QtObject {
-        id: settingsLauncher
-        function trigger(row, actionId, argument) {
-            executable.connectSource(root.settings[row].command)
-            return true
-        }
-        function actionsFor(row) {
-            return null
+        function decorationFor(index) {
+            const entry = root.shown[index]
+            return entry && entry.decoration || ""
         }
     }
-
-    readonly property var views: [best, other, settingsView]
 
     function focusResults() {
-        const first = views.find(view => view.visible)
-        if (first)
-            first.focusFirst()
-    }
-
-    // Up and Down past the end of one group move into the next shown one.
-    function step(from, down) {
-        const shown = views.filter(view => view.visible || view === from)
-        const next = shown[shown.indexOf(from) + (down ? 1 : -1)]
-        if (next)
-            down ? next.focusFirst() : next.focusLast()
-        else if (!down)
-            root.exitUp()
+        results.focusFirst()
     }
 
     onActiveFocusChanged: {
-        if (activeFocus && !views.some(view => view.activeFocus))
+        if (activeFocus && !results.activeFocus)
             focusResults()
     }
 
@@ -202,51 +211,16 @@ FocusScope {
         }
     }
 
-    component Heading: PlasmaComponents.Label {
-        opacity: 0.7
-        leftPadding: Kirigami.Units.largeSpacing
-        topPadding: Kirigami.Units.largeSpacing * 2
-        bottomPadding: Kirigami.Units.largeSpacing
-    }
-
-    component Results: AppView {
+    AppView {
         id: results
-        width: parent.width
-        height: implicitHeight
-        fitContent: true
+        anchors.fill: parent
         listMode: root.listMode
-        visible: model.count > 0
-        onExitDown: root.step(results, true)
-        onExitUp: root.step(results, false)
+        model: resultList
+        sourceModel: launcher
+        skip: index => root.shown[index] !== undefined && root.shown[index].kind === "heading"
+        onExitUp: root.exitUp()
         onExitRight: root.exitRight()
         onAddTile: metadata => root.addTile(metadata)
         onToggle: root.toggle()
-    }
-
-    Flickable {
-        id: flick
-        anchors.fill: parent
-        contentHeight: column.height
-        clip: true
-        Controls.ScrollBar.vertical: Controls.ScrollBar {}
-
-        Column {
-            id: column
-            width: flick.width
-
-            Results { id: best; model: bestList; sourceModel: appLauncher }
-
-            Heading {
-                visible: other.visible && best.visible
-                text: i18n("Other matches")
-            }
-            Results { id: other; model: otherList; sourceModel: appLauncher }
-
-            Heading {
-                visible: settingsView.visible
-                text: i18n("Settings")
-            }
-            Results { id: settingsView; model: settingsList; sourceModel: settingsLauncher }
-        }
     }
 }

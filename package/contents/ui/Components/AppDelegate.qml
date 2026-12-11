@@ -17,6 +17,11 @@ Item {
     required property variant itemController
     // The row in itemController.sourceModel; search results carry it as a role.
     readonly property int sourceRow: model.row !== undefined ? model.row : model.index
+    // Search results put group headings in the list as rows.
+    readonly property bool heading: model.kind === "heading"
+    // Search rows don't carry the icon; their sourceModel looks it up.
+    readonly property var decoration: model.decoration !== undefined ? model.decoration
+        : root.itemController.sourceModel.decorationFor ? root.itemController.sourceModel.decorationFor(root.sourceRow) : ""
     signal toggle
 
     // A list row fills its cell, so the highlight lines up with the search
@@ -30,12 +35,13 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         AppIcon {
             id: icon
+            visible: !root.heading
             Layout.margins: Kirigami.Units.largeSpacing
             size: root.small ? Kirigami.Units.gridUnit : Kirigami.Units.gridUnit * 2
             // Search rows carry the file; app list rows look it up.
             file: root.model.iconFile !== undefined ? root.model.iconFile
                 : root.itemController.iconFiles[String(root.model.favoriteId || "").replace("applications:", "")] || ""
-            fallback: root.model.decoration
+            fallback: root.decoration
         }
         PlasmaComponents.Label {
             Layout.fillWidth: true
@@ -43,6 +49,7 @@ Item {
             Layout.margins:  Kirigami.Units.largeSpacing
             text: root.model.display
             elide: Qt.ElideRight
+            opacity: root.heading ? 0.7 : 1
         }
     }
 
@@ -51,7 +58,9 @@ Item {
         anchors.fill: parent
         acceptedButtons: Qt.RightButton | Qt.LeftButton
         onClicked: function (mouse) {
-            if (mouse.button == Qt.RightButton) {
+            if (root.heading) {
+                return
+            } else if (mouse.button == Qt.RightButton) {
                 root.itemController.showContextMenu(root)
             } else {
                 root.trigger()
@@ -67,6 +76,8 @@ Item {
     }
 
     function trigger() {
+        if (root.heading)
+            return
         const model = root.itemController.sourceModel
         if (model && "trigger" in model) {
             model.trigger(root.sourceRow, "", null)
