@@ -19,11 +19,6 @@ Kicker.DashboardWindow {
     id: root
 
     readonly property bool searching: searchField.text != ""
-    property Timer activationTimer: Timer {
-        interval: 250
-        running: false
-
-    }
 
     backgroundColor: "transparent"
 
@@ -85,19 +80,6 @@ Kicker.DashboardWindow {
             root.showFullScreen()
             root.requestActivate()
         }
-    }
-
-    function toggleMode() {
-        if (root.visible) {
-            if (activationTimer.running && !root.searching) {
-                root.setAppListShown(true);
-                return;
-            }
-            activationTimer.stop();
-        } else {
-            activationTimer.start();
-        }
-        root.toggleWindow();
     }
 
     Component.onCompleted: {

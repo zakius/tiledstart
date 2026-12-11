@@ -89,7 +89,7 @@ Item {
         hoverEnabled: !dashWindow.visible
 
         onClicked: {
-            dashWindow.toggleMode();
+            dashWindow.toggleWindow();
         }
     }
 
@@ -98,7 +98,7 @@ Item {
         enabled: dashWindow !== null
 
         function onActivated(): void {
-            dashWindow.toggleMode();
+            dashWindow.toggleWindow();
             //justOpenedTimer.start();
         }
     }
