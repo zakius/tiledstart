@@ -105,7 +105,7 @@ Kicker.DashboardWindow {
                 // printable text only, so Tab, Esc and Backspace keep their meaning
                 searchField.text += event.text
                 event.accepted = true
-            } else if (event.key === Qt.Key_Left && appColumn.visible) {
+            } else if (event.key === Qt.Key_Left && appPane.visible) {
                 // past the leftmost tile: into the list
                 (root.searching ? searchView : appsView).forceActiveFocus()
                 event.accepted = true
@@ -169,108 +169,133 @@ Kicker.DashboardWindow {
                 onToggleAppList: root.setAppListShown(!plasmoid.configuration.showAppList)
             }
 
-            RowLayout {
+            Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                spacing: Kirigami.Units.largeSpacing * 2
 
-                // App list and search results, on the left as in the
-                // Windows 10 start menu. Search shows it even while hidden.
-                ColumnLayout {
-                    id: appColumn
+                // App list and search results, on the left as in the Windows 10
+                // start menu. With the list hidden, search shows it over the
+                // tiles instead of beside them: moving the tiles aside would lay
+                // them all out again on the first and last letter, and make
+                // them jump while typing.
+                Item {
+                    id: appPane
                     visible: plasmoid.configuration.showAppList || root.searching
-                    Layout.preferredWidth: Kirigami.Units.gridUnit * 16
-                    Layout.maximumWidth: Kirigami.Units.gridUnit * 16
-                    Layout.fillWidth: false
-                    Layout.fillHeight: true
+                    width: Kirigami.Units.gridUnit * 16
+                    height: parent.height
+                    z: 1
 
-                    PlasmaComponents.TextField {
-                        id: searchField
-                        Layout.fillWidth: true
-                        placeholderText: i18n("Search...")
-                        // Square, to line up with the result rows below.
-                        leftPadding: Kirigami.Units.largeSpacing
-                        rightPadding: Kirigami.Units.largeSpacing
-                        background: Rectangle {
-                            implicitHeight: Kirigami.Units.gridUnit * 2
-                            Kirigami.Theme.colorSet: Kirigami.Theme.View
-                            Kirigami.Theme.inherit: false
-                            color: Kirigami.Theme.backgroundColor
-                            border.width: 1
-                            border.color: searchField.activeFocus ? Kirigami.Theme.highlightColor
-                                : Qt.alpha(Kirigami.Theme.textColor, 0.3)
-                        }
-                        onTextChanged: {
-                            if (text != "")
-                                searchView.forceActiveFocus()
-                        }
-                        Keys.onDownPressed: (root.searching ? searchView : appsView).forceActiveFocus()
+                    Rectangle {
+                        anchors.fill: parent
+                        anchors.margins: -Kirigami.Units.largeSpacing
+                        visible: !plasmoid.configuration.showAppList
+                        color: Kirigami.Theme.backgroundColor
                     }
 
-                    AppView {
-                        id: appsView
-                        visible: !root.searching
-                        listMode: true
-                        Layout.margins: 0
-                        model: rootModel.count ? rootModel.modelForRow(0) : null
-                        onAddTile: metadata => tileView.addTile("icon", metadata)
-                        onToggle: root.toggleWindow()
-                        onExitUp: searchField.forceActiveFocus()
-                        onExitRight: tileView.focusFirstTile()
-                    }
+                    ColumnLayout {
+                        id: appColumn
+                        anchors.fill: parent
 
-                    SearchView {
-                        id: searchView
-                        visible: root.searching
-                        listMode: true
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
-                        appsModel: appsView.model
-                        query: searchField.text
-                        showSettings: plasmoid.configuration.searchSettings
-                        onAddTile: metadata => tileView.addTile("icon", metadata)
-                        onToggle: root.toggleWindow()
-                        onExitUp: searchField.forceActiveFocus()
-                        onExitRight: tileView.focusFirstTile()
+                        PlasmaComponents.TextField {
+                            id: searchField
+                            Layout.fillWidth: true
+                            placeholderText: i18n("Search...")
+                            // Square, to line up with the result rows below.
+                            leftPadding: Kirigami.Units.largeSpacing
+                            rightPadding: Kirigami.Units.largeSpacing
+                            background: Rectangle {
+                                implicitHeight: Kirigami.Units.gridUnit * 2
+                                Kirigami.Theme.colorSet: Kirigami.Theme.View
+                                Kirigami.Theme.inherit: false
+                                color: Kirigami.Theme.backgroundColor
+                                border.width: 1
+                                border.color: searchField.activeFocus ? Kirigami.Theme.highlightColor
+                                    : Qt.alpha(Kirigami.Theme.textColor, 0.3)
+                            }
+                            onTextChanged: {
+                                if (text != "")
+                                    searchView.forceActiveFocus()
+                            }
+                            Keys.onDownPressed: (root.searching ? searchView : appsView).forceActiveFocus()
+                        }
+
+                        AppView {
+                            id: appsView
+                            visible: !root.searching
+                            listMode: true
+                            Layout.margins: 0
+                            model: rootModel.count ? rootModel.modelForRow(0) : null
+                            onAddTile: metadata => tileView.addTile("icon", metadata)
+                            onToggle: root.toggleWindow()
+                            onExitUp: searchField.forceActiveFocus()
+                            onExitRight: tileView.focusFirstTile()
+                        }
+
+                        SearchView {
+                            id: searchView
+                            visible: root.searching
+                            listMode: true
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            appsModel: appsView.model
+                            query: searchField.text
+                            showSettings: plasmoid.configuration.searchSettings
+                            onAddTile: metadata => tileView.addTile("icon", metadata)
+                            onToggle: root.toggleWindow()
+                            onExitUp: searchField.forceActiveFocus()
+                            onExitRight: tileView.focusFirstTile()
+                        }
                     }
                 }
 
-                Item {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
+                RowLayout {
+                    anchors.fill: parent
+                    spacing: Kirigami.Units.largeSpacing * 2
 
-                    Tile.Grid {
-                        id: tileView
-                        anchors.fill: parent
-                        property variant appsView: appsView
-
-                        onToggled: root.toggleWindow()
-                        onExitLeft: {
-                            if (appColumn.visible)
-                                (root.searching ? searchView : appsView).forceActiveFocus()
-                        }
-
-                        onExpanded: function (view, data) {
-                            if (expandedView.currentView)
-                                expandedView.currentView.destroy()
-                            expandedView.currentView = view.createObject(expandedView, data)
-                        }
+                    // Keeps the shown app list's place.
+                    Item {
+                        visible: plasmoid.configuration.showAppList
+                        Layout.preferredWidth: appPane.width
+                        Layout.fillHeight: true
                     }
 
                     Item {
-                        id: expandedView
-                        anchors.centerIn: parent
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
 
-                        property Item currentView: null
-                        visible: currentView
-
-                        width: parent.width / 2
-                        height: parent.height / 2
-
-                        Rectangle {
+                        Tile.Grid {
+                            id: tileView
                             anchors.fill: parent
-                            color: Kirigami.Theme.backgroundColor
-                            radius: Kirigami.Units.mediumSpacing
+                            property variant appsView: appsView
+
+                            onToggled: root.toggleWindow()
+                            onExitLeft: {
+                                if (appPane.visible)
+                                    (root.searching ? searchView : appsView).forceActiveFocus()
+                            }
+
+                            onExpanded: function (view, data) {
+                                if (expandedView.currentView)
+                                    expandedView.currentView.destroy()
+                                expandedView.currentView = view.createObject(expandedView, data)
+                            }
+                        }
+
+                        Item {
+                            id: expandedView
+                            anchors.centerIn: parent
+
+                            property Item currentView: null
+                            visible: currentView
+
+                            width: parent.width / 2
+                            height: parent.height / 2
+
+                            Rectangle {
+                                anchors.fill: parent
+                                color: Kirigami.Theme.backgroundColor
+                                radius: Kirigami.Units.mediumSpacing
+                            }
                         }
                     }
                 }
