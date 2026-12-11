@@ -18,6 +18,7 @@ KCM.SimpleKCM {
     property alias cfg_cellSize: cellSize.value
     property alias cfg_keepPanelVisible: keepPanelVisible.checked
     property alias cfg_searchSettings: searchSettings.checked
+    property alias cfg_showAppList: showAppList.checked
     property string cfg_tiles
     property string cfg_tilesDefault
 
@@ -52,6 +53,11 @@ KCM.SimpleKCM {
                 id: keepPanelVisible
                 text: i18n("Keep panels visible")
                 description: i18n("Fill the screen except always-visible panels, instead of covering them")
+            }
+            FormCard.FormSwitchDelegate {
+                id: showAppList
+                text: i18n("Open with All Apps shown")
+                description: i18n("Each time the menu opens, show the app list next to the tiles")
             }
         }
 
