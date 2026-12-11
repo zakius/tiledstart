@@ -20,7 +20,6 @@ Kirigami.Dialog {
 
     required property var tiles
     required property var controller
-    required property ErrorDialog errorDialog
     property point position: Qt.point(0, 0)
 
     signal getTiles
@@ -31,8 +30,7 @@ Kirigami.Dialog {
         onNewData: function(source, data) {
             disconnectSource(source)
             if (data.stderr) {
-                root.errorDialog.error = data.stderr
-                root.errorDialog.open()
+                root.controller.showError(data.stderr)
                 return
             }
             let jsdata = data.stdout + data.stderr

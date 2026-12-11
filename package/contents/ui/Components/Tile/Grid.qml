@@ -18,7 +18,6 @@ pragma ComponentBehavior: Bound
 Item {
     id: root
     anchors.fill: parent
-    property Editor sidebar: sidebar_item
     property bool invisibleScrollbars: false
 
     property double gridHeight: grid.implicitHeight
@@ -43,7 +42,12 @@ Item {
     property bool dragMode: false
     // Icon name to icon file, from the search index, so tiles load icons off the main thread.
     property var iconPaths: ({})
-    property bool editMode: sidebar.visible
+    // The editor, the tile selector and the error dialog are made on first
+    // use: until then they only held memory.
+    property Editor sidebar: null
+    property TileSelector tileSelector: null
+    property ErrorDialog errorDialog: null
+    readonly property bool editMode: sidebar !== null && sidebar.visible
     property bool initialLoad: true
 
     signal toggled()
@@ -55,27 +59,27 @@ Item {
         getTiles()
     }
 
-    // Editor Sidebar
-    Editor {
-        id: sidebar_item
-
-        anchors {
-            top: root.top
-            left: root.left
-            bottom: root.bottom
-            margins: Kirigami.Units.largeSpacing
-        }
-        width: root.width * 0.25 - Kirigami.Units.largeSpacing * 2
-
-        onVisibleChanged: {
-            if (visible) {
-                scaleOut.restart();
-            } else {
-                scaleAnim.restart();
+    Component {
+        id: sidebarComponent
+        Editor {
+            anchors {
+                top: parent.top
+                left: parent.left
+                bottom: parent.bottom
+                margins: Kirigami.Units.largeSpacing
             }
-        }
+            width: parent.width * 0.25 - Kirigami.Units.largeSpacing * 2
 
-        onCloseClicked: root.closeEditor()
+            onVisibleChanged: {
+                if (visible) {
+                    scaleOut.restart();
+                } else {
+                    scaleAnim.restart();
+                }
+            }
+
+            onCloseClicked: root.closeEditor()
+        }
     }
 
     // Tile view
@@ -85,7 +89,7 @@ Item {
 
         // Edit mode background
         Rectangle {
-            visible: sidebar.visible
+            visible: root.editMode
             opacity: 0.3
             anchors.fill: gridContainer
             color: Kirigami.Theme.textColor
@@ -269,23 +273,38 @@ Item {
                 text: i18n("Add Tile")
                 icon.name: "application-x-executable"
                 onClicked: {
-                    tileSelector.position = Qt.point(cellMenu.cell.col | 0, cellMenu.cell.row | 0)
-                    tileSelector.open()
+                    root.showTileSelector(Qt.point(cellMenu.cell.col | 0, cellMenu.cell.row | 0))
                 }
             }
         }
     }
 
-    TileSelector {
-        id: tileSelector
-        tiles: root.tiles
-        controller: root
-        errorDialog: errorDialog
-        onGetTiles: root.getTiles()
+    Component {
+        id: tileSelectorComponent
+        TileSelector {
+            tiles: root.tiles
+            controller: root
+            onGetTiles: root.getTiles()
+        }
     }
 
-    ErrorDialog {
-        id: errorDialog
+    Component {
+        id: errorDialogComponent
+        ErrorDialog {}
+    }
+
+    function showTileSelector(position: point) {
+        if (!tileSelector)
+            tileSelector = tileSelectorComponent.createObject(root)
+        tileSelector.position = position
+        tileSelector.open()
+    }
+
+    function showError(text: string) {
+        if (!errorDialog)
+            errorDialog = errorDialogComponent.createObject(root)
+        errorDialog.error = text
+        errorDialog.open()
     }
 
     // Arrow keys move by tile geometry rather than grid cells, so tiles of
@@ -358,8 +377,7 @@ Item {
         onNewData: function(source, data) {
             disconnectSource(source)
             if (data.stderr) {
-                errorDialog.error = data.stderr
-                errorDialog.open()
+                root.showError(data.stderr)
                 return
             }
             let jsdata = data.stdout
@@ -442,6 +460,8 @@ Item {
     }
 
     function openEditor(widget = null, data = {}) {
+        if (!sidebar)
+            sidebar = sidebarComponent.createObject(root)
         if (sidebar.currentPage)
             sidebar.currentPage.destroy();
         if (widget)
@@ -450,6 +470,8 @@ Item {
     }
 
     function closeEditor() {
+        if (!sidebar)
+            return
         if (sidebar.currentPage)
             sidebar.currentPage.destroy();
         sidebar.visible = false;
