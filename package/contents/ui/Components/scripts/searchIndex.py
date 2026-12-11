@@ -182,6 +182,6 @@ for storage_id, path in sorted(entries.items()):
         settings.append([storage_id, localized(entry, "Name"), entry.get("Name", ""), icon, entry["Exec"]])
 
 for name in sys.argv[1:]:
-    icons[name] = icon_file(name) or generic_icon
+    icons[name] = icon_file(name)
 
 print(json.dumps({"apps": apps, "settings": settings, "icons": icons, "shrink": shrink}))

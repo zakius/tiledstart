@@ -240,7 +240,7 @@ FocusScope {
     readonly property var buttonIcons: ["view-list-details-symbolic", "lock", "system-shutdown"]
     readonly property var tileIcons: {
         try {
-            return JSON.parse(Plasmoid.configuration.tiles).map(tile => JSON.parse(tile.metadata).icon).filter(icon => typeof icon === "string" && icon !== "")
+            return JSON.parse(Plasmoid.configuration.tiles).map(tile => tile.metadata?.icon).filter(icon => typeof icon === "string" && icon !== "")
         } catch (e) {
             return []
         }
