@@ -19,9 +19,22 @@ Item {
 
     PlasmaComponents.ToolButton {
         id: appListButton
-        // A file skips the icon theme search on the first open.
-        icon.source: root.iconPaths["view-list-details-symbolic"] ? "file://" + root.iconPaths["view-list-details-symbolic"] : "view-list-details-symbolic"
         text: i18n("All apps")
+        // AppIcon, not icon.source: the button's own Kirigami.Icon searched
+        // the icon theme for the name even when given the file.
+        contentItem: Row {
+            spacing: Kirigami.Units.smallSpacing
+            AppIcon {
+                anchors.verticalCenter: parent.verticalCenter
+                size: Kirigami.Units.iconSizes.smallMedium
+                file: root.iconPaths["view-list-details-symbolic"] || ""
+                fallback: "view-list-details-symbolic"
+            }
+            PlasmaComponents.Label {
+                anchors.verticalCenter: parent.verticalCenter
+                text: appListButton.text
+            }
+        }
         checked: plasmoid.configuration.showAppList
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
