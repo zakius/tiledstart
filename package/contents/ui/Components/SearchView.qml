@@ -82,6 +82,10 @@ FocusScope {
             name: Match.fold(s[1]),
             english: Match.fold(s[2]),
         }))
+        // Alphabetical place, to order equal scores without a slow
+        // localeCompare per comparison on each keystroke.
+        for (const list of [root.apps, root.settings])
+            list.slice().sort((a, b) => a.name.localeCompare(b.name)).forEach((entry, i) => entry.order = i)
         search()
     }
 
@@ -97,9 +101,9 @@ FocusScope {
     }
 
     function ranked(entries, score) {
-        return entries.map(entry => ({ entry: entry, score: score(entry) }))
+        return entries.map((entry, i) => ({ entry: entry, score: score(entry, i) }))
             .filter(hit => hit.score > 0)
-            .sort((a, b) => b.score - a.score || a.entry.name.localeCompare(b.entry.name))
+            .sort((a, b) => b.score - a.score || a.entry.order - b.entry.order)
             .map(hit => hit.entry)
     }
 
@@ -107,8 +111,9 @@ FocusScope {
         const query = Match.fold(root.query.trim())
         if (query === "")
             return
-        const best = ranked(root.apps, entry => nameScore(entry, query))
-        const other = ranked(root.apps, entry => nameScore(entry, query) > 0 ? 0
+        const names = root.apps.map(entry => nameScore(entry, query))
+        const best = ranked(root.apps, (entry, i) => names[i])
+        const other = ranked(root.apps, (entry, i) => names[i] > 0 ? 0
             : Math.max(...entry.about.map(text => Match.exact(query, text))))
         const settings = root.showSettings ? ranked(root.settings, entry => nameScore(entry, query)) : []
         const shown = best

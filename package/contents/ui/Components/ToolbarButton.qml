@@ -13,7 +13,7 @@ Item {
     // An icon name, loaded from iconPaths' file when it has one.
     property string source
     property var iconPaths: ({})
-    property alias hint: tooltip.text
+    property string hint
     activeFocusOnTab: true
 
     signal activated
@@ -28,10 +28,9 @@ Item {
         z: 1
     }
 
-    ToolTip {
-        id: tooltip
-        visible: mouseArea.containsMouse
-    }
+    // The attached ToolTip is one instance shared by every button.
+    ToolTip.text: root.hint
+    ToolTip.visible: mouseArea.containsMouse
 
     Keys.onReturnPressed: {
         root.activated()

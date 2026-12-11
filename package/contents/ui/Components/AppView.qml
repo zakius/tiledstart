@@ -42,6 +42,8 @@ FocusScope {
     property alias mouseActive: list.mouseActive
     // One item per row, for the app list beside the tiles.
     property bool listMode: false
+    // Read once here for all rows, see AppDelegate.
+    readonly property color textColor: Kirigami.Theme.textColor
     // Storage id to icon file, from SearchView.
     property var iconFiles: ({})
     // Rows that take no focus, such as group headings: index => bool.
@@ -114,70 +116,75 @@ FocusScope {
         }
     }
 
-    PlasmaComponents.Menu {
-        id: contextMenu
-        // The delegate the menu was opened on.
-        property Item item: null
+    // Made on each right-click, not kept per list: idle, it only held memory.
+    property PlasmaComponents.Menu openMenu: null
 
-        PlasmaComponents.MenuItem{
-            text: "Add to Tiles"
-            icon.name: "emblem-favorite-symbolic"
-            onClicked: {
-                var metadata = {
-                    name: contextMenu.item.model.display,
-                    icon: contextMenu.item.decoration,
-                    useCustomBack: false,
-                    useCustomFront: false,
-                    backColor: Kirigami.Theme.backgroundColor.toString(),
-                    frontColor: Kirigami.Theme.textColor.toString(),
-                    // Settings pages from search carry a command instead.
-                    actionType: contextMenu.item.model.command ? 1 : 0,
-                    action: contextMenu.item.model.command || contextMenu.item.model.favoriteId.replace("applications:", "")
-                }
-                root.addTile(metadata);
-            }
-        }
+    Component {
+        id: contextMenuComponent
+        PlasmaComponents.Menu {
+            id: contextMenu
+            // The delegate the menu was opened on.
+            property Item item: null
 
-        PlasmaComponents.MenuSeparator {}
-
-        Component {
-            id: menuItem
-
-            PlasmaComponents.MenuItem {
-                text: model.text
-                icon.name: model.icon
-                onTriggered: {
-                    root.sourceModel.trigger(contextMenu.item.sourceRow, model.actionId, model.actionArgument);
-                    contextMenu.close();
+            PlasmaComponents.MenuItem{
+                text: "Add to Tiles"
+                icon.name: "emblem-favorite-symbolic"
+                onClicked: {
+                    var metadata = {
+                        name: contextMenu.item.model.display,
+                        icon: contextMenu.item.decoration,
+                        useCustomBack: false,
+                        useCustomFront: false,
+                        backColor: Kirigami.Theme.backgroundColor.toString(),
+                        frontColor: Kirigami.Theme.textColor.toString(),
+                        // Settings pages from search carry a command instead.
+                        actionType: contextMenu.item.model.command ? 1 : 0,
+                        action: contextMenu.item.model.command || contextMenu.item.model.favoriteId.replace("applications:", "")
+                    }
+                    root.addTile(metadata);
                 }
             }
-        }
-
-        Component {
-            id: separator
 
             PlasmaComponents.MenuSeparator {}
-        }
 
-        Repeater {
-            model: {
-                const item = contextMenu.item
-                if (!item)
-                    return null
-                if (root.sourceModel.actionsFor)
-                    return root.sourceModel.actionsFor(item.sourceRow)
-                return item.model.hasActionList ? item.model.actionList : null
+            Component {
+                id: menuItem
+
+                PlasmaComponents.MenuItem {
+                    text: model.text
+                    icon.name: model.icon
+                    onTriggered: {
+                        root.sourceModel.trigger(contextMenu.item.sourceRow, model.actionId, model.actionArgument);
+                        contextMenu.close();
+                    }
+                }
             }
 
-            delegate: Component {
-                Loader {
-                    required property variant model
-                    sourceComponent: model.type != "separator" ? menuItem : separator
+            Component {
+                id: separator
+
+                PlasmaComponents.MenuSeparator {}
+            }
+
+            Repeater {
+                model: {
+                    const item = contextMenu.item
+                    if (!item)
+                        return null
+                    if (root.sourceModel.actionsFor)
+                        return root.sourceModel.actionsFor(item.sourceRow)
+                    return item.model.hasActionList ? item.model.actionList : null
+                }
+
+                delegate: Component {
+                    Loader {
+                        required property variant model
+                        sourceComponent: model.type != "separator" ? menuItem : separator
+                    }
                 }
             }
         }
     }
-
 
     function runApp(url) {
         for (var i = 0; i < root.model.count; i++) {
@@ -192,8 +199,10 @@ FocusScope {
     }
 
     function showContextMenu(item: Item) {
-        contextMenu.item = item;
-        contextMenu.popup();
+        if (openMenu)
+            openMenu.destroy()
+        openMenu = contextMenuComponent.createObject(root, { item: item })
+        openMenu.popup()
     }
 
     // The first row from index on, stepping by step, that takes focus; -1 if none.

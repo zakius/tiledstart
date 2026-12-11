@@ -18,6 +18,8 @@ Kicker.DashboardWindow {
     id: root
 
     readonly property bool searching: searchField.text != ""
+    // Icons for CompactRepresentation to shrink, see scripts/searchIndex.py.
+    readonly property var iconsToShrink: searchView.extras.shrink || []
     // Whether the All Apps list shows. Each open starts from the setting.
     property bool appListShown: plasmoid.configuration.showAppList
     // The blurred background image, "" for none.
