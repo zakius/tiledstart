@@ -43,10 +43,28 @@ Rectangle {
 
     Component.onCompleted: {
         if (!root.metadata.useCustomBack) {
-            root.metadata.backColor = imageColor.background.toString()
+            root.metadata.backColor = root.iconBackground.toString()
         }
         if (!root.metadata.useCustomFront) {
-            root.metadata.frontColor = imageColor.foreground.toString()
+            root.metadata.frontColor = root.iconForeground.toString()
+        }
+    }
+
+    // The icon's colors. An ImageColors keeps the icon and its color
+    // clusters for as long as it lives, so one is made per read and dropped
+    // once it has the colors.
+    property color iconBackground: "transparent"
+    property color iconForeground: "white"
+    Loader {
+        id: colorReader
+        active: false
+        sourceComponent: Kirigami.ImageColors {
+            source: root.metadata.icon
+            onPaletteChanged: {
+                root.iconBackground = background
+                root.iconForeground = foreground
+                Qt.callLater(() => colorReader.active = false)
+            }
         }
     }
 
@@ -59,7 +77,8 @@ Rectangle {
         repeat: false
         triggeredOnStart: true
         onTriggered: {
-            imageColor.source = root.metadata.icon
+            colorReader.active = false
+            colorReader.active = true
         }
     }
 
@@ -69,10 +88,6 @@ Rectangle {
 
     // BUG: Multiple consecutive refreshes when using a file path causes SegmentationFault
     // Worked around by using a timer to stagger the refreshes
-    Kirigami.ImageColors {
-        id: imageColor
-    }
-
     // Background Image
     Image {
         id: backImage
@@ -84,7 +99,7 @@ Rectangle {
         fillMode: root.fillModes[root.metadata.imageMode]
     }
 
-    color: root.metadata.useCustomBack? root.metadata.backColor : imageColor.background
+    color: root.metadata.useCustomBack? root.metadata.backColor : root.iconBackground
 
     Item {
         visible: root.metadata.showIcon
@@ -119,6 +134,6 @@ Rectangle {
         }
         elide: Qt.ElideRight
 
-        color: root.metadata.useCustomFront? root.metadata.frontColor : imageColor.foreground
+        color: root.metadata.useCustomFront? root.metadata.frontColor : root.iconForeground
     }
 }
