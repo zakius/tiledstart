@@ -13,7 +13,8 @@ Item {
     anchors.margins: Kirigami.Units.smallSpacing
 
     required property var metadata
-    required property Tile container
+    // Item, not Tile: in this folder Tile names this file itself.
+    required property Item container
 
     P5Support.DataSource {
         id: dataSource
