@@ -158,6 +158,20 @@ FocusScope {
         root.shown = entries
     }
 
+    // The app list row of an entry, found by its id: when apps are installed
+    // or removed the rows move, and an entry's stored row then named another
+    // app (Courier's started LibreOffice Writer).
+    function rowOf(entry) {
+        const id = row => String(source.items.get(row).model.favoriteId || "")
+        if (entry.row < source.items.count && id(entry.row) === entry.favoriteId)
+            return entry.row
+        for (let i = 0; i < source.items.count; i++) {
+            if (id(i) === entry.favoriteId)
+                return i
+        }
+        return -1
+    }
+
     // One list for every group, so the view builds only the rows on screen.
     ListModel { id: resultList }
 
@@ -170,13 +184,17 @@ FocusScope {
                 executable.connectSource(entry.command)
                 return true
             }
-            return root.appsModel.trigger(entry.row, actionId, argument)
+            const row = root.rowOf(entry)
+            return row >= 0 && root.appsModel.trigger(row, actionId, argument)
         }
         function actionsFor(index) {
             const entry = root.shown[index]
             if (!entry || entry.kind || entry.command)
                 return null
-            const m = source.items.get(entry.row).model
+            const row = root.rowOf(entry)
+            if (row < 0)
+                return null
+            const m = source.items.get(row).model
             return m.hasActionList ? m.actionList : null
         }
         function decorationFor(index) {
