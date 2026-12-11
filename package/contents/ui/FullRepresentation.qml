@@ -194,13 +194,6 @@ Kicker.DashboardWindow {
                     height: parent.height
                     z: 1
 
-                    Rectangle {
-                        anchors.fill: parent
-                        anchors.margins: -Kirigami.Units.largeSpacing
-                        visible: !root.appListShown
-                        color: Kirigami.Theme.backgroundColor
-                    }
-
                     ColumnLayout {
                         id: appColumn
                         anchors.fill: parent
@@ -279,6 +272,7 @@ Kicker.DashboardWindow {
 
                         Tile.Grid {
                             id: tileView
+                            searchOverlap: root.searching && !root.appListShown ? appPane.width : 0
                             anchors.fill: parent
                             property variant appsView: appsView
                             // What the Add Tile dialog offers as programs and settings pages.
