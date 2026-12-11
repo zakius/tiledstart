@@ -57,8 +57,13 @@ Item {
             color: root.itemController.textColor
             x: root.heading ? content.spacing : icon.x + icon.size + 3 * content.spacing
             anchors.verticalCenter: parent.verticalCenter
-            width: Math.min(implicitWidth, content.width - x - content.spacing)
+            // The free width, not min(implicitWidth, ...): reading
+            // implicitWidth laid the text out a second time on each new
+            // text. Left aligned, the wider box draws the same.
+            width: content.width - x - content.spacing
             text: root.model.display
+            // App names are not markup; this also skips the rich text check.
+            textFormat: Text.PlainText
             elide: Qt.ElideRight
             opacity: root.heading ? 0.7 : 1
         }
