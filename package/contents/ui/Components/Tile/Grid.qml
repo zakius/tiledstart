@@ -46,8 +46,10 @@ Item {
     // The editor, the tile selector and the error dialog are made on first
     // use: until then they only held memory.
     property Editor sidebar: null
-    property TileSelector tileSelector: null
-    property ErrorDialog errorDialog: null
+    // Made from their files on first use: naming their types here would
+    // load QtQuick.Dialogs and kquickcontrolsaddons at startup.
+    property var tileSelector: null
+    property var errorDialog: null
     readonly property bool editMode: sidebar !== null && sidebar.visible
     property bool initialLoad: true
 
@@ -279,30 +281,21 @@ Item {
         }
     }
 
-    Component {
-        id: tileSelectorComponent
-        TileSelector {
-            tiles: root.tiles
-            controller: root
-            onGetTiles: root.getTiles()
-        }
-    }
-
-    Component {
-        id: errorDialogComponent
-        ErrorDialog {}
-    }
-
     function showTileSelector(position: point) {
-        if (!tileSelector)
-            tileSelector = tileSelectorComponent.createObject(root)
+        if (!tileSelector) {
+            tileSelector = Qt.createComponent("TileSelector.qml").createObject(root, {
+                tiles: Qt.binding(() => root.tiles),
+                controller: root,
+            })
+            tileSelector.getTiles.connect(root.getTiles)
+        }
         tileSelector.position = position
         tileSelector.open()
     }
 
     function showError(text: string) {
         if (!errorDialog)
-            errorDialog = errorDialogComponent.createObject(root)
+            errorDialog = Qt.createComponent("ErrorDialog.qml").createObject(root)
         errorDialog.error = text
         errorDialog.open()
     }
