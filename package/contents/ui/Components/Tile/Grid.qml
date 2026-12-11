@@ -126,36 +126,53 @@ Item {
                 return (root.count - 1);
             }
 
-            GridLayout {
+            // The cells exist only as arithmetic. An item per cell, hundreds
+            // of them in a GridLayout, took about 175 ms to build and lay out
+            // on the first open.
+            Item {
                 id: grid
-                columns: Math.floor(scroll.width / root.cellSize)
-                property real celx: 0
-                columnSpacing: 0
-                rowSpacing: 0
-                Repeater {
-                    model : Math.floor(scroll.width / root.cellSize) * Math.floor(Math.max(scroll.height / root.cellSize, root.minRows))
-                    delegate: Item {
-                        id: rt
-                        required property int index
-                        property int row: Math.floor(index / grid.columns)
-                        property int col: index - (row * grid.columns)
-                        property bool current: false
-                        property bool gridBox: true
-                        height: root.cellSize
-                        width: root.cellSize
+                readonly property int columns: Math.floor(scroll.width / root.cellSize)
+                readonly property int rows: Math.floor(Math.max(scroll.height / root.cellSize, root.minRows))
+                // The cell under a dragged tile, or null.
+                property var current: null
+                implicitWidth: columns * root.cellSize
+                implicitHeight: rows * root.cellSize
+                width: implicitWidth
+                height: implicitHeight
 
-                        Rectangle {
-                            anchors.fill: parent
-                            anchors.margins: 2
-                            color: rt.current? Kirigami.Theme.highlightColor : Kirigami.Theme.linkColor
-                            opacity: root.dragMode ? 0.7 : 0
-                        }
+                // The cell at a point in the grid, as { col, row }, or null outside it.
+                function cellAt(x, y) {
+                    const col = Math.floor(x / root.cellSize)
+                    const row = Math.floor(y / root.cellSize)
+                    if (x < 0 || y < 0 || col >= columns || row >= rows)
+                        return null
+                    return { col: col, row: row }
+                }
 
-                        Component.onCompleted: {
-                            if (index == 1) {
-                                grid.celx = rt.col
+                // Cell outlines while a tile is dragged, the cell under it highlighted.
+                Canvas {
+                    id: cells
+                    anchors.fill: parent
+                    visible: root.dragMode
+                    opacity: 0.7
+                    onVisibleChanged: requestPaint()
+                    onPaint: {
+                        const ctx = getContext("2d")
+                        ctx.reset()
+                        if (!visible)
+                            return
+                        const size = root.cellSize
+                        for (let row = 0; row < grid.rows; row++) {
+                            for (let col = 0; col < grid.columns; col++) {
+                                const current = grid.current && grid.current.col === col && grid.current.row === row
+                                ctx.fillStyle = current ? Kirigami.Theme.highlightColor : Kirigami.Theme.linkColor
+                                ctx.fillRect(col * size + 2, row * size + 2, size - 4, size - 4)
                             }
                         }
+                    }
+                    Connections {
+                        target: grid
+                        function onCurrentChanged() { cells.requestPaint() }
                     }
                 }
             }
@@ -175,12 +192,12 @@ Item {
                 acceptedButtons: Qt.RightButton
                 onClicked: function (mouse) {
                     var tile = tileBody.childAt(mouse.x, mouse.y)
-                    var item = grid.childAt(mouse.x, mouse.y)
+                    var item = grid.cellAt(mouse.x, mouse.y)
                     if (tile && tile.model.plugin) {
                         mouse.accepted = false
                         return
                     }
-                    if (item.gridBox) {
+                    if (item) {
                         contextMenu.current = item
                         contextMenu.popup()
                     }
@@ -252,7 +269,6 @@ Item {
     }
 
     function updateGrid() {
-        var rows = Math.floor(grid.children.length / grid.columns)
         var row = 0
         for (var i=0; i < root.itemModel.count; i++) {
             var item = root.itemModel.get(i);

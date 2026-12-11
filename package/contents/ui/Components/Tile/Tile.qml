@@ -76,7 +76,6 @@ Item {
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
         hoverEnabled: true
 
-        property variant prevItem: null
 
         onClicked: function (mouse) {
             // If we are in the same place, acctivate the tile
@@ -99,9 +98,9 @@ Item {
         }
 
         onReleased: function(mouse) {
-            prevItem.current = false
+            root.grid.current = null
             var loc = grid.mapFromItem(root.controller.tileContainer, root.x, root.y)
-            var item = grid.childAt(loc.x, loc.y)
+            var item = grid.cellAt(loc.x, loc.y)
 
             // Need to reset row and column ensure that position will be updated
             var col = root.model.column;
@@ -153,12 +152,7 @@ Item {
 
         function move(mouse) {
             var loc = root.grid.mapFromItem(root.controller.tileContainer, root.x, root.y)
-            var item = root.grid.childAt(loc.x, loc.y)
-            if (!item) return
-            if (prevItem)
-                prevItem.current = false
-            item.current = true
-            prevItem = item
+            root.grid.current = root.grid.cellAt(loc.x, loc.y)
         }
     }
 
