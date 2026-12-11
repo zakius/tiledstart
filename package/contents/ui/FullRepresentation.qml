@@ -36,9 +36,19 @@ Kicker.DashboardWindow {
     }
 
     onSearchingChanged: {
+        // The search list is disabled while hidden, and a disabled item
+        // drops its focus to the window root, which handles no keys.
+        Qt.callLater(root.keepFocus)
         tileView.closeEditor()
         if (expandedView.currentView)
             expandedView.currentView.destroy()
+    }
+
+    function keepFocus() {
+        if (root.searching && !searchView.activeFocus)
+            searchView.forceActiveFocus()
+        else if (!root.activeFocusItem || root.activeFocusItem === root.contentItem)
+            mainItem.forceActiveFocus()
     }
 
     // The All Apps button: shows or hides the app list, and remembers it.
@@ -105,7 +115,7 @@ Kicker.DashboardWindow {
                 // printable text only, so Tab, Esc and Backspace keep their meaning
                 searchField.text += event.text
                 event.accepted = true
-            } else if (event.key === Qt.Key_Left && appPane.visible) {
+            } else if (event.key === Qt.Key_Left && appPane.shown) {
                 // past the leftmost tile: into the list
                 (root.searching ? searchView : appsView).forceActiveFocus()
                 event.accepted = true
@@ -180,7 +190,11 @@ Kicker.DashboardWindow {
                 // them jump while typing.
                 Item {
                     id: appPane
-                    visible: plasmoid.configuration.showAppList || root.searching
+                    // Hidden by opacity, so its lists stay laid out and their rows
+                    // exist before they are shown.
+                    readonly property bool shown: plasmoid.configuration.showAppList || root.searching
+                    opacity: shown ? 1 : 0
+                    enabled: shown
                     width: Kirigami.Units.gridUnit * 16
                     height: parent.height
                     z: 1
@@ -212,39 +226,42 @@ Kicker.DashboardWindow {
                                 border.color: searchField.activeFocus ? Kirigami.Theme.highlightColor
                                     : Qt.alpha(Kirigami.Theme.textColor, 0.3)
                             }
-                            onTextChanged: {
-                                if (text != "")
-                                    searchView.forceActiveFocus()
-                            }
                             Keys.onDownPressed: (root.searching ? searchView : appsView).forceActiveFocus()
                         }
 
-                        AppView {
-                            id: appsView
-                            visible: !root.searching
-                            listMode: true
-                            Layout.margins: 0
-                            model: rootModel.count ? rootModel.modelForRow(0) : null
-                            iconFiles: searchView.iconFiles
-                            onAddTile: metadata => tileView.addTile("icon", metadata)
-                            onToggle: root.toggleWindow()
-                            onExitUp: searchField.forceActiveFocus()
-                            onExitRight: tileView.focusFirstTile()
-                        }
-
-                        SearchView {
-                            id: searchView
-                            visible: root.searching
-                            listMode: true
+                        // The search list stays laid out under the app list, for
+                        // the same reason.
+                        Item {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
-                            appsModel: appsView.model
-                            query: searchField.text
-                            showSettings: plasmoid.configuration.searchSettings
-                            onAddTile: metadata => tileView.addTile("icon", metadata)
-                            onToggle: root.toggleWindow()
-                            onExitUp: searchField.forceActiveFocus()
-                            onExitRight: tileView.focusFirstTile()
+
+                            AppView {
+                                id: appsView
+                                visible: !root.searching
+                                listMode: true
+                                anchors.fill: parent
+                                model: rootModel.count ? rootModel.modelForRow(0) : null
+                                iconFiles: searchView.iconFiles
+                                onAddTile: metadata => tileView.addTile("icon", metadata)
+                                onToggle: root.toggleWindow()
+                                onExitUp: searchField.forceActiveFocus()
+                                onExitRight: tileView.focusFirstTile()
+                            }
+
+                            SearchView {
+                                id: searchView
+                                opacity: root.searching ? 1 : 0
+                                enabled: root.searching
+                                listMode: true
+                                anchors.fill: parent
+                                appsModel: appsView.model
+                                query: searchField.text
+                                showSettings: plasmoid.configuration.searchSettings
+                                onAddTile: metadata => tileView.addTile("icon", metadata)
+                                onToggle: root.toggleWindow()
+                                onExitUp: searchField.forceActiveFocus()
+                                onExitRight: tileView.focusFirstTile()
+                            }
                         }
                     }
                 }
@@ -271,7 +288,7 @@ Kicker.DashboardWindow {
 
                             onToggled: root.toggleWindow()
                             onExitLeft: {
-                                if (appPane.visible)
+                                if (appPane.shown)
                                     (root.searching ? searchView : appsView).forceActiveFocus()
                             }
 
