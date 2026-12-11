@@ -103,26 +103,57 @@ FocusScope {
             write(root.apps.slice(0, 60))
     }
 
+    // The English name is skipped where it is the shown name, as in an
+    // English session, where it otherwise doubled the work per keystroke.
     function nameScore(entry, query) {
-        return Math.max(Match.fuzzy(query, entry.name), Match.fuzzy(query, entry.english))
+        const name = Match.fuzzy(query, entry.name)
+        if (name >= 100 || !entry.english || entry.english === entry.name)
+            return name
+        return Math.max(name, Match.fuzzy(query, entry.english))
     }
 
-    function ranked(entries, score) {
-        return entries.map((entry, i) => ({ entry: entry, score: score(entry, i) }))
-            .filter(hit => hit.score > 0)
-            .sort((a, b) => b.score - a.score || a.entry.order - b.entry.order)
-            .map(hit => hit.entry)
+    // Entries with a score above 0, best first. One loop, without the
+    // per-entry closures and arrays a map/filter chain makes per keystroke.
+    function ranked(hits) {
+        hits.sort((a, b) => b.score - a.score || a.entry.order - b.entry.order)
+        const entries = new Array(hits.length)
+        for (let i = 0; i < hits.length; i++)
+            entries[i] = hits[i].entry
+        return entries
     }
 
     function search() {
         const query = Match.fold(root.query.trim())
         if (query === "")
             return
-        const names = root.apps.map(entry => nameScore(entry, query))
-        const best = ranked(root.apps, (entry, i) => names[i])
-        const other = ranked(root.apps, (entry, i) => names[i] > 0 ? 0
-            : Math.max(...entry.about.map(text => Match.exact(query, text))))
-        const settings = root.showSettings ? ranked(root.settings, entry => nameScore(entry, query)) : []
+        const named = []
+        const described = []
+        for (const entry of root.apps) {
+            const score = nameScore(entry, query)
+            if (score > 0) {
+                named.push({ entry: entry, score: score })
+                continue
+            }
+            let about = 0
+            for (const text of entry.about) {
+                const s = Match.exact(query, text)
+                if (s > about)
+                    about = s
+            }
+            if (about > 0)
+                described.push({ entry: entry, score: about })
+        }
+        const best = ranked(named)
+        const other = ranked(described)
+        const matchedSettings = []
+        if (root.showSettings) {
+            for (const entry of root.settings) {
+                const score = nameScore(entry, query)
+                if (score > 0)
+                    matchedSettings.push({ entry: entry, score: score })
+            }
+        }
+        const settings = ranked(matchedSettings)
         const shown = best
         if (other.length > 0 && best.length > 0)
             shown.push(otherHeading)
