@@ -188,6 +188,18 @@ Kicker.DashboardWindow {
                         id: searchField
                         Layout.fillWidth: true
                         placeholderText: i18n("Search...")
+                        // Square, to line up with the result rows below.
+                        leftPadding: Kirigami.Units.largeSpacing
+                        rightPadding: Kirigami.Units.largeSpacing
+                        background: Rectangle {
+                            implicitHeight: Kirigami.Units.gridUnit * 2
+                            Kirigami.Theme.colorSet: Kirigami.Theme.View
+                            Kirigami.Theme.inherit: false
+                            color: Kirigami.Theme.backgroundColor
+                            border.width: 1
+                            border.color: searchField.activeFocus ? Kirigami.Theme.highlightColor
+                                : Qt.alpha(Kirigami.Theme.textColor, 0.3)
+                        }
                         onTextChanged: {
                             if (text != "")
                                 searchView.forceActiveFocus()

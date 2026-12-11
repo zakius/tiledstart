@@ -80,7 +80,6 @@ FocusScope {
         highlight: Rectangle {
             visible: list.activeFocus
             color: Kirigami.Theme.highlightColor
-            radius: Kirigami.Units.largeSpacing
             opacity: 0.7
         }
         highlightMoveDuration: 0

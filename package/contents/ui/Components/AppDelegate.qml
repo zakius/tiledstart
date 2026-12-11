@@ -19,12 +19,15 @@ Item {
     readonly property int sourceRow: model.row !== undefined ? model.row : model.index
     signal toggle
 
-    height: content.implicitHeight
-    width: root.itemWidth - Kirigami.Units.gridUnit * 2
+    // A list row fills its cell, so the highlight lines up with the search
+    // field above it.
+    readonly property bool listRow: root.itemController.listMode === true
+    height: listRow ? GridView.view.cellHeight : content.implicitHeight
+    width: listRow ? root.itemWidth : root.itemWidth - Kirigami.Units.gridUnit * 2
 
     RowLayout {
         id: content
-        Layout.fillWidth: true
+        anchors.verticalCenter: parent.verticalCenter
         Kirigami.Icon {
             id: icon
             Layout.margins: Kirigami.Units.largeSpacing
