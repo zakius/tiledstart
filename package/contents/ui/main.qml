@@ -58,17 +58,6 @@ PlasmoidItem {
         }
     }
 
-    Kicker.RunnerModel {
-        id: runnerModel
-
-        appletInterface: kicker
-        mergeResults: true
-
-        // Empty would mean every KRunner plugin, which mixes open windows,
-        // places and the like into app search.
-        runners: ["krunner_services", "krunner_systemsettings", "calculator", "unitconverter"]
-    }
-
     Kicker.WindowSystem {
         id: windowSystem
     }

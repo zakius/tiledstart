@@ -122,8 +122,9 @@ FocusScope {
                     useCustomFront: false,
                     backColor: Kirigami.Theme.backgroundColor.toString(),
                     frontColor: Kirigami.Theme.textColor.toString(),
-                    actionType: 0,
-                    action: contextMenu.item.model.favoriteId.replace("applications:", "")
+                    // Settings pages from search carry a command instead.
+                    actionType: contextMenu.item.model.command ? 1 : 0,
+                    action: contextMenu.item.model.command || contextMenu.item.model.favoriteId.replace("applications:", "")
                 }
                 root.addTile(metadata);
             }

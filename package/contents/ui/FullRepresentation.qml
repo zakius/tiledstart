@@ -189,7 +189,6 @@ Kicker.DashboardWindow {
                         Layout.fillWidth: true
                         placeholderText: i18n("Search...")
                         onTextChanged: {
-                            runnerModel.query = text
                             if (text != "")
                                 searchView.forceActiveFocus()
                         }
@@ -214,11 +213,9 @@ Kicker.DashboardWindow {
                         listMode: true
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        // Forces the function be re-run every time runnerModel.count changes.
-                        // This is absolutely necessary to make the search view work reliably.'
-                        // (From Kickoff source code)
-                        model: runnerModel.count ? runnerModel.modelForRow(0) : null
-                        query: runnerModel.query
+                        appsModel: appsView.model
+                        query: searchField.text
+                        showSettings: plasmoid.configuration.searchSettings
                         onAddTile: metadata => tileView.addTile("icon", metadata)
                         onToggle: root.toggleWindow()
                         onExitUp: searchField.forceActiveFocus()

@@ -17,6 +17,7 @@ KCM.SimpleKCM {
     property alias cfg_label: labelText.text
     property alias cfg_cellSize: cellSize.value
     property alias cfg_keepPanelVisible: keepPanelVisible.checked
+    property alias cfg_searchSettings: searchSettings.checked
     property string cfg_tiles
     property string cfg_tilesDefault
 
@@ -51,6 +52,17 @@ KCM.SimpleKCM {
                 id: keepPanelVisible
                 text: i18n("Keep panels visible")
                 description: i18n("Fill the screen except always-visible panels, instead of covering them")
+            }
+        }
+
+        FormCard.FormHeader {
+            title: i18n("Search")
+        }
+        FormCard.FormCard {
+            FormCard.FormSwitchDelegate {
+                id: searchSettings
+                text: i18n("Show settings pages")
+                description: i18n("List matching System Settings pages below the apps")
             }
         }
 

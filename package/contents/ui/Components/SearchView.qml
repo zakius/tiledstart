@@ -8,16 +8,20 @@ import QtQml.Models
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.plasma.plasma5support as Plasma5Support
+import "scripts/match.js" as Match
 
-// Search results in two groups: items whose shown or English name contains
-// the query, then items that matched on their description or keywords.
+// Searches the menu's own app list in place, on every keystroke. KRunner,
+// which this replaced, answered in bursts from worker threads, so results
+// flickered through partial lists.
+// Groups: apps whose shown or English name matches, apps that match on
+// their description or keywords, then settings pages.
 FocusScope {
     id: root
 
-    property var model
+    // The menu's flat list of all apps; results launch through it.
+    property var appsModel
     property string query
-    // Storage id ("org.kde.dolphin.desktop") to the untranslated Name.
-    property var englishNames: ({})
+    property bool showSettings: true
 
     property bool listMode: false
 
@@ -26,73 +30,77 @@ FocusScope {
     signal exitUp
     signal exitRight
 
-    function nameMatches(item) {
-        const query = root.query.toLowerCase()
-        if (String(item.display).toLowerCase().includes(query))
-            return true
-        const id = String(item.favoriteId || "").replace("applications:", "")
-        const english = root.englishNames[id]
-        return english !== undefined && english.toLowerCase().includes(query)
-    }
+    // From scripts/searchIndex.py.
+    property var extras: ({ apps: {}, settings: [] })
+    // One entry per app row and per settings page, with folded texts.
+    property var apps: []
+    property var settings: []
+    property string shownQuery
 
-    // KRunner fills results in bursts as its runners finish, and each burst
-    // removes and re-adds rows. Shown directly, every keystroke flickers
-    // through partial lists and rebuilds every row and icon. Instead, wait
-    // for the bursts to settle and write the result over the shown rows.
+    onQueryChanged: search()
+    onShowSettingsChanged: search()
+    onExtrasChanged: rebuild()
+
     DelegateModel {
         id: source
-        model: root.model
-        items.onChanged: root.schedulePublish()
-    }
-    ListModel { id: bestList; dynamicRoles: true }
-    ListModel { id: otherList; dynamicRoles: true }
-
-    // Source row to its "favoriteId display" key, as last published.
-    property var publishedKeys: []
-    property string publishedQuery
-    property real firstChange: 0
-
-    onQueryChanged: schedulePublish()
-    onEnglishNamesChanged: schedulePublish()
-
-    // Waits 30 ms after the last change, but at most 100 ms after the first.
-    function schedulePublish() {
-        const now = Date.now()
-        if (!publishTimer.running)
-            firstChange = now
-        if (now - firstChange < 100)
-            publishTimer.restart()
+        model: root.appsModel
+        items.onChanged: Qt.callLater(root.rebuild)
     }
 
-    Timer {
-        id: publishTimer
-        interval: 30
-        onTriggered: root.publish()
-    }
-
-    function keyOf(m) {
-        return (m.favoriteId || "") + " " + m.display
-    }
-
-    function publish() {
-        const best = []
-        const other = []
-        const keys = []
+    function rebuild() {
+        const apps = []
         for (let i = 0; i < source.items.count; i++) {
             const m = source.items.get(i).model
-            const row = { row: i, display: m.display, decoration: m.decoration, favoriteId: m.favoriteId || "" }
-            keys.push(keyOf(row));
-            (root.nameMatches(row) ? best : other).push(row)
+            const id = String(m.favoriteId || "").replace("applications:", "")
+            const extra = root.extras.apps[id] || ["", "", "", ""]
+            apps.push({
+                row: i,
+                display: m.display,
+                decoration: m.decoration,
+                favoriteId: String(m.favoriteId || ""),
+                name: Match.fold(m.display),
+                english: Match.fold(extra[0]),
+                about: [extra[1], extra[2], extra[3], m.description].map(Match.fold),
+            })
         }
-        root.publishedKeys = keys
-        write(bestList, best)
-        write(otherList, other)
-        if (root.publishedQuery !== root.query && root.activeFocus)
-            root.focusResults()
-        root.publishedQuery = root.query
+        root.apps = apps
+        root.settings = root.extras.settings.map((s, i) => ({
+            row: i,
+            display: s[1],
+            decoration: s[3],
+            command: s[4],
+            name: Match.fold(s[1]),
+            english: Match.fold(s[2]),
+        }))
+        search()
     }
 
-    // Writes over existing rows so their delegates stay.
+    function nameScore(entry, query) {
+        return Math.max(Match.fuzzy(query, entry.name), Match.fuzzy(query, entry.english))
+    }
+
+    function ranked(entries, score) {
+        return entries.map(entry => ({ entry: entry, score: score(entry) }))
+            .filter(hit => hit.score > 0)
+            .sort((a, b) => b.score - a.score || a.entry.name.localeCompare(b.entry.name))
+            .map(hit => ({ row: hit.entry.row, display: hit.entry.display, decoration: hit.entry.decoration,
+                favoriteId: hit.entry.favoriteId || "", command: hit.entry.command || "" }))
+    }
+
+    function search() {
+        const query = Match.fold(root.query.trim())
+        if (query === "")
+            return
+        write(bestList, ranked(root.apps, entry => nameScore(entry, query)))
+        write(otherList, ranked(root.apps, entry => nameScore(entry, query) > 0 ? 0
+            : Math.max(...entry.about.map(text => Match.exact(query, text)))))
+        write(settingsList, root.showSettings ? ranked(root.settings, entry => nameScore(entry, query)) : [])
+        if (root.shownQuery !== query && root.activeFocus)
+            focusResults()
+        root.shownQuery = query
+    }
+
+    // Writes over existing rows so their delegates and icons stay.
     function write(list, rows) {
         for (let i = 0; i < rows.length; i++) {
             if (i < list.count)
@@ -104,42 +112,54 @@ FocusScope {
             list.remove(rows.length, list.count - rows.length)
     }
 
-    // The source row now holding what the view showed at publishedRow, or -1.
-    function currentRow(publishedRow) {
-        const key = root.publishedKeys[publishedRow]
-        for (let i = 0; i < source.items.count; i++) {
-            if (keyOf(source.items.get(i).model) === key)
-                return i
-        }
-        return -1
-    }
+    ListModel { id: bestList; dynamicRoles: true }
+    ListModel { id: otherList; dynamicRoles: true }
+    ListModel { id: settingsList; dynamicRoles: true }
 
-    // Stands in for root.model in the views: their rows are published rows.
+    // Stand in for the source models in the views, whose rows carry the
+    // source row as a role.
     QtObject {
-        id: launcher
+        id: appLauncher
         function trigger(row, actionId, argument) {
-            const current = root.currentRow(row)
-            return current >= 0 && root.model.trigger(current, actionId, argument)
+            return root.appsModel.trigger(row, actionId, argument)
         }
         function actionsFor(row) {
-            const current = root.currentRow(row)
-            if (current < 0)
-                return null
-            const m = source.items.get(current).model
+            const m = source.items.get(row).model
             return m.hasActionList ? m.actionList : null
         }
     }
-
-    onActiveFocusChanged: {
-        if (activeFocus && !best.activeFocus && !other.activeFocus)
-            focusResults()
+    QtObject {
+        id: settingsLauncher
+        function trigger(row, actionId, argument) {
+            executable.connectSource(root.settings[row].command)
+            return true
+        }
+        function actionsFor(row) {
+            return null
+        }
     }
 
+    readonly property var views: [best, other, settingsView]
+
     function focusResults() {
-        if (bestList.count > 0)
-            best.focusFirst()
-        else
-            other.focusFirst()
+        const first = views.find(view => view.visible)
+        if (first)
+            first.focusFirst()
+    }
+
+    // Up and Down past the end of one group move into the next shown one.
+    function step(from, down) {
+        const shown = views.filter(view => view.visible || view === from)
+        const next = shown[shown.indexOf(from) + (down ? 1 : -1)]
+        if (next)
+            down ? next.focusFirst() : next.focusLast()
+        else if (!down)
+            root.exitUp()
+    }
+
+    onActiveFocusChanged: {
+        if (activeFocus && !views.some(view => view.activeFocus))
+            focusResults()
     }
 
     Plasma5Support.DataSource {
@@ -148,17 +168,38 @@ FocusScope {
         connectedSources: []
         onNewData: function(source, data) {
             disconnectSource(source)
+            if (source !== indexCommand)
+                return
             try {
-                root.englishNames = JSON.parse(data.stdout)
+                root.extras = JSON.parse(data.stdout)
             } catch (e) {
-                console.warn("appNames.py:", data.stderr)
+                console.warn("searchIndex.py:", data.stderr)
             }
         }
     }
 
-    Component.onCompleted: {
-        const script = Qt.resolvedUrl("scripts/appNames.py").toString().replace("file://", "")
-        executable.connectSource("python3 '" + script + "'")
+    readonly property string indexCommand: "python3 '" + Qt.resolvedUrl("scripts/searchIndex.py").toString().replace("file://", "") + "'"
+    Component.onCompleted: executable.connectSource(indexCommand)
+
+    component Heading: PlasmaComponents.Label {
+        opacity: 0.7
+        leftPadding: Kirigami.Units.largeSpacing
+        topPadding: Kirigami.Units.largeSpacing * 2
+        bottomPadding: Kirigami.Units.largeSpacing
+    }
+
+    component Results: AppView {
+        id: results
+        width: parent.width
+        height: implicitHeight
+        fitContent: true
+        listMode: root.listMode
+        visible: model.count > 0
+        onExitDown: root.step(results, true)
+        onExitUp: root.step(results, false)
+        onExitRight: root.exitRight()
+        onAddTile: metadata => root.addTile(metadata)
+        onToggle: root.toggle()
     }
 
     Flickable {
@@ -172,45 +213,19 @@ FocusScope {
             id: column
             width: flick.width
 
-            AppView {
-                id: best
-                width: parent.width
-                height: implicitHeight
-                fitContent: true
-                listMode: root.listMode
-                model: bestList
-                sourceModel: launcher
-                visible: bestList.count > 0
-                onExitDown: other.focusFirst()
-                onExitRight: root.exitRight()
-                onExitUp: root.exitUp()
-                onAddTile: metadata => root.addTile(metadata)
-                onToggle: root.toggle()
-            }
+            Results { id: best; model: bestList; sourceModel: appLauncher }
 
-            PlasmaComponents.Label {
-                visible: otherList.count > 0 && bestList.count > 0
+            Heading {
+                visible: other.visible && best.visible
                 text: i18n("Other matches")
-                opacity: 0.7
-                leftPadding: Kirigami.Units.largeSpacing
-                topPadding: Kirigami.Units.largeSpacing * 2
-                bottomPadding: Kirigami.Units.largeSpacing
             }
+            Results { id: other; model: otherList; sourceModel: appLauncher }
 
-            AppView {
-                id: other
-                width: parent.width
-                height: implicitHeight
-                fitContent: true
-                listMode: root.listMode
-                model: otherList
-                sourceModel: launcher
-                visible: otherList.count > 0
-                onExitUp: bestList.count > 0 ? best.focusLast() : root.exitUp()
-                onExitRight: root.exitRight()
-                onAddTile: metadata => root.addTile(metadata)
-                onToggle: root.toggle()
+            Heading {
+                visible: settingsView.visible
+                text: i18n("Settings")
             }
+            Results { id: settingsView; model: settingsList; sourceModel: settingsLauncher }
         }
     }
 }
