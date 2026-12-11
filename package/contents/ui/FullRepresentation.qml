@@ -36,19 +36,14 @@ Kicker.DashboardWindow {
     }
 
     onSearchingChanged: {
-        // The search list is disabled while hidden, and a disabled item
-        // drops its focus to the window root, which handles no keys.
-        Qt.callLater(root.keepFocus)
+        // Keys go to the shown list, never to the hidden one.
+        if (root.searching)
+            searchView.forceActiveFocus()
+        else if (searchView.activeFocus)
+            mainItem.forceActiveFocus()
         tileView.closeEditor()
         if (expandedView.currentView)
             expandedView.currentView.destroy()
-    }
-
-    function keepFocus() {
-        if (root.searching && !searchView.activeFocus)
-            searchView.forceActiveFocus()
-        else if (!root.activeFocusItem || root.activeFocusItem === root.contentItem)
-            mainItem.forceActiveFocus()
     }
 
     // The All Apps button: shows or hides the app list, and remembers it.
@@ -191,10 +186,12 @@ Kicker.DashboardWindow {
                 Item {
                     id: appPane
                     // Hidden by opacity, so its lists stay laid out and their rows
-                    // exist before they are shown.
+                    // exist before they are shown, and moved off screen so the
+                    // mouse reaches the tiles. Not disabled: switching enabled
+                    // restyles every label inside, a 6 ms layout pass per switch.
                     readonly property bool shown: plasmoid.configuration.showAppList || root.searching
                     opacity: shown ? 1 : 0
-                    enabled: shown
+                    transform: Translate { x: appPane.shown ? 0 : -2 * appPane.width }
                     width: Kirigami.Units.gridUnit * 16
                     height: parent.height
                     z: 1
@@ -250,8 +247,9 @@ Kicker.DashboardWindow {
 
                             SearchView {
                                 id: searchView
+                                // Hidden like appPane, for the same reasons.
                                 opacity: root.searching ? 1 : 0
-                                enabled: root.searching
+                                transform: Translate { x: root.searching ? 0 : -2 * searchView.width }
                                 listMode: true
                                 anchors.fill: parent
                                 appsModel: appsView.model
