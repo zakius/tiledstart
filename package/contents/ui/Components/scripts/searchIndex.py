@@ -134,6 +134,9 @@ def icon_file(icon):
     return icon_files.get(icon, "")
 
 
+# For apps whose icon names no file: Kirigami.Icon would search the whole
+# theme on disk for it while the result row is laid out.
+generic_icon = icon_file("application-x-executable")
 apps = {}
 settings = []
 icons = {}
@@ -146,6 +149,8 @@ for storage_id, path in sorted(entries.items()):
     icon = icon_file(entry.get("Icon", ""))
     if icon:
         icons[entry["Icon"]] = icon
+    else:
+        icon = generic_icon
     apps[storage_id] = [entry.get("Name", ""), localized(entry, "GenericName"), localized(entry, "Comment"), keywords, icon]
     if storage_id.startswith("kcm_") and entry.get("Exec", "").startswith("systemsettings "):
         settings.append([storage_id, localized(entry, "Name"), entry.get("Name", ""), icon, entry["Exec"]])
