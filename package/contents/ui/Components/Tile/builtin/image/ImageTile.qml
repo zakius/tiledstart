@@ -28,10 +28,6 @@ Rectangle {
         fillMode: root.fillModes[root.metadata.mode]
         anchors.fill: parent
         source: root.metadata.image
-        // Decoded at the tile's size, not the photo's: a 12 MP photo held
-        // 48 MB. Pad shows the image at its own size, so it keeps it.
-        sourceSize: fillMode === Image.PreserveAspectCrop || fillMode === Image.PreserveAspectFit
-            ? Qt.size(width * Screen.devicePixelRatio, height * Screen.devicePixelRatio) : undefined
     }
 
     Kirigami.Icon {

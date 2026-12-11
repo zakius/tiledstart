@@ -97,10 +97,6 @@ Rectangle {
         // An Image loads its source even while hidden.
         source: root.metadata.useBackgroundImage ? root.metadata.backgroundImage : ""
         fillMode: root.fillModes[root.metadata.imageMode]
-        // Decoded at the tile's size, not the photo's: a 12 MP photo held
-        // 48 MB. Pad shows the image at its own size, so it keeps it.
-        sourceSize: fillMode === Image.PreserveAspectCrop || fillMode === Image.PreserveAspectFit
-            ? Qt.size(width * Screen.devicePixelRatio, height * Screen.devicePixelRatio) : undefined
     }
 
     color: root.metadata.useCustomBack? root.metadata.backColor : root.iconBackground
