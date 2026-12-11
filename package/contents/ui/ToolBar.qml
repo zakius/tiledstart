@@ -7,31 +7,22 @@ import QtQuick
 import QtQuick.Controls
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.core as PlasmaCore
+import org.kde.plasma.components as PlasmaComponents
 import './Components'
 
 Item {
     id: root
-    signal toggle
     signal toggleAppList
     height: Kirigami.Units.gridUnit * 2 + Kirigami.Units.largeSpacing
 
-    ToolbarButton {
+    PlasmaComponents.ToolButton {
         id: appListButton
-        source: "view-list-details-symbolic"
-        hint: i18n("All Apps")
+        icon.name: "view-list-details-symbolic"
+        text: i18n("All apps")
+        checked: plasmoid.configuration.showAppList
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
-        onActivated: root.toggleAppList()
-    }
-    ToolbarButton {
-        source: "desktop-symbolic"
-        hint: "Desktop"
-        anchors.left: appListButton.right
-        anchors.leftMargin: Kirigami.Units.largeSpacing
-        anchors.verticalCenter: parent.verticalCenter
-        onActivated: {
-            root.toggle()
-        }
+        onClicked: root.toggleAppList()
     }
     Label {
         id: timeLabel

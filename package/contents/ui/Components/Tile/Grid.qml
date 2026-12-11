@@ -25,9 +25,6 @@ Item {
     property int minRows: 0
     property int count: 0
 
-    property int currentRow: 0
-    property int currentColumn: 0
-    property var navigationGrid: []
 
     property ListModel itemModel: ListModel {
         onDataChanged: {
@@ -48,6 +45,8 @@ Item {
     property bool initialLoad: true
 
     signal toggled()
+    // Left pressed on a tile with no tile further left.
+    signal exitLeft()
     signal expanded(view: variant , config: variant )
 
     Component.onCompleted: {
@@ -217,52 +216,30 @@ Item {
         id: errorDialog
     }
 
-    Keys.onPressed: event => handleKeys(event)
+    // Arrow keys move by tile geometry rather than grid cells, so tiles of
+    // any size and position stay reachable.
+    function focusTileInDirection(from, key) {
+        const dir = { [Qt.Key_Left]: { x: -1, y: 0 }, [Qt.Key_Right]: { x: 1, y: 0 },
+                      [Qt.Key_Up]: { x: 0, y: -1 }, [Qt.Key_Down]: { x: 0, y: 1 } }[key]
+        if (!dir) return false
+        const tiles = tileItems()
+        const box = t => ({ x0: t.model.column, y0: t.model.row,
+                            x1: t.model.column + t.model.tileWidth, y1: t.model.row + t.model.tileHeight })
+        const next = tiles[Utils.nearestInDirection(tiles.map(box), box(from), dir)]
+        if (!next) return false
+        next.forceActiveFocus()
+        return true
+    }
 
-    function handleKeys(event) {
-        if (event.key === Qt.Key_Right) {
-            const item = Utils.findClosestInDirection(navigationGrid, currentRow, currentColumn, { row: 0, col: 1 })
-            if (item) {
-                item.value.forceActiveFocus()
-                currentColumn = item.col
-                currentRow = item.row
-            }
-        }
+    function focusFirstTile() {
+        const first = tileItems().sort((a, b) => a.model.row - b.model.row || a.model.column - b.model.column)[0]
+        if (!first) return false
+        first.forceActiveFocus()
+        return true
+    }
 
-        if (event.key === Qt.Key_Left) {
-            const item = Utils.findClosestInDirection(navigationGrid, currentRow, currentColumn, { row: 0, col: -1 })
-            if (item) {
-                item.value.forceActiveFocus()
-                currentColumn = item.col
-                currentRow = item.row
-            }
-        }
-
-        if (event.key === Qt.Key_Up) {
-            let item = Utils.findClosestInDirection(navigationGrid, currentRow, currentColumn, { row: -1, col: 0 })
-            for (let i in [-1,-2,1,2]) {
-                if (item) break;
-                item = Utils.findClosestInDirection(navigationGrid, currentRow, currentColumn, { row: -1, col: i })
-            }
-            if (item) {
-                item.value.forceActiveFocus()
-                currentColumn = item.col
-                currentRow = item.row
-            }
-        }
-
-        if (event.key === Qt.Key_Down) {
-            let item = Utils.findClosestInDirection(navigationGrid, currentRow, currentColumn, { row: 1, col: 0 })
-            for (let i in [-1,-2,1,2]) {
-                if (item) break;
-                item = Utils.findClosestInDirection(navigationGrid, currentRow, currentColumn, { row: 1, col: i })
-            }
-            if (item) {
-                item.value.forceActiveFocus()
-                currentColumn = item.col
-                currentRow = item.row
-            }
-        }
+    function tileItems() {
+        return tileBody.children.filter(child => child.hasOwnProperty("tileData"))
     }
 
     function updateGrid() {
@@ -276,25 +253,6 @@ Item {
             root.minRows = row
         }
 
-        updateNavigationGrid()
-    }
-
-    function updateNavigationGrid() {
-        const tiles = tileBody.children.filter(child => child.hasOwnProperty("tileData"))
-        navigationGrid = []
-
-        for (var i=0; i < tiles.length; i++) {
-            const item = tiles[i]
-            const row = item.model.row
-            const column = item.model.column
-            if (navigationGrid[row]) {
-                navigationGrid[row][column] = item
-            } else {
-                navigationGrid[row] = []
-                navigationGrid[row][column] = item
-            }
-            navigationGrid = [...navigationGrid].map(item => item ? item : [])
-        }
     }
 
     function serializeModel() {

@@ -27,6 +27,8 @@ FocusScope {
     // Arrow presses past the first or last row, for a view stacked with others.
     signal exitUp
     signal exitDown
+    // Right in list mode, where a grid would move to the next item.
+    signal exitRight
 
     // The model that triggers items. Differs from model when model is a
     // DelegateModel that filters or reorders it.
@@ -58,6 +60,15 @@ FocusScope {
                 root.exitDown()
             else
                 event.accepted = false
+        }
+        Keys.onRightPressed: event => {
+            if (root.listMode)
+                root.exitRight()
+            else
+                event.accepted = false
+        }
+        Keys.onLeftPressed: event => {
+            event.accepted = root.listMode
         }
         Keys.onUpPressed: event => {
             if (currentIndex - columns < 0)

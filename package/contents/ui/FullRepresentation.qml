@@ -93,23 +93,27 @@ Kicker.DashboardWindow {
             if (event.key === Qt.Key_Escape) {
                 root.close()
             }
-            if ([Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down].includes(event.key)) {
-                if (!root.searching)
-                    tileView.handleKeys(event);
-                else
-                    return;
-            }
         }
 
-        Keys.onPressed: function (button) {
-            const pressedKey = button.key;
-            if (pressedKey == Qt.Key_Backspace) {
+        // Keys a focused tile, the app list or the search results don't use
+        // propagate here.
+        Keys.onPressed: event => {
+            if (event.key === Qt.Key_Backspace) {
                 searchField.text = searchField.text.substr(0, searchField.text.length - 1)
-                return;
-            }
-            if ((pressedKey >= Qt.Key_A && pressedKey <= Qt.Key_Z) || (pressedKey >= Qt.Key_0 && pressedKey <= Qt.Key_9) || button.text == " ") {
-                searchField.text += button.text
-                return;
+                event.accepted = true
+            } else if (/^[^\x00-\x1f\x7f]+$/.test(event.text)) {
+                // printable text only, so Tab, Esc and Backspace keep their meaning
+                searchField.text += event.text
+                event.accepted = true
+            } else if (event.key === Qt.Key_Left && appColumn.visible) {
+                // past the leftmost tile: into the list
+                (root.searching ? searchView : appsView).forceActiveFocus()
+                event.accepted = true
+            } else if ([Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down].includes(event.key)) {
+                // In a freshly opened menu the first arrow puts the cursor on
+                // the top-left tile.
+                if (root.activeFocusItem === mainItem)
+                    event.accepted = tileView.focusFirstTile()
             }
         }
 
@@ -162,7 +166,6 @@ Kicker.DashboardWindow {
             ToolBar {
                 id: toolBar
                 Layout.fillWidth: true
-                onToggle: root.toggleWindow()
                 onToggleAppList: root.setAppListShown(!plasmoid.configuration.showAppList)
             }
 
@@ -202,6 +205,7 @@ Kicker.DashboardWindow {
                         onAddTile: metadata => tileView.addTile("icon", metadata)
                         onToggle: root.toggleWindow()
                         onExitUp: searchField.forceActiveFocus()
+                        onExitRight: tileView.focusFirstTile()
                     }
 
                     SearchView {
@@ -218,6 +222,7 @@ Kicker.DashboardWindow {
                         onAddTile: metadata => tileView.addTile("icon", metadata)
                         onToggle: root.toggleWindow()
                         onExitUp: searchField.forceActiveFocus()
+                        onExitRight: tileView.focusFirstTile()
                     }
                 }
 
@@ -231,6 +236,10 @@ Kicker.DashboardWindow {
                         property variant appsView: appsView
 
                         onToggled: root.toggleWindow()
+                        onExitLeft: {
+                            if (appColumn.visible)
+                                (root.searching ? searchView : appsView).forceActiveFocus()
+                        }
 
                         onExpanded: function (view, data) {
                             if (expandedView.currentView)

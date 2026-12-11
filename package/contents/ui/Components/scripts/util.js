@@ -45,65 +45,32 @@ class TileData {
 }
 
 /**
- * Finds the coordinates and value of the closest element in a specific direction.
+ * Picks the tile an arrow key moves to, like the Windows Start screen.
+ * Among tiles lying wholly on the arrow's side, ones in line with the
+ * current tile (overlapping it on the other axis) always win. Otherwise the
+ * nearest wins, weighted as in Android's FocusFinder. On a tie, the tile
+ * whose leading edge lines up with the current one wins.
  *
- * @param {Array<Array<any>>} arr The 2D array.
- * @param {number} startRow The starting row index.
- * @param {number} startCol The starting column index.
- * @param {{row: number, col: number}} direction The direction to search (e.g., {row: 0, col: 1} for East).
- * @param {any} [targetValue=undefined] The specific value to find. If undefined, finds the first non-empty/non-null value.
- * @returns {{row: number, col: number, value: any} | null} The coordinates and value of the found element, or null if none found.
+ * @param {Array<{x0, y0, x1, y1}>} boxes Tile rectangles in grid cells, end exclusive.
+ * @param {{x0, y0, x1, y1}} from The current tile's rectangle.
+ * @param {{x: number, y: number}} dir A unit direction, e.g. {x: 1, y: 0} for Right.
+ * @returns {number} Index into boxes, or -1 if no tile lies that way.
  */
-function findClosestInDirection(
-  arr,
-  startRow,
-  startCol,
-  direction,
-  targetValue = undefined,
-) {
-  const numRows = arr.length;
-  // Handle empty array case
-  if (numRows === 0) {
-    return null;
-  }
-
-  let currentRow = startRow + direction.row;
-  let currentCol = startCol + direction.col;
-
-  // Continue searching as long as we are within array boundaries
-  while (currentRow >= 0 && currentRow < numRows && currentCol >= 0) {
-    if (currentCol >= arr[currentRow].length) {
-      if (direction.row == 0 && direction.col > 0) {
-        break;
-      } else {
-        currentRow += direction.row;
-        continue;
-      }
+function nearestInDirection(boxes, from, dir) {
+  let best = -1;
+  let bestScore;
+  boxes.forEach((b, i) => {
+    const gap = dir.x > 0 ? b.x0 - from.x1 : dir.x < 0 ? from.x0 - b.x1
+              : dir.y > 0 ? b.y0 - from.y1 : from.y0 - b.y1;
+    if (gap < 0) return; // overlaps or lies behind, including `from` itself
+    const [a0, a1, c0, c1] = dir.x ? [from.y0, from.y1, b.y0, b.y1] : [from.x0, from.x1, b.x0, b.x1];
+    const inLine = c0 < a1 && a0 < c1;
+    const offset = (c0 + c1 - a0 - a1) / 2; // between centres
+    const score = [inLine ? 0 : 1, 13 * gap * gap + offset * offset, Math.abs(c0 - a0)];
+    if (best < 0 || (score[0] - bestScore[0] || score[1] - bestScore[1] || score[2] - bestScore[2]) < 0) {
+      best = i;
+      bestScore = score;
     }
-
-    const currentValue = arr[currentRow][currentCol];
-
-    // Check if the current element matches the condition (non-empty or specific target)
-    if (targetValue !== undefined) {
-      if (currentValue === targetValue) {
-        return { row: currentRow, col: currentCol, value: currentValue };
-      }
-    } else {
-      // Treat null, undefined, etc. as "empty"
-      if (
-        currentValue !== null &&
-        currentValue !== undefined &&
-        currentValue !== ""
-      ) {
-        return { row: currentRow, col: currentCol, value: currentValue };
-      }
-    }
-
-    // Move to the next cell in the specified direction
-    currentRow += direction.row;
-    currentCol += direction.col;
-  }
-
-  // No matching element found in the given direction
-  return null;
+  });
+  return best;
 }

@@ -24,6 +24,7 @@ FocusScope {
     signal addTile(metadata: variant)
     signal toggle
     signal exitUp
+    signal exitRight
 
     function nameMatches(item) {
         const query = root.query.toLowerCase()
@@ -131,6 +132,7 @@ FocusScope {
                 sourceModel: root.model
                 visible: bestModel.shown.count > 0
                 onExitDown: other.focusFirst()
+                onExitRight: root.exitRight()
                 onExitUp: root.exitUp()
                 onAddTile: metadata => root.addTile(metadata)
                 onToggle: root.toggle()
@@ -155,6 +157,7 @@ FocusScope {
                 sourceModel: root.model
                 visible: otherModel.shown.count > 0
                 onExitUp: bestModel.shown.count > 0 ? best.focusLast() : root.exitUp()
+                onExitRight: root.exitRight()
                 onAddTile: metadata => root.addTile(metadata)
                 onToggle: root.toggle()
             }

@@ -52,15 +52,6 @@ Item {
 
     }
 
-    onActiveFocusChanged: {
-        if (!activeFocus) return
-        const item = controller.navigationGrid[model.row][model.column]
-        if (item) {
-            controller.currentColumn = model.column
-            controller.currentRow = model.row
-        }
-    }
-
     // Sync changes from old API to new one
     onTileDataChanged: {
         sync()
@@ -145,10 +136,6 @@ Item {
                 root.model.row = row;
             }
 
-            if (root.activeFocus) {
-                controller.currentColumn = root.model.column
-                controller.currentRow = root.model.row
-            }
 
             controller.updateGrid();
         }
@@ -172,6 +159,15 @@ Item {
                 prevItem.current = false
             item.current = true
             prevItem = item
+        }
+    }
+
+    // Arrow presses don't reach the grid past its ScrollView.
+    Keys.onPressed: event => {
+        event.accepted = controller.focusTileInDirection(root, event.key)
+        if (!event.accepted && event.key === Qt.Key_Left) {
+            controller.exitLeft()
+            event.accepted = true
         }
     }
 
