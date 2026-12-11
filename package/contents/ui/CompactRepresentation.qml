@@ -96,9 +96,9 @@ Item {
             delegate: Image {
                 id: big
                 required property var modelData
-                width: 64
-                height: 64
-                sourceSize: Qt.size(64, 64)
+                width: Kirigami.Units.gridUnit * 2
+                height: Kirigami.Units.gridUnit * 2
+                sourceSize: Qt.size(width, height)
                 asynchronous: true
                 source: "file://" + modelData[0]
                 onStatusChanged: {

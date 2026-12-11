@@ -138,7 +138,7 @@ def icon_file(icon):
     return icon_files.get(icon, "")
 
 
-# The app list and search show app icons from small PNG copies, which the
+# The app list and search show app icons from row-sized PNG copies, which the
 # menu makes once (CompactRepresentation.qml) from the files listed under
 # "shrink". Each open used to decode every app icon again: SVGs, and PNGs
 # of up to 1024 px that took 12 ms each. On Qt's image thread that also
@@ -156,7 +156,7 @@ def small_copy(icon):
         return icon
     if header[12:16] == b"IHDR" and struct.unpack(">I", header[16:20])[0] <= 128:
         return icon
-    small = os.path.join(SMALL_DIR, hashlib.sha1(f"{icon} {stamp}".encode()).hexdigest() + ".png")
+    small = os.path.join(SMALL_DIR, hashlib.sha1(f"{icon} {stamp} row-size".encode()).hexdigest() + ".png")
     if os.path.exists(small):
         return small
     os.makedirs(SMALL_DIR, exist_ok=True)
