@@ -36,6 +36,10 @@ def gettiles():
     folders += map(extractpath,os.scandir(sys.argv[1]))
     folders += installedtiles()
     tiles = []
+    # Builtin folders come first. A tile installed in the shared store with
+    # the same plugin id as a builtin one (the calendar tile, from the
+    # upstream widgets) is skipped, so it isn't listed twice.
+    seen = set()
     for folder in folders:
         direct = {}
         try:
@@ -49,6 +53,9 @@ def gettiles():
                     metadata = json.loads(metafile.read())
                 except:
                     continue
+                if metadata.get('plugin') in seen:
+                    continue
+                seen.add(metadata.get('plugin'))
                 metadata['path'] = folder
                 tiles.append(metadata)
     print(json.dumps(tiles))

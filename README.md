@@ -33,20 +33,25 @@ clamp to the available geometry; whether the menu should fill the screen or keep
 
 ## Install
 
+From repo.zakius.xyz: `sudo dnf install plasma-tiledstart`, then log in again and
+add "Tiled Start" to the panel.
+
+Tagging `v<version>` (the version in `package/metadata.json`) builds the .rpm and
+.deb with `ci/make-packages.sh` and publishes a GitHub release, which the repo picks up.
+
+For a quick local test without packaging:
+
     ./install.sh
     systemctl --user restart plasma-plasmashell
-
-Then replace the Tiled Launcher icon on the panel with this widget. The old
-widget stays installed and untouched until you decide to remove it.
 
 ## Tiles
 
 - Tile coordinates from Tiled Launcher configs port 1:1: both engines use the
   same cell formula (`gridUnit * 2.5 * multiplier`) and the same JSON schema.
-- External tiles are shared with the upstream widgets via
-  `~/.local/share/tiledscreen/tiles/`. The calendar tile you use is vendored
-  here under `extras/calendar-tile/` (owned copy); install it into the shared
-  store with the widget's "Install from file" if it is ever missing.
+- The calendar tile is bundled as a builtin tile (`Tile/builtin/calendar`), with
+  its upstream plugin id. External tiles still load from the store shared with
+  the upstream widgets, `~/.local/share/tiledscreen/tiles/`; a tile there with
+  the same plugin id as a builtin one is skipped.
 
 ## Upstream
 

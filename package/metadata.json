@@ -8,14 +8,14 @@
             }
         ],
         "Category": "Application Launchers",
-        "Description": "A full-screen launcher inspired by Windows 8 Start Screen",
+        "Description": "A full-screen, Windows 10 style start menu with tiles",
         "EnabledByDefault": true,
         "Icon": "start-here-kde",
         "Id": "com.github.zakius.tiledstart",
         "License": "LGPL-2.1+",
         "Name": "Tiled Start",
-        "Version": "2.3",
-        "Website": ""
+        "Version": "0.1.0",
+        "Website": "https://github.com/zakius/tiledstart"
     },
     "X-Plasma-API-Minimum-Version": "6.0",
     "X-Plasma-Provides": [
