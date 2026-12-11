@@ -122,7 +122,7 @@ for folder in icon_folders:
         continue
     for file in names:
         name, ext = os.path.splitext(file)
-        if ext in (".svg", ".svgz", ".png") and name not in icon_files:
+        if ext in (".svg", ".svgz", ".png", ".xpm") and name not in icon_files:
             icon_files[name] = os.path.join(folder, file)
 
 
@@ -156,6 +156,6 @@ for storage_id, path in sorted(entries.items()):
         settings.append([storage_id, localized(entry, "Name"), entry.get("Name", ""), icon, entry["Exec"]])
 
 for name in sys.argv[1:]:
-    icons[name] = icon_file(name)
+    icons[name] = icon_file(name) or generic_icon
 
 print(json.dumps({"apps": apps, "settings": settings, "icons": icons}))
