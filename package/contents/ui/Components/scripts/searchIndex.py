@@ -15,7 +15,6 @@
 import configparser
 import hashlib
 import json
-import struct
 import sys
 import os
 
@@ -142,19 +141,15 @@ def icon_file(icon):
 # menu makes once (CompactRepresentation.qml) from the files listed under
 # "shrink". Each open used to decode every app icon again: SVGs, and PNGs
 # of up to 1024 px that took 12 ms each. On Qt's image thread that also
-# left freed memory stranded in its malloc arena. PNGs of 128 px or less
-# are cheap already and stay as they are.
+# left freed memory stranded in its malloc arena. Small PNGs get copies
+# too, so that no icon is scaled when it loads.
 shrink = []
 
 
 def small_copy(icon):
     try:
-        with open(icon, "rb") as f:
-            header = f.read(24)
         stamp = os.stat(icon).st_mtime_ns
     except OSError:
-        return icon
-    if header[12:16] == b"IHDR" and struct.unpack(">I", header[16:20])[0] <= 128:
         return icon
     small = os.path.join(SMALL_DIR, hashlib.sha1(f"{icon} {stamp} row-size".encode()).hexdigest() + ".png")
     if os.path.exists(small):
