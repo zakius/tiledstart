@@ -42,6 +42,20 @@ Kicker.DashboardWindow {
     function reloadData() {
     }
 
+    // DashboardWindow.toggle() always opens full screen, over the panels. A
+    // maximized frameless window gets the screen minus always-visible panels.
+    function toggleWindow() {
+        if (root.visible) {
+            root.close()
+        } else if (plasmoid.configuration.keepPanelVisible) {
+            root.showMaximized()
+            root.requestActivate()
+        } else {
+            root.showFullScreen()
+            root.requestActivate()
+        }
+    }
+
     function toggleMode() {
         if (root.visible) {
             if (activationTimer.running && root.currentPage == "home") {
@@ -52,7 +66,7 @@ Kicker.DashboardWindow {
         } else {
             activationTimer.start();
         }
-        root.toggle();
+        root.toggleWindow();
     }
 
     Component.onCompleted: {
@@ -144,7 +158,7 @@ Kicker.DashboardWindow {
                 ToolBar {
                     id: toolBar
                     onToggle: {
-                        root.toggle();
+                        root.toggleWindow();
                     }
                 }
 
@@ -205,7 +219,7 @@ Kicker.DashboardWindow {
                             tileView.addTile("icon", metadata)
                         }
                         onToggle: {
-                            root.toggle()
+                            root.toggleWindow()
                         }
                     }
 
@@ -220,7 +234,7 @@ Kicker.DashboardWindow {
                             tileView.addTile("icon", metadata)
                         }
                         onToggle: {
-                            root.toggle()
+                            root.toggleWindow()
                         }
                     }
 
@@ -230,7 +244,7 @@ Kicker.DashboardWindow {
                         property variant appsView: appsView
 
                         onToggled: {
-                            root.toggle()
+                            root.toggleWindow()
                         }
 
                         onExpanded: function (view, data) {
@@ -258,6 +272,12 @@ Kicker.DashboardWindow {
 
                     }
                 }
+            }
+
+            SessionBar {
+                Layout.alignment: Qt.AlignLeft | Qt.AlignBottom
+                Layout.margins: Kirigami.Units.largeSpacing * 2
+                onToggle: root.toggleWindow()
             }
         }
     }

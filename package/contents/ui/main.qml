@@ -54,13 +54,6 @@ PlasmoidItem {
         Component.onCompleted: {
             favoritesModel.initForClient("whjjackwhite.tiledstart.favorites.instance-" + Plasmoid.id)
 
-            if (!Plasmoid.configuration.favoritesPortedToKAstats) {
-                if (favoritesModel.count < 1) {
-                    favoritesModel.portOldFavorites(Plasmoid.configuration.favoriteApps);
-                }
-                Plasmoid.configuration.favoritesPortedToKAstats = true;
-            }
-
             rootModel.refresh();
         }
     }
@@ -71,7 +64,9 @@ PlasmoidItem {
         appletInterface: kicker
         mergeResults: true
 
-        runners: []
+        // Empty would mean every KRunner plugin, which mixes open windows,
+        // places and the like into app search.
+        runners: ["krunner_services", "krunner_systemsettings", "calculator", "unitconverter"]
     }
 
     Kicker.WindowSystem {

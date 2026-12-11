@@ -16,6 +16,7 @@ KCM.SimpleKCM {
     property alias cfg_icon: icon.iconName
     property alias cfg_label: labelText.text
     property alias cfg_cellSize: cellSize.value
+    property alias cfg_keepPanelVisible: keepPanelVisible.checked
     property string cfg_tiles
     property string cfg_tilesDefault
 
@@ -39,6 +40,17 @@ KCM.SimpleKCM {
             FormCard.FormTextFieldDelegate {
                 id: labelText
                 label: "Label text"
+            }
+        }
+
+        FormCard.FormHeader {
+            title: i18n("Window")
+        }
+        FormCard.FormCard {
+            FormCard.FormSwitchDelegate {
+                id: keepPanelVisible
+                text: i18n("Keep panels visible")
+                description: i18n("Fill the screen except always-visible panels, instead of covering them")
             }
         }
 

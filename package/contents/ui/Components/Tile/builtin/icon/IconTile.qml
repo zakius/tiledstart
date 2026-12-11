@@ -91,11 +91,13 @@ Rectangle {
             left: parent.left
             right: parent.right
             top: parent.top
-            bottom: root.container.model.tileHeight > 1 ? textLabel.top : parent.bottom
+            bottom: textLabel.visible ? textLabel.top : parent.bottom
         }
         Kirigami.Icon {
             anchors.centerIn: parent
-            width: parent.width * 0.75
+            // Small, medium and large, as a share of the free area's shorter side.
+            width: Math.min(parent.width, parent.height) * [0.4, 0.6, 0.85][root.metadata.iconSize]
+            height: width
             source: root.metadata.icon
         }
 
@@ -105,7 +107,7 @@ Rectangle {
         id: textLabel
         text: root.metadata.name
         horizontalAlignment: root.alignModes[root.metadata.alignment]
-        visible: root.container.model.tileHeight > 1
+        visible: root.metadata.showLabel && root.container.model.tileHeight > 1
         anchors {
             left: parent.left
             right: parent.right
