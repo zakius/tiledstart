@@ -27,9 +27,13 @@ Item {
         asynchronous: true
     }
 
-    Kirigami.Icon {
+    // Made only when needed: even with no source, a Kirigami.Icon runs an
+    // icon lookup in every layout pass, which made the first open stall.
+    Loader {
         anchors.fill: parent
-        visible: root.file === ""
-        source: root.file === "" ? root.fallback : ""
+        active: root.file === ""
+        sourceComponent: Kirigami.Icon {
+            source: root.fallback
+        }
     }
 }

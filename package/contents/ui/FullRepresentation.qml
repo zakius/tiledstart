@@ -35,6 +35,13 @@ Kicker.DashboardWindow {
         tileView.closeEditor()
     }
 
+    // Until the search list has rows, each frame offers it some to build.
+    property Connections buildAhead: Connections {
+        target: root
+        enabled: searchView.shown.length === 0
+        function onFrameSwapped() { searchView.buildAhead() }
+    }
+
     onSearchingChanged: {
         // Keys go to the shown list, never to the hidden one.
         if (root.searching)
@@ -171,6 +178,7 @@ Kicker.DashboardWindow {
             ToolBar {
                 id: toolBar
                 Layout.fillWidth: true
+                iconPaths: searchView.iconPaths
                 onToggleAppList: root.setAppListShown(!plasmoid.configuration.showAppList)
             }
 
@@ -283,6 +291,7 @@ Kicker.DashboardWindow {
                             id: tileView
                             anchors.fill: parent
                             property variant appsView: appsView
+                            iconPaths: searchView.iconPaths
 
                             onToggled: root.toggleWindow()
                             onExitLeft: {
@@ -319,6 +328,7 @@ Kicker.DashboardWindow {
 
             SessionBar {
                 Layout.alignment: Qt.AlignLeft | Qt.AlignBottom
+                iconPaths: searchView.iconPaths
                 onToggle: root.toggleWindow()
             }
         }

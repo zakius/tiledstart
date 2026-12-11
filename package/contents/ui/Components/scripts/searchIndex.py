@@ -2,6 +2,9 @@
 # Prints what search needs from the installed .desktop files, as JSON:
 #   apps:     {storage id: [English name, generic name, comment, keywords, icon file]}
 #   settings: [[storage id, name, English name, icon file, command]]
+#   icons:    {icon name: icon file}, for the apps' icon names, which tiles
+#             use, and for the icon names given as arguments, which the menu's
+#             own buttons use
 # The menu's own app list decides which apps exist; this only adds the
 # texts it lacks. Settings pages are the kcm_*.desktop files.
 # Icon files are resolved here, following the icon theme spec, so the menu
@@ -10,6 +13,7 @@
 
 import configparser
 import json
+import sys
 import os
 
 ICON_SIZE = 48
@@ -123,13 +127,19 @@ for folder in icon_folders:
 
 
 def icon_file(icon):
+    # An absolute Icon= can name any file, such as a program.
     if os.path.isabs(icon):
-        return icon if os.path.exists(icon) else ""
+        is_image = icon.lower().endswith((".svg", ".svgz", ".png", ".xpm", ".jpg", ".jpeg", ".ico"))
+        return icon if is_image and os.path.exists(icon) else ""
     return icon_files.get(icon, "")
 
 
+# For apps whose icon names no file: Kirigami.Icon would search the whole
+# theme on disk for it while the result row is laid out.
+generic_icon = icon_file("application-x-executable")
 apps = {}
 settings = []
+icons = {}
 for storage_id, path in sorted(entries.items()):
     try:
         entry = read_entry(path)
@@ -137,8 +147,15 @@ for storage_id, path in sorted(entries.items()):
         continue
     keywords = " ".join([localized(entry, "Keywords"), entry.get("Keywords", "")]).replace(";", " ")
     icon = icon_file(entry.get("Icon", ""))
+    if icon:
+        icons[entry["Icon"]] = icon
+    else:
+        icon = generic_icon
     apps[storage_id] = [entry.get("Name", ""), localized(entry, "GenericName"), localized(entry, "Comment"), keywords, icon]
     if storage_id.startswith("kcm_") and entry.get("Exec", "").startswith("systemsettings "):
         settings.append([storage_id, localized(entry, "Name"), entry.get("Name", ""), icon, entry["Exec"]])
 
-print(json.dumps({"apps": apps, "settings": settings}))
+for name in sys.argv[1:]:
+    icons[name] = icon_file(name)
+
+print(json.dumps({"apps": apps, "settings": settings, "icons": icons}))

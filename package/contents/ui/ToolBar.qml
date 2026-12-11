@@ -13,11 +13,14 @@ import './Components'
 Item {
     id: root
     signal toggleAppList
+    // Icon name to icon file, from the search index.
+    property var iconPaths: ({})
     height: Kirigami.Units.gridUnit * 2 + Kirigami.Units.largeSpacing
 
     PlasmaComponents.ToolButton {
         id: appListButton
-        icon.name: "view-list-details-symbolic"
+        // A file skips the icon theme search on the first open.
+        icon.source: root.iconPaths["view-list-details-symbolic"] ? "file://" + root.iconPaths["view-list-details-symbolic"] : "view-list-details-symbolic"
         text: i18n("All apps")
         checked: plasmoid.configuration.showAppList
         anchors.left: parent.left

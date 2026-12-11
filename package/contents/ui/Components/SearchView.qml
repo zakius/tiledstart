@@ -7,6 +7,7 @@ import QtQml.Models
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.plasma.plasma5support as Plasma5Support
+import org.kde.plasma.plasmoid
 import "scripts/match.js" as Match
 
 // Searches the menu's own app list in place, on every keystroke. KRunner,
@@ -30,12 +31,14 @@ FocusScope {
     signal exitRight
 
     // From scripts/searchIndex.py.
-    property var extras: ({ apps: {}, settings: [] })
+    property var extras: ({ apps: {}, settings: [], icons: {} })
     // One entry per app row and per settings page, with folded texts.
     property var apps: []
     property var settings: []
     // Storage id to icon file, for the app list too.
     property var iconFiles: ({})
+    // Icon name to icon file, for the tiles.
+    readonly property var iconPaths: extras.icons || ({})
     property string shownQuery
 
     onQueryChanged: search()
@@ -79,10 +82,14 @@ FocusScope {
             name: Match.fold(s[1]),
             english: Match.fold(s[2]),
         }))
-        // Rows for the hidden list to build ahead, until the first search.
+        search()
+    }
+
+    // Gives the hidden list rows to build ahead of the first search. Called
+    // after the menu's first frame, so building them doesn't delay it.
+    function buildAhead() {
         if (root.shown.length === 0)
             write(root.apps.slice(0, 60))
-        search()
     }
 
     function nameScore(entry, query) {
@@ -198,7 +205,21 @@ FocusScope {
         }
     }
 
-    readonly property string indexCommand: "python3 '" + Qt.resolvedUrl("scripts/searchIndex.py").toString().replace("file://", "") + "'"
+    // The icons of the menu's own buttons and of the tiles, which also load
+    // from files. A tile's icon need not belong to any app.
+    readonly property var buttonIcons: ["view-list-details-symbolic", "lock", "system-shutdown"]
+    readonly property var tileIcons: {
+        try {
+            return JSON.parse(Plasmoid.configuration.tiles).map(tile => JSON.parse(tile.metadata).icon).filter(icon => typeof icon === "string" && icon !== "")
+        } catch (e) {
+            return []
+        }
+    }
+    function shellQuote(text) {
+        return "'" + text.replace(/'/g, "'\\''") + "'"
+    }
+    readonly property string indexCommand: "python3 " + shellQuote(Qt.resolvedUrl("scripts/searchIndex.py").toString().replace("file://", "")) + " " + [...new Set(buttonIcons.concat(tileIcons))].map(shellQuote).join(" ")
+    onIndexCommandChanged: executable.connectSource(indexCommand)
     Component.onCompleted: executable.connectSource(indexCommand)
 
     // Loads every icon once, off the main thread, and holds it in the pixmap
