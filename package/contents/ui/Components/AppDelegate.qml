@@ -4,7 +4,6 @@
  */
 
 import QtQuick
-import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents
 Item {
@@ -30,13 +29,20 @@ Item {
     height: listRow ? GridView.view.cellHeight : content.implicitHeight
     width: listRow ? root.itemWidth : root.itemWidth - Kirigami.Units.gridUnit * 2
 
-    RowLayout {
+    // Placed by hand rather than by a RowLayout, which lays the row out
+    // again in an extra pass whenever a search changes its text.
+    Item {
         id: content
+        readonly property real spacing: Kirigami.Units.largeSpacing
         anchors.verticalCenter: parent.verticalCenter
+        width: parent.width
+        implicitHeight: Math.max(icon.size, label.implicitHeight) + 2 * spacing
+
         AppIcon {
             id: icon
             visible: !root.heading
-            Layout.margins: Kirigami.Units.largeSpacing
+            x: content.spacing
+            anchors.verticalCenter: parent.verticalCenter
             size: root.small ? Kirigami.Units.gridUnit : Kirigami.Units.gridUnit * 2
             // Search rows carry the file; app list rows look it up.
             file: root.model.iconFile !== undefined ? root.model.iconFile
@@ -44,9 +50,10 @@ Item {
             fallback: root.decoration
         }
         PlasmaComponents.Label {
-            Layout.fillWidth: true
-            Layout.maximumWidth: root.width - 5 * Kirigami.Units.largeSpacing - icon.implicitWidth
-            Layout.margins:  Kirigami.Units.largeSpacing
+            id: label
+            x: root.heading ? content.spacing : icon.x + icon.size + 3 * content.spacing
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.min(implicitWidth, content.width - x - content.spacing)
             text: root.model.display
             elide: Qt.ElideRight
             opacity: root.heading ? 0.7 : 1
