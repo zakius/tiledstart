@@ -113,7 +113,7 @@ Kicker.DashboardWindow {
                 // In a freshly opened menu the first arrow puts the cursor on
                 // the top-left tile.
                 if (root.activeFocusItem === mainItem)
-                    event.accepted = tileView.focusFirstTile()
+                    event.accepted = tileView.focusFirstTile(event.key)
             }
         }
 

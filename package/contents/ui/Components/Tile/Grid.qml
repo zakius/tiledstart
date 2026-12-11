@@ -231,8 +231,17 @@ Item {
         return true
     }
 
-    function focusFirstTile() {
-        const first = tileItems().sort((a, b) => a.model.row - b.model.row || a.model.column - b.model.column)[0]
+    // The first arrow enters the grid from its top-left corner, moving the
+    // way the arrow points (Left and Up as Right and Down): with tiles far
+    // apart, the topmost tile can be the rightmost one.
+    function focusFirstTile(key = Qt.Key_Right) {
+        const tiles = tileItems()
+        const box = t => ({ x0: t.model.column, y0: t.model.row,
+                            x1: t.model.column + t.model.tileWidth, y1: t.model.row + t.model.tileHeight })
+        const vertical = key === Qt.Key_Up || key === Qt.Key_Down
+        const corner = vertical ? { x0: 0, y0: -1, x1: 1, y1: 0 } : { x0: -1, y0: 0, x1: 0, y1: 1 }
+        const dir = vertical ? { x: 0, y: 1 } : { x: 1, y: 0 }
+        const first = tiles[Utils.nearestInDirection(tiles.map(box), corner, dir)]
         if (!first) return false
         first.forceActiveFocus()
         return true

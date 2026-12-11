@@ -43,3 +43,11 @@ assert.equal(pick(home, DISCOVER, DOWN), FLOORP);
 assert.equal(pick(home, TIBIA, DOWN), CALENDAR);
 
 console.log("nearestInDirection: ok");
+
+// First arrow: enter from the top-left corner. The vivobook, 2026-12-11:
+// grampus is topmost but far right, Discover is nearer the corner.
+const viv = [tile(8, 3), tile(21, 2, 4, 4)];
+const fromLeft = { x0: -1, y0: 0, x1: 0, y1: 1 }, fromTop = { x0: 0, y0: -1, x1: 1, y1: 0 };
+assert.equal(ctx.nearestInDirection(viv, fromLeft, RIGHT), 0);
+assert.equal(ctx.nearestInDirection(viv, fromTop, DOWN), 0);
+console.log("first arrow: ok");
