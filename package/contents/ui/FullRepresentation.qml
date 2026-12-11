@@ -35,6 +35,13 @@ Kicker.DashboardWindow {
         tileView.closeEditor()
     }
 
+    // Until the search list has rows, each frame offers it some to build.
+    property Connections buildAhead: Connections {
+        target: root
+        enabled: searchView.shown.length === 0
+        function onFrameSwapped() { searchView.buildAhead() }
+    }
+
     onSearchingChanged: {
         // Keys go to the shown list, never to the hidden one.
         if (root.searching)

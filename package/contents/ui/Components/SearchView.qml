@@ -81,10 +81,14 @@ FocusScope {
             name: Match.fold(s[1]),
             english: Match.fold(s[2]),
         }))
-        // Rows for the hidden list to build ahead, until the first search.
+        search()
+    }
+
+    // Gives the hidden list rows to build ahead of the first search. Called
+    // after the menu's first frame, so building them doesn't delay it.
+    function buildAhead() {
         if (root.shown.length === 0)
             write(root.apps.slice(0, 60))
-        search()
     }
 
     function nameScore(entry, query) {
