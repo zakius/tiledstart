@@ -10,3 +10,12 @@ it without touching a real desktop.
 
 The panel button is the 160x160 window at the top left; open.sh resizes the popup it opens to 1400x900.
 QML console output is in /home/t/applet.log.
+
+- The widget's config is in `/home/t/.config/plasmawindowedrc` (`[Applets][4][Configuration][Appearance]` and so
+  on), not in `plasmawindowed-appletsrc`. Write it with plasmawindowed stopped, then start it as start.sh does.
+- plasmawindowed has no Configure entry. To open the settings dialog, run a copy of the package with
+  `Timer { interval: 4000; running: true; onTriggered: Plasmoid.internalAction("configure").trigger() }` in
+  main.qml's root.
+- Frame timings: start plasmawindowed with
+  `QT_LOGGING_RULES='qt.scenegraph.time.renderloop.debug=true'`. The harness renders with llvmpipe, so the GPU
+  work shows as `swap=` time.

@@ -12,6 +12,7 @@ import org.kde.plasma.plasmoid
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.private.kicker as Kicker
+import "Components" as Components
 
 Item {
     id: root
@@ -76,6 +77,11 @@ Item {
 
     FullRepresentation {
         id: dashWindow
+        backgroundFile: backgroundCache.file
+    }
+
+    Components.BackgroundCache {
+        id: backgroundCache
     }
 
     // Writes the small icon copies scripts/searchIndex.py asks for. A grab
@@ -114,7 +120,7 @@ Item {
         hoverEnabled: !dashWindow.visible
 
         onClicked: {
-            dashWindow.toggleMode();
+            dashWindow.toggleWindow();
         }
     }
 
@@ -123,7 +129,7 @@ Item {
         enabled: dashWindow !== null
 
         function onActivated(): void {
-            dashWindow.toggleMode();
+            dashWindow.toggleWindow();
             //justOpenedTimer.start();
         }
     }
