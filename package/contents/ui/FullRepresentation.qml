@@ -281,6 +281,9 @@ Kicker.DashboardWindow {
                             id: tileView
                             anchors.fill: parent
                             property variant appsView: appsView
+                            // What the Add Tile dialog offers as programs and settings pages.
+                            property var pickableApps: searchView.apps
+                            property var pickableSettings: searchView.settings
                             iconPaths: searchView.iconPaths
 
                             onToggled: root.toggleWindow()
