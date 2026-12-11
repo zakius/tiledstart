@@ -41,6 +41,7 @@ Item {
     property QtObject tileContainer: tileBody
 
     property bool dragMode: false
+    property real searchOverlap: 0
     // Icon name to icon file, from the search index, so tiles load icons off the main thread.
     property var iconPaths: ({})
     // The editor, the tile selector and the error dialog are made on first
@@ -204,7 +205,10 @@ Item {
                 anchors.fill:grid
                 Repeater {
                     model: root.itemModel
-                    delegate: Tile {}
+                    delegate: Tile {
+                        // Hide whole tiles under search without moving the others.
+                        visible: !root.searchOverlap || model.column * root.cellSize >= root.searchOverlap
+                    }
                 }
             }
 
@@ -334,7 +338,7 @@ Item {
     }
 
     function tileItems() {
-        return tileBody.children.filter(child => child.hasOwnProperty("tileData"))
+        return tileBody.children.filter(child => child.visible && child.hasOwnProperty("tileData"))
     }
 
     function updateGrid() {
