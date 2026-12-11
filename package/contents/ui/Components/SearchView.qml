@@ -35,6 +35,8 @@ FocusScope {
     // One entry per app row and per settings page, with folded texts.
     property var apps: []
     property var settings: []
+    // Storage id to icon file, for the app list too.
+    property var iconFiles: ({})
     property string shownQuery
 
     onQueryChanged: search()
@@ -52,22 +54,28 @@ FocusScope {
         for (let i = 0; i < source.items.count; i++) {
             const m = source.items.get(i).model
             const id = String(m.favoriteId || "").replace("applications:", "")
-            const extra = root.extras.apps[id] || ["", "", "", ""]
+            const extra = root.extras.apps[id] || ["", "", "", "", ""]
             apps.push({
                 row: i,
                 display: m.display,
                 decoration: m.decoration,
                 favoriteId: String(m.favoriteId || ""),
+                iconFile: extra[4],
                 name: Match.fold(m.display),
                 english: Match.fold(extra[0]),
                 about: [extra[1], extra[2], extra[3], m.description].map(Match.fold),
             })
         }
         root.apps = apps
+        const files = {}
+        for (const [id, extra] of Object.entries(root.extras.apps))
+            files[id] = extra[4]
+        root.iconFiles = files
         root.settings = root.extras.settings.map((s, i) => ({
             row: i,
             display: s[1],
-            decoration: s[3],
+            decoration: "",
+            iconFile: s[3],
             command: s[4],
             name: Match.fold(s[1]),
             english: Match.fold(s[2]),
@@ -83,7 +91,7 @@ FocusScope {
         return entries.map(entry => ({ entry: entry, score: score(entry) }))
             .filter(hit => hit.score > 0)
             .sort((a, b) => b.score - a.score || a.entry.name.localeCompare(b.entry.name))
-            .map(hit => ({ row: hit.entry.row, display: hit.entry.display, decoration: hit.entry.decoration,
+            .map(hit => ({ row: hit.entry.row, display: hit.entry.display, decoration: hit.entry.decoration, iconFile: hit.entry.iconFile,
                 favoriteId: hit.entry.favoriteId || "", command: hit.entry.command || "" }))
     }
 
@@ -180,6 +188,19 @@ FocusScope {
 
     readonly property string indexCommand: "python3 '" + Qt.resolvedUrl("scripts/searchIndex.py").toString().replace("file://", "") + "'"
     Component.onCompleted: executable.connectSource(indexCommand)
+
+    // Loads every icon once, off the main thread, and holds it in the pixmap
+    // cache so result rows show theirs at once.
+    Repeater {
+        model: [...new Set(Object.values(root.iconFiles).concat(root.settings.map(s => s.iconFile)))].filter(f => f)
+        delegate: Image {
+            required property string modelData
+            visible: false
+            asynchronous: true
+            source: "file://" + modelData
+            sourceSize: Qt.size(Kirigami.Units.gridUnit * 2, Kirigami.Units.gridUnit * 2)
+        }
+    }
 
     component Heading: PlasmaComponents.Label {
         opacity: 0.7

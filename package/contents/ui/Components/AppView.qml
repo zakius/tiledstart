@@ -42,6 +42,8 @@ FocusScope {
     property alias mouseActive: list.mouseActive
     // One item per row, for the app list beside the tiles.
     property bool listMode: false
+    // Storage id to icon file, from SearchView.
+    property var iconFiles: ({})
     readonly property int itemWidth: listMode ? root.width : root.width / Math.round(root.width / (Kirigami.Units.gridUnit * 12))
 
     GridView {
@@ -83,6 +85,7 @@ FocusScope {
             opacity: 0.7
         }
         highlightMoveDuration: 0
+        reuseItems: true
         delegate: AppDelegate{
             itemController: root
             small: root.small

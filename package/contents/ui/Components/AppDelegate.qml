@@ -28,11 +28,14 @@ Item {
     RowLayout {
         id: content
         anchors.verticalCenter: parent.verticalCenter
-        Kirigami.Icon {
+        AppIcon {
             id: icon
             Layout.margins: Kirigami.Units.largeSpacing
-            Layout.preferredWidth: root.small ? Kirigami.Units.gridUnit : Kirigami.Units.gridUnit * 2
-            source: root.model.decoration
+            size: root.small ? Kirigami.Units.gridUnit : Kirigami.Units.gridUnit * 2
+            // Search rows carry the file; app list rows look it up.
+            file: root.model.iconFile !== undefined ? root.model.iconFile
+                : root.itemController.iconFiles[String(root.model.favoriteId || "").replace("applications:", "")] || ""
+            fallback: root.model.decoration
         }
         PlasmaComponents.Label {
             Layout.fillWidth: true

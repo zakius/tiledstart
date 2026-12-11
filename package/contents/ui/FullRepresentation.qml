@@ -225,6 +225,7 @@ Kicker.DashboardWindow {
                             listMode: true
                             Layout.margins: 0
                             model: rootModel.count ? rootModel.modelForRow(0) : null
+                            iconFiles: searchView.iconFiles
                             onAddTile: metadata => tileView.addTile("icon", metadata)
                             onToggle: root.toggleWindow()
                             onExitUp: searchField.forceActiveFocus()
