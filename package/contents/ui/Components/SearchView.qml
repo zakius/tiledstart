@@ -286,9 +286,13 @@ FocusScope {
     // While true, every app icon is loaded off the main thread and held in
     // the pixmap cache, so result rows show theirs at once. The menu holds
     // them only while open: kept, they cost about 13 MB.
+    // Only the icons a row can show: those of the listed apps, and of the
+    // settings pages while search shows them. The index also names the
+    // icons of hidden entries, most of the .desktop files.
     property bool preloadIcons: false
     Repeater {
-        model: root.preloadIcons ? [...new Set(Object.values(root.iconFiles).concat(root.settings.map(s => s.iconFile)))].filter(f => f) : []
+        model: root.preloadIcons ? [...new Set(root.apps.map(app => app.iconFile)
+            .concat(root.showSettings ? root.settings.map(s => s.iconFile) : []))].filter(f => f) : []
         delegate: Image {
             required property string modelData
             visible: false
