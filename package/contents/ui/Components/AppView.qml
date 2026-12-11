@@ -6,6 +6,7 @@
 import QtQuick
 import QtQuick.Controls as Controls
 import QtQuick.Layouts
+import Qt.labs.qmlmodels
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents
 //import 'scripts/util.js' as Util
@@ -121,12 +122,12 @@ FocusScope {
 
     Component {
         id: contextMenuComponent
-        PlasmaComponents.Menu {
+        SquareMenu {
             id: contextMenu
             // The delegate the menu was opened on.
             property Item item: null
 
-            PlasmaComponents.MenuItem{
+            SquareMenuItem{
                 text: "Add to Tiles"
                 icon.name: "emblem-favorite-symbolic"
                 onClicked: {
@@ -148,25 +149,6 @@ FocusScope {
 
             PlasmaComponents.MenuSeparator {}
 
-            Component {
-                id: menuItem
-
-                PlasmaComponents.MenuItem {
-                    text: model.text
-                    icon.name: model.icon
-                    onTriggered: {
-                        root.sourceModel.trigger(contextMenu.item.sourceRow, model.actionId, model.actionArgument);
-                        contextMenu.close();
-                    }
-                }
-            }
-
-            Component {
-                id: separator
-
-                PlasmaComponents.MenuSeparator {}
-            }
-
             Repeater {
                 model: {
                     const item = contextMenu.item
@@ -177,10 +159,25 @@ FocusScope {
                     return item.model.hasActionList ? item.model.actionList : null
                 }
 
-                delegate: Component {
-                    Loader {
-                        required property variant model
-                        sourceComponent: model.type != "separator" ? menuItem : separator
+                // Each entry is the menu item itself, not a Loader: the menu
+                // sizes itself to its entries' widths, and a Loader it has
+                // resized stops passing its entry's width on.
+                delegate: DelegateChooser {
+                    role: "type"
+                    DelegateChoice {
+                        roleValue: "separator"
+                        PlasmaComponents.MenuSeparator {}
+                    }
+                    DelegateChoice {
+                        SquareMenuItem {
+                            required property var modelData
+                            text: modelData.text
+                            icon.name: modelData.icon
+                            onTriggered: {
+                                root.sourceModel.trigger(contextMenu.item.sourceRow, modelData.actionId, modelData.actionArgument);
+                                contextMenu.close();
+                            }
+                        }
                     }
                 }
             }
