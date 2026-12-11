@@ -5,7 +5,6 @@
 
 import QtQuick
 import QtQuick.Layouts
-import QtQuick.Effects
 import org.kde.plasma.core as PlasmaCore
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents
@@ -19,6 +18,8 @@ Kicker.DashboardWindow {
     id: root
 
     readonly property bool searching: searchField.text != ""
+    // The blurred background image, "" for none.
+    property url backgroundFile: ""
     property Timer activationTimer: Timer {
         interval: 250
         running: false
@@ -144,27 +145,15 @@ Kicker.DashboardWindow {
             anchors.fill: parent
             opacity: plasmoid.configuration.backgroundOpacity / 100
             z: 0
-            // Made only when used: even hidden, the image loaded and the blur
-            // rendered offscreen on the first open.
+            // The image comes blurred from BackgroundCache, scaled down: it is
+            // only drawn here, so opening the menu does no blur work.
             Loader {
                 anchors.fill: parent
-                active: plasmoid.configuration.useBackgroundImage
-                sourceComponent: Item {
-                    Image {
-                        id: bgImage
-                        anchors.fill: parent
-                        source: plasmoid.configuration.backgroundImage
-                        opacity: 0
-                        fillMode: Image.PreserveAspectCrop
-                    }
-                    MultiEffect {
-                        source: bgImage
-                        anchors.fill: bgImage
-                        anchors.margins: -64
-                        blurEnabled: true
-                        blurMax: 64
-                        blur: plasmoid.configuration.backgroundImageBlur / 100
-                    }
+                active: root.backgroundFile != ""
+                sourceComponent: Image {
+                    source: root.backgroundFile
+                    asynchronous: true
+                    fillMode: Image.PreserveAspectCrop
                 }
             }
         }
