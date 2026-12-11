@@ -15,6 +15,8 @@ Item {
     property real itemWidth: Kirigami.Units.gridUnit * 14
     property bool small: false
     required property variant itemController
+    // The row in itemController.sourceModel; search results carry it as a role.
+    readonly property int sourceRow: model.row !== undefined ? model.row : model.index
     signal toggle
 
     height: content.implicitHeight
@@ -61,7 +63,7 @@ Item {
     function trigger() {
         const model = root.itemController.sourceModel
         if (model && "trigger" in model) {
-            model.trigger(root.model.index, "", null)
+            model.trigger(root.sourceRow, "", null)
             root.toggle()
         }
     }

@@ -138,7 +138,7 @@ FocusScope {
                 text: model.text
                 icon.name: model.icon
                 onTriggered: {
-                    root.sourceModel.trigger(contextMenu.item.model.index, model.actionId, model.actionArgument);
+                    root.sourceModel.trigger(contextMenu.item.sourceRow, model.actionId, model.actionArgument);
                     contextMenu.close();
                 }
             }
@@ -151,7 +151,14 @@ FocusScope {
         }
 
         Repeater {
-            model: contextMenu.item && contextMenu.item.model.hasActionList ? contextMenu.item.model.actionList : null
+            model: {
+                const item = contextMenu.item
+                if (!item)
+                    return null
+                if (root.sourceModel.actionsFor)
+                    return root.sourceModel.actionsFor(item.sourceRow)
+                return item.model.hasActionList ? item.model.actionList : null
+            }
 
             delegate: Component {
                 Loader {

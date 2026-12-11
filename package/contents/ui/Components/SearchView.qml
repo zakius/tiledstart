@@ -35,39 +35,108 @@ FocusScope {
         return english !== undefined && english.toLowerCase().includes(query)
     }
 
-    function classify(delegateModel, wantNameMatch) {
-        const items = delegateModel.items
-        for (let i = 0; i < items.count; i++) {
-            const item = items.get(i)
-            item.inShown = root.nameMatches(item.model) === wantNameMatch
+    // KRunner fills results in bursts as its runners finish, and each burst
+    // removes and re-adds rows. Shown directly, every keystroke flickers
+    // through partial lists and rebuilds every row and icon. Instead, wait
+    // for the bursts to settle and write the result over the shown rows.
+    DelegateModel {
+        id: source
+        model: root.model
+        items.onChanged: root.schedulePublish()
+    }
+    ListModel { id: bestList; dynamicRoles: true }
+    ListModel { id: otherList; dynamicRoles: true }
+
+    // Source row to its "favoriteId display" key, as last published.
+    property var publishedKeys: []
+    property string publishedQuery
+    property real firstChange: 0
+
+    onQueryChanged: schedulePublish()
+    onEnglishNamesChanged: schedulePublish()
+
+    // Waits 30 ms after the last change, but at most 100 ms after the first.
+    function schedulePublish() {
+        const now = Date.now()
+        if (!publishTimer.running)
+            firstChange = now
+        if (now - firstChange < 100)
+            publishTimer.restart()
+    }
+
+    Timer {
+        id: publishTimer
+        interval: 30
+        onTriggered: root.publish()
+    }
+
+    function keyOf(m) {
+        return (m.favoriteId || "") + " " + m.display
+    }
+
+    function publish() {
+        const best = []
+        const other = []
+        const keys = []
+        for (let i = 0; i < source.items.count; i++) {
+            const m = source.items.get(i).model
+            const row = { row: i, display: m.display, decoration: m.decoration, favoriteId: m.favoriteId || "" }
+            keys.push(keyOf(row));
+            (root.nameMatches(row) ? best : other).push(row)
+        }
+        root.publishedKeys = keys
+        write(bestList, best)
+        write(otherList, other)
+        if (root.publishedQuery !== root.query && root.activeFocus)
+            root.focusResults()
+        root.publishedQuery = root.query
+    }
+
+    // Writes over existing rows so their delegates stay.
+    function write(list, rows) {
+        for (let i = 0; i < rows.length; i++) {
+            if (i < list.count)
+                list.set(i, rows[i])
+            else
+                list.append(rows[i])
+        }
+        if (list.count > rows.length)
+            list.remove(rows.length, list.count - rows.length)
+    }
+
+    // The source row now holding what the view showed at publishedRow, or -1.
+    function currentRow(publishedRow) {
+        const key = root.publishedKeys[publishedRow]
+        for (let i = 0; i < source.items.count; i++) {
+            if (keyOf(source.items.get(i).model) === key)
+                return i
+        }
+        return -1
+    }
+
+    // Stands in for root.model in the views: their rows are published rows.
+    QtObject {
+        id: launcher
+        function trigger(row, actionId, argument) {
+            const current = root.currentRow(row)
+            return current >= 0 && root.model.trigger(current, actionId, argument)
+        }
+        function actionsFor(row) {
+            const current = root.currentRow(row)
+            if (current < 0)
+                return null
+            const m = source.items.get(current).model
+            return m.hasActionList ? m.actionList : null
         }
     }
-
-    function reclassify() {
-        classify(bestModel, true)
-        classify(otherModel, false)
-    }
-
-    onQueryChanged: reclassify()
-    onEnglishNamesChanged: reclassify()
 
     onActiveFocusChanged: {
         if (activeFocus && !best.activeFocus && !other.activeFocus)
             focusResults()
     }
 
-    // Results arrive after the query changes: keep the cursor on the first
-    // result, in the name matches when there are any.
-    Connections {
-        target: bestModel.shown
-        function onCountChanged() {
-            if (root.activeFocus)
-                root.focusResults()
-        }
-    }
-
     function focusResults() {
-        if (bestModel.shown.count > 0)
+        if (bestList.count > 0)
             best.focusFirst()
         else
             other.focusFirst()
@@ -92,25 +161,6 @@ FocusScope {
         executable.connectSource("python3 '" + script + "'")
     }
 
-    component Results: DelegateModel {
-        id: results
-        required property bool nameMatch
-        required property Item view
-        model: root.model
-        property alias shown: shownGroup
-        groups: DelegateModelGroup { id: shownGroup; name: "shown" }
-        filterOnGroup: "shown"
-        items.onChanged: root.classify(results, results.nameMatch)
-        delegate: AppDelegate {
-            itemController: results.view
-            itemWidth: results.view.itemWidth
-            onToggle: root.toggle()
-        }
-    }
-
-    Results { id: bestModel; nameMatch: true; view: best }
-    Results { id: otherModel; nameMatch: false; view: other }
-
     Flickable {
         id: flick
         anchors.fill: parent
@@ -128,9 +178,9 @@ FocusScope {
                 height: implicitHeight
                 fitContent: true
                 listMode: root.listMode
-                model: bestModel
-                sourceModel: root.model
-                visible: bestModel.shown.count > 0
+                model: bestList
+                sourceModel: launcher
+                visible: bestList.count > 0
                 onExitDown: other.focusFirst()
                 onExitRight: root.exitRight()
                 onExitUp: root.exitUp()
@@ -139,7 +189,7 @@ FocusScope {
             }
 
             PlasmaComponents.Label {
-                visible: otherModel.shown.count > 0 && bestModel.shown.count > 0
+                visible: otherList.count > 0 && bestList.count > 0
                 text: i18n("Other matches")
                 opacity: 0.7
                 leftPadding: Kirigami.Units.largeSpacing
@@ -153,10 +203,10 @@ FocusScope {
                 height: implicitHeight
                 fitContent: true
                 listMode: root.listMode
-                model: otherModel
-                sourceModel: root.model
-                visible: otherModel.shown.count > 0
-                onExitUp: bestModel.shown.count > 0 ? best.focusLast() : root.exitUp()
+                model: otherList
+                sourceModel: launcher
+                visible: otherList.count > 0
+                onExitUp: bestList.count > 0 ? best.focusLast() : root.exitUp()
                 onExitRight: root.exitRight()
                 onAddTile: metadata => root.addTile(metadata)
                 onToggle: root.toggle()
