@@ -84,7 +84,7 @@ Item {
         id: backgroundCache
     }
 
-    // Writes the small icon copies scripts/searchIndex.py asks for. A grab
+    // Writes the small app icon copies scripts/searchIndex.py asks for. A grab
     // needs a shown window, which the panel button has and the menu, while
     // closed, lacks. Each copy is made once; later the index hands it out.
     Item {
