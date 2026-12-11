@@ -16,6 +16,7 @@ Item {
     signal toggleAppList
     // Icon name to icon file, from the search index.
     property var iconPaths: ({})
+    property bool appListShown
     height: Kirigami.Units.gridUnit * 2 + Kirigami.Units.largeSpacing
 
     // A template button with a plain frame: Plasma's ToolButton parsed its
@@ -52,7 +53,7 @@ Item {
                 text: appListButton.text
             }
         }
-        checked: plasmoid.configuration.showAppList
+        checked: root.appListShown
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
         onClicked: root.toggleAppList()

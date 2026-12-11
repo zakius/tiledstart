@@ -17,6 +17,7 @@ FormCard.FormCardPage {
     property alias cfg_cellSize: cellSize.value
     property alias cfg_keepPanelVisible: keepPanelVisible.checked
     property alias cfg_searchSettings: searchSettings.checked
+    property alias cfg_showAppList: showAppList.checked
     property string cfg_tiles
     property string cfg_tilesDefault
 
@@ -33,6 +34,11 @@ FormCard.FormCardPage {
             text: i18n("Reset Icon")
             onClicked: {
                 icon.iconName = "start-here-kde-symbolic"
+            }
+            FormCard.FormSwitchDelegate {
+                id: showAppList
+                text: i18n("Open with All Apps shown")
+                description: i18n("Each time the menu opens, show the app list next to the tiles")
             }
         }
         FormCard.FormDelegateSeparator {}

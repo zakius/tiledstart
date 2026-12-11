@@ -18,19 +18,17 @@ Kicker.DashboardWindow {
     id: root
 
     readonly property bool searching: searchField.text != ""
+    // Whether the All Apps list shows. Each open starts from the setting.
+    property bool appListShown: plasmoid.configuration.showAppList
     // The blurred background image, "" for none.
     property url backgroundFile: ""
-    property Timer activationTimer: Timer {
-        interval: 250
-        running: false
-
-    }
 
     backgroundColor: "transparent"
 
     onVisibleChanged: {
         if (visible) {
             searchField.text = ""
+            appListShown = plasmoid.configuration.showAppList
             mainItem.forceActiveFocus()
         } else {
             searchView.preloadIcons = false
@@ -64,9 +62,8 @@ Kicker.DashboardWindow {
             expandedView.currentView.destroy()
     }
 
-    // The All Apps button: shows or hides the app list, and remembers it.
     function setAppListShown(shown) {
-        plasmoid.configuration.showAppList = shown
+        appListShown = shown
         if (shown)
             appsView.focusFirst()
     }
@@ -86,19 +83,6 @@ Kicker.DashboardWindow {
             root.showFullScreen()
             root.requestActivate()
         }
-    }
-
-    function toggleMode() {
-        if (root.visible) {
-            if (activationTimer.running && !root.searching) {
-                root.setAppListShown(true);
-                return;
-            }
-            activationTimer.stop();
-        } else {
-            activationTimer.start();
-        }
-        root.toggleWindow();
     }
 
     Component.onCompleted: {
@@ -182,7 +166,8 @@ Kicker.DashboardWindow {
                 id: toolBar
                 Layout.fillWidth: true
                 iconPaths: searchView.iconPaths
-                onToggleAppList: root.setAppListShown(!plasmoid.configuration.showAppList)
+                appListShown: root.appListShown
+                onToggleAppList: root.setAppListShown(!root.appListShown)
             }
 
             Item {
@@ -200,7 +185,7 @@ Kicker.DashboardWindow {
                     // exist before they are shown, and moved off screen so the
                     // mouse reaches the tiles. Not disabled: switching enabled
                     // restyles every label inside, a 6 ms layout pass per switch.
-                    readonly property bool shown: plasmoid.configuration.showAppList || root.searching
+                    readonly property bool shown: root.appListShown || root.searching
                     opacity: shown ? 1 : 0
                     transform: Translate { x: appPane.shown ? 0 : -2 * appPane.width }
                     width: Kirigami.Units.gridUnit * 16
@@ -210,7 +195,7 @@ Kicker.DashboardWindow {
                     Rectangle {
                         anchors.fill: parent
                         anchors.margins: -Kirigami.Units.largeSpacing
-                        visible: !plasmoid.configuration.showAppList
+                        visible: !root.appListShown
                         color: Kirigami.Theme.backgroundColor
                     }
 
@@ -281,7 +266,7 @@ Kicker.DashboardWindow {
 
                     // Keeps the shown app list's place.
                     Item {
-                        visible: plasmoid.configuration.showAppList
+                        visible: root.appListShown
                         Layout.preferredWidth: appPane.width
                         Layout.fillHeight: true
                     }
