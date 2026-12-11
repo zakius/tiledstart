@@ -200,29 +200,8 @@ Item {
     }
 
 
-    PlasmaComponents.Menu {
-        id: contextMenu
-        property int current: 0
-        PlasmaComponents.MenuItem{
-            text: i18n("Edit Tile")
-            icon.name: "editor"
-            onClicked: {
-                root.openEditor()
-            }
-        }
-
-        PlasmaComponents.MenuItem{
-            text: i18n("Delete Tile")
-            icon.name: "delete"
-            onClicked: {
-                root.controller.itemModel.remove(contextMenu.current);
-            }
-        }
-    }
-
     function showContextMenu(index: int) {
-        contextMenu.current = index;
-        contextMenu.popup();
+        root.controller.showTileMenu(root, index)
     }
 
 

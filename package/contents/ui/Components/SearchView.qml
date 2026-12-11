@@ -222,10 +222,12 @@ FocusScope {
     onIndexCommandChanged: executable.connectSource(indexCommand)
     Component.onCompleted: executable.connectSource(indexCommand)
 
-    // Loads every icon once, off the main thread, and holds it in the pixmap
-    // cache so result rows show theirs at once.
+    // While true, every app icon is loaded off the main thread and held in
+    // the pixmap cache, so result rows show theirs at once. The menu holds
+    // them only while open: kept, they cost about 13 MB.
+    property bool preloadIcons: false
     Repeater {
-        model: [...new Set(Object.values(root.iconFiles).concat(root.settings.map(s => s.iconFile)))].filter(f => f)
+        model: root.preloadIcons ? [...new Set(Object.values(root.iconFiles).concat(root.settings.map(s => s.iconFile)))].filter(f => f) : []
         delegate: Image {
             required property string modelData
             visible: false
