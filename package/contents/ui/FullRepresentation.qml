@@ -31,8 +31,18 @@ Kicker.DashboardWindow {
         if (visible) {
             searchField.text = ""
             mainItem.forceActiveFocus()
+        } else {
+            searchView.preloadIcons = false
         }
         tileView.closeEditor()
+    }
+
+    // The app icons load once the menu shows its first frame, well before
+    // a search needs them, and stay off the first frame's work.
+    property Connections iconLoad: Connections {
+        target: root
+        enabled: root.visible && !searchView.preloadIcons
+        function onFrameSwapped() { searchView.preloadIcons = true }
     }
 
     // Until the search list has rows, each frame offers it some to build.
