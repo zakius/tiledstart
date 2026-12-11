@@ -44,6 +44,13 @@ FocusScope {
     onQueryChanged: search()
     onShowSettingsChanged: search()
     onExtrasChanged: rebuild()
+    // When apps are installed or removed, Kicker replaces the app list
+    // model, and the entries' rows then point at other apps. The index runs
+    // again too, for the new apps' icons and keywords.
+    onAppsModelChanged: {
+        Qt.callLater(rebuild)
+        executable.connectSource(indexCommand)
+    }
 
     DelegateModel {
         id: source
