@@ -77,11 +77,15 @@ Item {
 
     FullRepresentation {
         id: dashWindow
-        backgroundFile: backgroundCache.file
+        backgroundFile: backgroundCache.item ? backgroundCache.item.file : ""
     }
 
-    Components.BackgroundCache {
+    // From its file and only with a background image: its imports
+    // (QtQuick.Effects, Qt.labs.folderlistmodel) cost memory at startup.
+    Loader {
         id: backgroundCache
+        active: plasmoid.configuration.useBackgroundImage
+        source: "Components/BackgroundCache.qml"
     }
 
     // Writes the small app icon copies scripts/searchIndex.py asks for. A grab
