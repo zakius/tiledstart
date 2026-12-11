@@ -32,7 +32,6 @@ Item {
         Keys.onReturnPressed: clicked()
         Keys.onEnterPressed: clicked()
         background: Rectangle {
-            radius: Kirigami.Units.cornerRadius
             color: appListButton.checked || appListButton.down ? Qt.alpha(Kirigami.Theme.highlightColor, 0.3)
                 : appListButton.hovered ? Qt.alpha(Kirigami.Theme.highlightColor, 0.15) : "transparent"
             border.width: appListButton.checked || appListButton.hovered || appListButton.visualFocus ? 1 : 0

@@ -2,7 +2,7 @@
     "name": "Icon",
     "plugin": "icon",
     "description": "A simple launcher tile",
-    "icon": "icons",
+    "icon": "application-x-executable",
     "main": "IconTile.qml",
     "config": "TileConfig.qml",
     "preferredWidth": 2,

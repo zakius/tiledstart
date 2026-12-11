@@ -59,13 +59,6 @@ FormCard.FormCardPage {
                 config.showBackground = checked
             }
         }
-        FormCard.FormSwitchDelegate {
-            text: "Rounded Corners"
-            checked: config.roundedCorners
-            onCheckedChanged: {
-                config.roundedCorners = checked
-            }
-        }
         FormCard.FormSpinBoxDelegate {
             label: "Border width"
             value: config.borderWidth

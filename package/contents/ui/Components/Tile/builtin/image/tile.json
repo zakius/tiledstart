@@ -2,7 +2,7 @@
     "name": "Image",
     "plugin": "image",
     "description": "Display an image.",
-    "icon": "image-generic",
+    "icon": "image-x-generic",
     "main": "ImageTile.qml",
     "config": "TileConfig.qml",
     "preferredWidth": 5,

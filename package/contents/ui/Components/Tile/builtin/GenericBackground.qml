@@ -16,5 +16,4 @@ Rectangle {
     required property Tile container
 
     color: root.metadata.useCustomBack? root.metadata.backColor : Kirigami.Theme.backgroundColor
-    radius: root.metadata.rounded ? Kirigami.Units.mediumSpacing : 0
 }

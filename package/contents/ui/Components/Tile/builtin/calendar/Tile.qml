@@ -29,7 +29,6 @@ Item {
         id: background
         anchors.fill: parent
 
-        radius: root.metadata.roundedCorners ? Kirigami.Units.mediumSpacing : 0
         color: root.metadata.showBackground ? Kirigami.Theme.backgroundColor : "transparent"
 
         border.width: root.metadata.borderWidth

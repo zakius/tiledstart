@@ -7,16 +7,19 @@ import QtQuick
 import QtQuick.Layouts
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.kirigami as Kirigami
-import org.kde.plasma.extras as PlasmaExtras
+import QtQuick.Controls as QQC2
 
 import QtQuick.Dialogs
 import org.kde.plasma.plasma5support as Plasma5Support
+import "../scripts/match.js" as Match
 
 pragma ComponentBehavior: Bound
 
 Kirigami.Dialog {
     id: root
-    title: i18n("Tiles")
+    // Square, as everything in the menu that isn't round.
+    Component.onCompleted: background.radius = 0
+    title: picking === "apps" ? i18n("Program") : picking === "settings" ? i18n("Settings page") : i18n("Add Tile")
 
     required property var tiles
     required property var controller
@@ -52,6 +55,7 @@ Kirigami.Dialog {
     }
 
     property var statusDialog:Kirigami.Dialog {
+        Component.onCompleted: background.radius = 0
         property alias text: statusDialogLabel.text
         ColumnLayout {
             PlasmaComponents.Label {
@@ -85,53 +89,125 @@ Kirigami.Dialog {
         }
     ]
 
-    ListView {
-        id: listView
-        Layout.fillWidth: true
-        implicitWidth: Kirigami.Units.gridUnit * 18
-        implicitHeight: Kirigami.Units.gridUnit * 20
-        clip: true
+    // "" lists the tile types; "apps" and "settings" list the programs or
+    // settings pages a launcher tile can open, with a filter.
+    property string picking: ""
+    onClosed: {
+        picking = ""
+        filter.text = ""
+    }
+    onPickingChanged: {
+        filter.text = ""
+        listView.currentIndex = 0
+        if (picking !== "")
+            filter.forceActiveFocus()
+    }
 
-        highlight: PlasmaExtras.Highlight {}
+    readonly property var entries: {
+        if (picking === "") {
+            return [
+                { kind: "apps", name: i18n("Program"), description: i18n("A tile that opens an app"), icon: "application-x-executable" },
+                { kind: "settings", name: i18n("Settings page"), description: i18n("A tile that opens a System Settings page"), icon: "preferences-system" },
+            ].concat(root.tiles.map(tile => ({ kind: "tile", name: tile.name, description: tile.description, icon: tile.icon, tile: tile })))
+        }
+        const query = Match.fold(filter.text)
+        const source = (picking === "apps" ? root.controller.pickableApps : root.controller.pickableSettings) || []
+        return source.filter(entry => entry.name.includes(query) || entry.english.includes(query))
+            .sort((a, b) => a.order - b.order)
+            .map(entry => ({ kind: picking, name: entry.display, description: "", icon: entry.iconFile || entry.decoration, entry: entry }))
+    }
 
-        model: root.tiles
+    function choose(index) {
+        const chosen = entries[index]
+        if (!chosen)
+            return
+        if (chosen.kind === "tile") {
+            root.controller.createTile(chosen.tile, root.position.x, root.position.y)
+        } else if (root.picking === "") {
+            root.picking = chosen.kind
+            return
+        } else {
+            // As the app list's "Add to Tiles" makes it.
+            const entry = chosen.entry
+            root.controller.addTile("icon", {
+                name: entry.display,
+                icon: (typeof entry.decoration === "string" && entry.decoration) || entry.iconFile || "",
+                useCustomBack: false,
+                useCustomFront: false,
+                backColor: Kirigami.Theme.backgroundColor.toString(),
+                frontColor: Kirigami.Theme.textColor.toString(),
+                actionType: entry.command ? 1 : 0,
+                action: entry.command || entry.favoriteId.replace("applications:", ""),
+            }, 2, 2, root.position.x, root.position.y)
+        }
+        root.close()
+    }
 
-        delegate:  RowLayout {
-            id: del
-            required property var model
-            anchors.left: parent.left
-            anchors.right: parent.right
-            Kirigami.IconTitleSubtitle {
-                icon.source: del.model.icon
-                title: del.model.name
-                subtitle: del.model.description
-                Layout.margins: Kirigami.Units.smallSpacing
+    ColumnLayout {
+        spacing: Kirigami.Units.smallSpacing
+
+        RowLayout {
+            visible: root.picking !== ""
+            Layout.fillWidth: true
+            Layout.margins: Kirigami.Units.smallSpacing
+            QQC2.Button {
+                icon.name: "go-previous"
+                text: i18n("Back")
+                display: QQC2.AbstractButton.IconOnly
+                onClicked: root.picking = ""
+            }
+            Kirigami.SearchField {
+                id: filter
+                Layout.fillWidth: true
+                // Picks only on Enter, not while typing.
+                autoAccept: false
+                onTextChanged: listView.currentIndex = 0
+                Keys.onDownPressed: listView.incrementCurrentIndex()
+                Keys.onUpPressed: listView.decrementCurrentIndex()
+                onAccepted: root.choose(listView.currentIndex)
             }
         }
 
-        MouseArea{
-            anchors.fill: parent
-            hoverEnabled: true
-            onClicked: function (mouse) {
-                let pos = mapToItem(parent.contentItem, Qt.point(mouse.x, mouse.y))
-                let tile = listView.indexAt(pos.x, pos.y)
-                if (tile == -1)
-                    return
-                    root.controller.createTile(root.tiles[tile], root.position.x, root.position.y)
-                    root.close()
+        ListView {
+            id: listView
+            Layout.fillWidth: true
+            implicitWidth: Kirigami.Units.gridUnit * 18
+            implicitHeight: Kirigami.Units.gridUnit * 20
+            clip: true
+            focus: root.picking === ""
+            keyNavigationEnabled: true
+            boundsBehavior: Flickable.StopAtBounds
+            // Rows draw their own highlight, so it never trails the mouse.
+            highlightFollowsCurrentItem: false
+
+            model: root.entries
+            Keys.onReturnPressed: root.choose(currentIndex)
+            Keys.onEnterPressed: root.choose(currentIndex)
+
+            delegate: MouseArea {
+                id: del
+                required property var modelData
+                required property int index
+                width: ListView.view.width
+                height: row.implicitHeight + Kirigami.Units.smallSpacing * 2
+                hoverEnabled: true
+                onEntered: listView.currentIndex = index
+                onClicked: root.choose(index)
+
+                Rectangle {
+                    anchors.fill: parent
+                    visible: del.ListView.isCurrentItem
+                    color: Qt.alpha(Kirigami.Theme.highlightColor, 0.3)
+                }
+                Kirigami.IconTitleSubtitle {
+                    id: row
+                    anchors.fill: parent
+                    anchors.margins: Kirigami.Units.smallSpacing
+                    icon.source: del.modelData.icon
+                    title: del.modelData.name
+                    subtitle: del.modelData.description
+                }
             }
-
-            onMouseXChanged:  function(mouse) { setCurrent(mouse) }
-            onMouseYChanged:  function(mouse) { setCurrent(mouse) }
-
-            function setCurrent(mouse) {
-                let pos = mapToItem(parent.contentItem, Qt.point(mouse.x, mouse.y))
-                let tile = listView.indexAt(pos.x, pos.y)
-                if (tile == -1)
-                    return
-                    listView.currentIndex = tile
-            }
-
         }
     }
 }

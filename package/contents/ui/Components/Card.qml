@@ -23,7 +23,6 @@ Kirigami.Card{
     }
     background: Rectangle {
         opacity: root.useBackground? 1 : 0
-        radius: Kirigami.Units.largeSpacing
         color: Kirigami.Theme.backgroundColor
     }
 }

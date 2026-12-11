@@ -2,7 +2,7 @@
     "name": "Bluetooth",
     "plugin": "bluetooth",
     "description": "Toggle Bluetooth On or Off",
-    "icon": "bluetooth",
+    "icon": "network-bluetooth",
     "main": "BluetoothTile.qml",
     "config": "TileConfig.qml",
     "preferredWidth": 2,
@@ -12,7 +12,6 @@
         "useCustomFront": false,
         "backColor": "white",
         "frontColor": "black",
-        "showLabel": true,
-        "rounded": true
+        "showLabel": true
     }
 }
