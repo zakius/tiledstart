@@ -69,7 +69,6 @@ Item {
     function sync () {
         if (!root.tileData) return
 
-        root.config.metadata = root.tileData
         root.model.metadata = JSON.stringify(root.tileData)
         let tileInfo = controller.tiles.find((tile) => tile.plugin == root.model.plugin)
         root.config = new Utils.TileData(root, tileInfo.defaults)

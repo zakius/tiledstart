@@ -78,7 +78,8 @@ Rectangle {
         anchors.fill: parent
         visible: root.metadata.useBackgroundImage
 
-        source: root.metadata.backgroundImage
+        // An Image loads its source even while hidden.
+        source: root.metadata.useBackgroundImage ? root.metadata.backgroundImage : ""
         fillMode: root.fillModes[root.metadata.imageMode]
     }
 
