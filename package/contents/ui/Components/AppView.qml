@@ -132,7 +132,8 @@ FocusScope {
                 onClicked: {
                     var metadata = {
                         name: contextMenu.item.model.display,
-                        icon: contextMenu.item.decoration,
+                        // Settings pages have no icon name, only the file.
+                        icon: contextMenu.item.decoration || contextMenu.item.model.iconFile || "",
                         useCustomBack: false,
                         useCustomFront: false,
                         backColor: Kirigami.Theme.backgroundColor.toString(),

@@ -2,7 +2,7 @@
     "name": "Bluetooth",
     "plugin": "bluetooth",
     "description": "Toggle Bluetooth On or Off",
-    "icon": "bluetooth",
+    "icon": "network-bluetooth",
     "main": "BluetoothTile.qml",
     "config": "TileConfig.qml",
     "preferredWidth": 2,
