@@ -115,13 +115,25 @@ Item {
 
 
 
-        ScrollView {
+        Loader {
+            id: scrollBar
+            active: !root.invisibleScrollbars && scroll.contentHeight > scroll.height
+            sourceComponent: ScrollBar {
+                parent: scroll
+            }
+        }
+
+        // A Flickable, not a ScrollView: the ScrollView's styled scroll bars
+        // were built and laid out on the first open even with nothing to
+        // scroll. The scroll bar comes only when the tiles overflow.
+        Flickable {
             id: scroll
             anchors.fill: parent
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
             contentWidth: grid.implicitWidth
             contentHeight: grid.implicitHeight
-
-            ScrollBar.vertical.policy: (root.invisibleScrollbars) ? ScrollBar.AlwaysOff : ScrollBar.AsNeeded
+            ScrollBar.vertical: scrollBar.item
 
             function getNewIndex(): int {
                 root.count += 1

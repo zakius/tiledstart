@@ -134,24 +134,28 @@ Kicker.DashboardWindow {
             anchors.fill: parent
             opacity: plasmoid.configuration.backgroundOpacity / 100
             z: 0
-            Image {
-                id: bgImage
-                anchors.fill: parent;
-                visible: plasmoid.configuration.useBackgroundImage
-                source: plasmoid.configuration.backgroundImage
-                opacity: 0
-                fillMode: Image.PreserveAspectCrop
-            }
-            MultiEffect {
-                visible: plasmoid.configuration.useBackgroundImage
-                source: bgImage
-                anchors.fill: bgImage
-                anchors.margins: -64
-                blurEnabled: true
-                // saturation: 10
-                // contrast: 0.2
-                blurMax: 64
-                blur: plasmoid.configuration.backgroundImageBlur / 100
+            // Made only when used: even hidden, the image loaded and the blur
+            // rendered offscreen on the first open.
+            Loader {
+                anchors.fill: parent
+                active: plasmoid.configuration.useBackgroundImage
+                sourceComponent: Item {
+                    Image {
+                        id: bgImage
+                        anchors.fill: parent
+                        source: plasmoid.configuration.backgroundImage
+                        opacity: 0
+                        fillMode: Image.PreserveAspectCrop
+                    }
+                    MultiEffect {
+                        source: bgImage
+                        anchors.fill: bgImage
+                        anchors.margins: -64
+                        blurEnabled: true
+                        blurMax: 64
+                        blur: plasmoid.configuration.backgroundImageBlur / 100
+                    }
+                }
             }
         }
 

@@ -10,7 +10,6 @@ Item {
     id: root
     width: Kirigami.Units.gridUnit * 1.5 + Kirigami.Units.largeSpacing * 2
     height: width
-    anchors.top: parent.top
     // An icon name, loaded from iconPaths' file when it has one.
     property string source
     property var iconPaths: ({})
