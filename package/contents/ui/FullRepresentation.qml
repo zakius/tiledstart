@@ -171,6 +171,7 @@ Kicker.DashboardWindow {
             ToolBar {
                 id: toolBar
                 Layout.fillWidth: true
+                iconPaths: searchView.iconPaths
                 onToggleAppList: root.setAppListShown(!plasmoid.configuration.showAppList)
             }
 
@@ -320,6 +321,7 @@ Kicker.DashboardWindow {
 
             SessionBar {
                 Layout.alignment: Qt.AlignLeft | Qt.AlignBottom
+                iconPaths: searchView.iconPaths
                 onToggle: root.toggleWindow()
             }
         }

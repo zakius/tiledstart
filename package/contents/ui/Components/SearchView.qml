@@ -200,7 +200,9 @@ FocusScope {
         }
     }
 
-    readonly property string indexCommand: "python3 '" + Qt.resolvedUrl("scripts/searchIndex.py").toString().replace("file://", "") + "'"
+    // The icons of the menu's own buttons, which also load from files.
+    readonly property var buttonIcons: ["view-list-details-symbolic", "lock", "system-shutdown"]
+    readonly property string indexCommand: "python3 '" + Qt.resolvedUrl("scripts/searchIndex.py").toString().replace("file://", "") + "' " + buttonIcons.join(" ")
     Component.onCompleted: executable.connectSource(indexCommand)
 
     // Loads every icon once, off the main thread, and holds it in the pixmap

@@ -11,16 +11,21 @@ Item {
     width: Kirigami.Units.gridUnit * 1.5 + Kirigami.Units.largeSpacing * 2
     height: width
     anchors.top: parent.top
-    property alias source: icon.source
+    // An icon name, loaded from iconPaths' file when it has one.
+    property string source
+    property var iconPaths: ({})
     property alias hint: tooltip.text
     activeFocusOnTab: true
 
     signal activated
 
-    Kirigami.Icon {
+    AppIcon {
         id: icon
         anchors.fill: parent
         anchors.margins: Kirigami.Units.largeSpacing
+        size: Math.round(width)
+        file: root.iconPaths[root.source] || ""
+        fallback: root.source
         z: 1
     }
 

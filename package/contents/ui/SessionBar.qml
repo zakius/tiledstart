@@ -17,6 +17,8 @@ import './Components'
 Item {
     id: root
     signal toggle
+    // Icon name to icon file, from the search index.
+    property var iconPaths: ({})
     implicitHeight: row.implicitHeight
     implicitWidth: row.implicitWidth
 
@@ -93,6 +95,7 @@ Item {
             id: lockIcon
             visible:plasmoid.configuration.showLockButton
             source: "lock"
+            iconPaths: root.iconPaths
             hint: "Lock Screen"
             onActivated: {
                 sm.lock();
@@ -104,6 +107,7 @@ Item {
             visible:plasmoid.configuration.showLogoutButton
             hint: "Shutdown / Restart"
             source: "system-shutdown"
+            iconPaths: root.iconPaths
             onActivated: {
                 sm.requestLogoutPrompt();
                 root.toggle();
