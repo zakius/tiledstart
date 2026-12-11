@@ -78,6 +78,31 @@ Item {
         id: dashWindow
     }
 
+    // Writes the small icon copies scripts/searchIndex.py asks for. A grab
+    // needs a shown window, which the panel button has and the menu, while
+    // closed, lacks. Each copy is made once; later the index hands it out.
+    Item {
+        width: 0
+        height: 0
+        clip: true
+        Repeater {
+            model: dashWindow.iconsToShrink
+            delegate: Image {
+                id: big
+                required property var modelData
+                width: 64
+                height: 64
+                sourceSize: Qt.size(64, 64)
+                asynchronous: true
+                source: "file://" + modelData[0]
+                onStatusChanged: {
+                    if (status === Image.Ready)
+                        big.grabToImage(result => result.saveToFile(big.modelData[1]))
+                }
+            }
+        }
+    }
+
     MouseArea
     {
         id: mouseArea

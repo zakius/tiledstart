@@ -19,6 +19,8 @@ Kicker.DashboardWindow {
     id: root
 
     readonly property bool searching: searchField.text != ""
+    // Icons for CompactRepresentation to shrink, see scripts/searchIndex.py.
+    readonly property var iconsToShrink: searchView.extras.shrink || []
     property Timer activationTimer: Timer {
         interval: 250
         running: false
