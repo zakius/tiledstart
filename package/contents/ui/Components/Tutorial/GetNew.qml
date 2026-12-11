@@ -22,7 +22,7 @@ Page {
     Layout.alignment: Qt.AlignHCenter
     horizontalAlignment: Qt.AlignHCenter
     onLinkActivated: function (link) { Qt.openUrlExternally(link) }
-    text: "Selecting <b>Download Tiles</b> will open the <a href='https://kavinunethsara.github.io/tiledwidgets/store'>Tile Store website</a> where you can download custom tiles. After downloading, you can use <b>Install from File</b> to install the tile. These addons are shared between both TiledLauncher and TiledScreen (If you have both of them installed)."
+    text: "Selecting <b>Download Tiles</b> will open the <a href='https://kavinunethsara.github.io/tiledwidgets/store'>Tile Store website</a> where you can download custom tiles. After downloading, you can use <b>Install from File</b> to install the tile. Tiles are shared with Tiled Screen and Tiled Launcher, if you have them installed."
     wrapMode: Text.WordWrap
   }
 
@@ -33,7 +33,7 @@ Page {
     Layout.alignment: Qt.AlignHCenter
     horizontalAlignment: Qt.AlignHCenter
     onLinkActivated: function (link) { Qt.openUrlExternally(link) }
-    text: "You can even create your own tiles. TiledWidget Tiles can generally do anything normal Plasma Widgets are capable of. Documentation for developing custom tiles can be found in the <a href='https://kavinunethsara.github.io/tiledwidgets/docs'>documetation page of TiledWidgets website</a>."
+    text: "You can even create your own tiles. Tiles can do anything a Plasma widget can. How to write one is documented on the <a href='https://kavinunethsara.github.io/tiledwidgets/docs'>TiledWidgets website</a>."
     wrapMode: Text.WordWrap
   }
 }

@@ -23,7 +23,7 @@ Page {
     font.pixelSize: Kirigami.Units.gridUnit * 2
     Layout.fillWidth: true
     horizontalAlignment: Qt.AlignHCenter
-    text: "Tiled Screen"
+    text: "Tiled Start"
   }
 
   Kirigami.Heading {
@@ -31,7 +31,7 @@ Page {
     Layout.fillWidth: true
     Layout.margins: Kirigami.Units.gridUnit
     horizontalAlignment: Qt.AlignHCenter
-    text: "A configurable tile based fullscreen launcher inspired by Windows 8"
+    text: "A full-screen, Windows 10 style start menu with tiles"
   }
 
 }

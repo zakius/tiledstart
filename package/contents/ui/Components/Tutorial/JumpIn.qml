@@ -29,7 +29,7 @@ Page {
     Layout.fillWidth: true
     Layout.margins: Kirigami.Units.largeSpacing
     horizontalAlignment: Qt.AlignHCenter
-    text: "Tiled Screen"
+    text: "Tiled Start"
   }
 
   PlasmaComponents.Label {
@@ -39,7 +39,7 @@ Page {
     Layout.alignment: Qt.AlignHCenter
     horizontalAlignment: Qt.AlignHCenter
     onLinkActivated: function (link) { Qt.openUrlExternally(link) }
-    text: "Tiled Screen is a configurable and extensible tile based fullscreen launcher. It is onw of the two widgets in TiledWidgets collection - the other being TiledLauncher. For more information, visit <a href='https://kavinunethsara.github.io/tiledwidgets'>kavinunethsara.github.io/tiledwidgets</a> . "
+    text: "Tiled Start is built on Tiled Screen and Tiled Launcher by Kavinu Nethsara, from the <a href='https://kavinunethsara.github.io/tiledwidgets'>TiledWidgets</a> collection. For more information, visit <a href='https://github.com/zakius/tiledstart'>github.com/zakius/tiledstart</a>."
     wrapMode: Text.WordWrap
   }
 }
