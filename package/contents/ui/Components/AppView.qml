@@ -42,6 +42,8 @@ FocusScope {
     property alias mouseActive: list.mouseActive
     // One item per row, for the app list beside the tiles.
     property bool listMode: false
+    // Read once here for all rows, see AppDelegate.
+    readonly property color textColor: Kirigami.Theme.textColor
     // Storage id to icon file, from SearchView.
     property var iconFiles: ({})
     // Rows that take no focus, such as group headings: index => bool.

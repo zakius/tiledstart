@@ -47,6 +47,9 @@ Item {
 
         readonly property date today: dataSource.data["Local"] ? dataSource.data["Local"]["DateTime"] : new Date()
         readonly property color textColor: root.metadata.borderColor
+        // Read once for all day cells, see Grid's textColor.
+        readonly property color highlightColor: Kirigami.Theme.highlightColor
+        readonly property color highlightedTextColor: Kirigami.Theme.highlightedTextColor
         readonly property int firstDayOfWeek: Qt.locale().firstDayOfWeek
         readonly property int columns: root.metadata.showWeeks ? 8 : 7
         // The month's name, the weekday names, then six weeks.
@@ -134,14 +137,14 @@ Item {
                     width: Math.min(parent.width, parent.height) * 0.9
                     height: width
                     radius: width / 2
-                    color: Kirigami.Theme.highlightColor
+                    color: month.highlightColor
                 }
                 Text {
                     anchors.fill: parent
                     horizontalAlignment: Text.AlignHCenter
                     verticalAlignment: Text.AlignVCenter
                     text: cell.date.getDate()
-                    color: cell.isToday ? Kirigami.Theme.highlightedTextColor : month.textColor
+                    color: cell.isToday ? month.highlightedTextColor : month.textColor
                     opacity: cell.date.getMonth() === month.today.getMonth() ? 1 : 0.4
                     font.pixelSize: month.fontSize
                 }

@@ -49,8 +49,12 @@ Item {
                 : root.itemController.iconFiles[String(root.model.favoriteId || "").replace("applications:", "")] || ""
             fallback: root.decoration
         }
-        PlasmaComponents.Label {
+        // Text, not PlasmaComponents.Label: each Label attaches its own
+        // Kirigami theme object, and every one recomputed its colors when
+        // the menu first showed.
+        Text {
             id: label
+            color: root.itemController.textColor
             x: root.heading ? content.spacing : icon.x + icon.size + 3 * content.spacing
             anchors.verticalCenter: parent.verticalCenter
             width: Math.min(implicitWidth, content.width - x - content.spacing)
