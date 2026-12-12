@@ -99,7 +99,7 @@ FocusScope {
     // Gives the hidden list rows to build ahead of the first search. Called
     // after the menu's first frame, so building them doesn't delay it.
     function buildAhead() {
-        if (root.shown.length === 0)
+        if (!root.query && root.shown.length === 0)
             write(root.apps.slice(0, 60))
     }
 
@@ -124,8 +124,12 @@ FocusScope {
 
     function search() {
         const query = Match.fold(root.query.trim())
-        if (query === "")
+        if (query === "") {
+            if (root.query.length > 0)
+                write([])
+            root.shownQuery = ""
             return
+        }
         const named = []
         const described = []
         for (const entry of root.apps) {
@@ -300,6 +304,15 @@ FocusScope {
             source: "file://" + modelData
             sourceSize: Qt.size(Kirigami.Units.gridUnit * 2, Kirigami.Units.gridUnit * 2)
         }
+    }
+
+    Text {
+        anchors.left: parent.left
+        anchors.top: parent.top
+        anchors.margins: Kirigami.Units.largeSpacing
+        visible: root.query.length > 0 && root.shown.length === 0
+        text: i18n("No matches")
+        color: Kirigami.Theme.textColor
     }
 
     AppView {

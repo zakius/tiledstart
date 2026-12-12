@@ -49,7 +49,7 @@ Kicker.DashboardWindow {
     // Until the search list has rows, each frame offers it some to build.
     property Connections buildAhead: Connections {
         target: root
-        enabled: searchView.shown.length === 0
+        enabled: !root.searching && searchView.shown.length === 0
         function onFrameSwapped() { searchView.buildAhead() }
     }
 
