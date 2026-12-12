@@ -1,0 +1,12 @@
+Tiled Start (https://github.com/zakius/tiledstart) is an independent fork
+maintained by zakius. It includes work by Kavinu Nethsara from Tiled Screen
+2.3 (https://github.com/kavinunethsara/tiledscreen) and Tiled Launcher
+(https://github.com/kavinunethsara/tiledlauncher), including the calendar.
+The fork changes the menu, search, keyboard navigation, tile editing and
+rendering, and adds a clock tile. Development included substantial AI assistance.
+See the source repository for dated changes and individual contributor credits.
+
+The main license is LGPL-2.1-or-later. Individual file notices apply, including
+GPL-2.0-or-later for contents/config/config.qml, LGPL-3.0-or-later for the
+brightness and multimedia sources, and the alternative LGPL terms in the
+network and form controls. The LGPL 3 text includes the GPL 3 terms.

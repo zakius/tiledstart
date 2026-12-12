@@ -1,3 +1,4 @@
+// Modified by zakius for Tiled Start, 2026-12-11.
 import QtQuick
 import org.kde.kirigami as Kirigami
 import QtQuick.Controls as Controls

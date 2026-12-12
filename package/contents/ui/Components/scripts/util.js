@@ -1,3 +1,4 @@
+// Modified by zakius for Tiled Start, 2026-12-11.
 // This keeps track of the tile config and automatically updates the model
 class TileData {
   constructor(root, defaults) {
