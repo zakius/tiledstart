@@ -1,11 +1,20 @@
 #!/usr/bin/env bash
-# Builds the noarch .rpm and .deb of the widget into dist/. Needs nfpm and jq.
+# Build the three release assets from the same files. Needs nfpm, jq, git and zip.
 set -euo pipefail
 
-id=com.github.zakius.tiledstart
+id=$(jq -er .KPlugin.Id package/metadata.json)
 version=$(jq -r .KPlugin.Version package/metadata.json)
 mkdir -p dist
-config=$(mktemp)
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+config=$work/nfpm.yaml
+# Use tracked files only so local caches and retired tiles never ship.
+git ls-files -z package LICENSES | tar -cf - --null -T - | tar -xf - -C "$work"
+mv "$work/LICENSES" "$work/package/"
+archive=$PWD/dist/plasma-tiledstart.plasmoid
+rm -f "$archive"
+(cd "$work/package" && zip -q -r "$archive" metadata.json contents LICENSES)
+cat "$work"/package/LICENSES/{NOTICE,*.txt} > "$work/copyright"
 cat > "$config" <<YAML
 name: plasma-tiledstart
 arch: all
@@ -13,27 +22,27 @@ platform: linux
 version: $version
 maintainer: zakius <2071503+zakius@users.noreply.github.com>
 homepage: https://github.com/zakius/tiledstart
-license: LGPL-2.1-or-later
+license: LGPL-2.1-or-later AND GPL-2.0-or-later AND LGPL-3.0-or-later AND LGPL-2.1-only
 description: |-
   Full-screen, Windows 10 style start menu with tiles for Plasma 6.
 contents:
-  - src: package/
+  - src: $work/package/
     dst: /usr/share/plasma/plasmoids/$id
-  - src: LICENSES/LGPL-2.1-or-later.txt
+  - src: $work/copyright
     dst: /usr/share/doc/plasma-tiledstart/copyright
     packager: deb
-  - src: LICENSES/LGPL-2.1-or-later.txt
-    dst: /usr/share/licenses/plasma-tiledstart/LGPL-2.1-or-later.txt
+  - src: $work/copyright
+    dst: /usr/share/licenses/plasma-tiledstart/COPYING
     type: license
     packager: rpm
 overrides:
   deb:
-    depends: [plasma-workspace, python3]
+    depends: ["plasma-workspace (>= 4:6.0)", python3]
   rpm:
-    depends: [plasma-workspace, python3]
+    depends: ["plasma-workspace >= 6.0", python3]
 YAML
 # No version in the names, so releases/latest/download links keep working.
 nfpm package --config "$config" --packager rpm --target dist/plasma-tiledstart.noarch.rpm
 nfpm package --config "$config" --packager deb --target dist/plasma-tiledstart_all.deb
-rm -f "$config"
+
 ls -l dist
