@@ -1,18 +1,31 @@
 # Tiled Start
 
-Full-screen start menu for Plasma 6, mashup of two upstream widgets by
-Kavinu Nethsara:
+A full-screen Plasma 6 launcher with tiles, keyboard navigation and fuzzy
+search. Tiled Start is an independent fork of Kavinu Nethsara’s
+[Tiled Screen 2.3](https://github.com/kavinunethsara/tiledscreen/tree/b46f11e)
+with work from [Tiled Launcher](https://github.com/kavinunethsara/tiledlauncher).
+Development included substantial AI assistance. See the [credits and licenses](LICENSES/NOTICE).
 
-- **Base:** [Tiled Screen](https://github.com/kavinunethsara/tiledscreen) 2.3
-  (upstream `main`, commit `b46f11e`) — newer tile engine with the integrated
-  editor, `Kicker.WindowSystem` focus handling, Plasma 6.8 launch fixes.
-- **To port from [Tiled Launcher](https://github.com/kavinunethsara/tiledlauncher)**
-  (zakius fork, installed at
-  `~/.local/share/plasma/plasmoids/com.github.kavinunethsara.tiledlauncher`):
-  the five keyboard-navigation commits (`0ecc740`..`6c692df`), adapted to this
-  tile engine.
+Plugin ID `com.github.zakius.tiledstart`.
 
-Plugin id: `com.github.zakius.tiledstart`.
+## Install
+
+Choose one method. A per-user copy takes precedence over a system package.
+
+- **Plasma 6 with Python 3** — download [plasma-tiledstart.plasmoid](https://github.com/zakius/tiledstart/releases/latest/download/plasma-tiledstart.plasmoid).
+  In Add Widgets, choose **Get New Widgets → Install Widget From Local File**.
+  For a manual update, download the new file and run
+  `kpackagetool6 -t Plasma/Applet -u ./plasma-tiledstart.plasmoid`.
+- **Fedora** — enable [the DNF repository](https://repo.zakius.xyz/), then run
+  `sudo dnf install plasma-tiledstart`.
+- **Debian or Ubuntu with Plasma 6** — enable [the APT repository](https://repo.zakius.xyz/),
+  then run `sudo apt update && sudo apt install plasma-tiledstart`.
+
+The repositories deliver updates through DNF or APT. Standalone
+[RPM](https://github.com/zakius/tiledstart/releases/latest/download/plasma-tiledstart.noarch.rpm)
+and [DEB](https://github.com/zakius/tiledstart/releases/latest/download/plasma-tiledstart_all.deb)
+downloads are also available. Log out and back in if needed, then add
+**Tiled Start** to your panel.
 
 ## Search and navigation
 
@@ -21,26 +34,6 @@ Plugin id: `com.github.zakius.tiledstart`.
   disappear temporarily so the remaining tiles stay in place.
 - An arrow key enters the grid. Use the arrow keys to move between tiles
   or press Left from the leftmost tile to return to the open list.
-
-A reinstall of Tiled Launcher wipes the git repo inside its installed folder. The patches are backed up as
-`git format-patch` files in `~/dev/tiledlauncher-patches` (apply with `git am`), except the installed repo's later
-WIP commit `14864bb`.
-
-Open: libplasma caps an AppletPopup at 95% of the screen (`appletpopup.cpp`). A `PlasmaCore.Dialog` instead would
-clamp to the available geometry; whether the menu should fill the screen or keep a fixed size is undecided.
-
-## Install
-
-From repo.zakius.xyz: `sudo dnf install plasma-tiledstart`, then log in again and
-add "Tiled Start" to the panel.
-
-Tagging `v<version>` (the version in `package/metadata.json`) builds the .rpm and
-.deb with `ci/make-packages.sh` and publishes a GitHub release, which the repo picks up.
-
-During development, copy the widget straight over and restart plasmashell:
-
-    ./install.sh            # this machine
-    ./install.sh vivobook   # over ssh
 
 ## Tiles
 
@@ -58,8 +51,15 @@ in its original position if the space is still free.
   the upstream widgets, `~/.local/share/tiledscreen/tiles/`; a tile there with
   the same plugin id as a builtin one is skipped.
 
-## Upstream
+## Development and releases
 
-`upstream-screen` and `upstream-launcher` remotes are kept for diffing and for
-future PRs of generalizable fixes. Local-only changes stay local; the SPDX
-headers keep upstream attribution (LGPL-2.1).
+Run `./install.sh` locally or `./install.sh vivobook` over SSH to copy the
+development widget and restart Plasma Shell on the target machine.
+
+Run `ci/make-packages.sh` with Git, jq, tar, zip and nFPM installed.
+`ci/check-packages.sh` checks the payloads using unzip, dpkg-deb, rpm2cpio
+and cpio. PRs and manual workflow runs build and test without publishing.
+Push a tag matching `v<version>` from `package/metadata.json` to publish all
+three assets. [The repository publisher](https://github.com/zakius/repo)
+indexes RPM and DEB on its six-hour schedule or on a release dispatch
+when `REPO_DISPATCH_TOKEN` is configured.

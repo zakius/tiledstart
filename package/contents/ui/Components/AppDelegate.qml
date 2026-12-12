@@ -1,3 +1,4 @@
+// Modified by zakius for Tiled Start, 2026-12-12.
 /*
  SPDX-FileCopyrightText: 2024 Kavinu Nethsara <kavinunethsarakoswattage@gmail.com>
  SPDX-License-Identifier: LGPL-2.1-or-later

@@ -3,18 +3,19 @@ name: release
 on:
   push:
     tags: ["v*"]
+  pull_request:
   workflow_dispatch:
 
 jobs:
-  release:
+  build:
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
     steps:
       - uses: actions/checkout@v5
 
       - name: Check that the tag matches the widget version
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
         run: |
           version=$(jq -r .KPlugin.Version package/metadata.json)
           if [ "v$version" != "$GITHUB_REF_NAME" ]; then
@@ -22,12 +23,20 @@ jobs:
             exit 1
           fi
 
+      - name: Test
+        run: |
+          node tests/match.test.mjs
+          node tests/nearest-in-direction.test.mjs
+
       - name: Package
         run: |
           curl -fsSLo /tmp/nfpm.deb https://github.com/goreleaser/nfpm/releases/download/v2.47.0/nfpm_2.47.0_amd64.deb
           echo "3f1cf344bd0b57373ca55636a78c08b0491f7293d609a456a9ac3b0b150fda97  /tmp/nfpm.deb" | sha256sum --check
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends rpm2cpio cpio
           sudo dpkg -i /tmp/nfpm.deb
           ci/make-packages.sh
+          ci/check-packages.sh
 
       - uses: actions/upload-artifact@v4
         with:
@@ -35,17 +44,29 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
+  release:
+    needs: build
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: packages
+          path: dist
+
       - uses: softprops/action-gh-release@v3
-        if: startsWith(github.ref, 'refs/tags/v')
         with:
           files: |
+            dist/*.plasmoid
             dist/*.rpm
             dist/*.deb
           generate_release_notes: true
           fail_on_unmatched_files: true
 
       - name: Update repo.zakius.xyz
-        if: startsWith(github.ref, 'refs/tags/v') && env.GH_TOKEN != ''
+        if: env.GH_TOKEN != ''
         env:
           GH_TOKEN: ${{ secrets.REPO_DISPATCH_TOKEN }}
         run: gh api repos/zakius/repo/dispatches -f event_type=release
