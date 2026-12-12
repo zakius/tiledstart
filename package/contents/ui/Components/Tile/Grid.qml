@@ -41,7 +41,7 @@ Item {
     property QtObject tileContainer: tileBody
 
     property bool dragMode: false
-    property real searchOverlap: 0
+    property real paneWidth: 0
     // Icon name to icon file, from the search index, so tiles load icons off the main thread.
     property var iconPaths: ({})
     // The editor, the tile selector and the error dialog are made on first
@@ -54,6 +54,7 @@ Item {
     readonly property bool editMode: sidebar !== null && sidebar.visible
     property bool initialLoad: true
 
+    signal showGrid()
     signal toggled()
     // Left pressed on a tile with no tile further left.
     signal exitLeft()
@@ -204,10 +205,11 @@ Item {
                 id: tileBody
                 anchors.fill:grid
                 Repeater {
+                    id: tileRepeater
                     model: root.itemModel
                     delegate: Tile {
-                        // Hide whole tiles under search without moving the others.
-                        visible: !root.searchOverlap || model.column * root.cellSize >= root.searchOverlap
+                        // Hide whole tiles under the app pane without moving the others.
+                        visible: !root.paneWidth || model.column * root.cellSize >= root.paneWidth
                     }
                 }
             }
@@ -267,7 +269,7 @@ Item {
             Components.SquareMenuItem {
                 text: i18n("Delete Tile")
                 icon.name: "delete"
-                onClicked: root.itemModel.remove(tileMenu.index)
+                onClicked: root.deleteTile(tileMenu.index)
             }
         }
     }
@@ -342,15 +344,79 @@ Item {
     }
 
     function updateGrid() {
-        var row = 0
-        for (var i=0; i < root.itemModel.count; i++) {
-            var item = root.itemModel.get(i);
-            if (row < (item.row + item.tileHeight)) row = item.row + item.tileHeight + 1;
-            root.refreshItems()
-
-            root.minRows = row
+        let rows = 0
+        for (let i = 0; i < itemModel.count; i++) {
+            const item = itemModel.get(i)
+            rows = Math.max(rows, item.row + item.tileHeight + 1)
         }
+        minRows = rows
+    }
 
+    property Item addedTile: null
+
+    function revealTile(index) {
+        root.showGrid()
+        addedTile = tileRepeater.itemAt(index)
+        if (!addedTile)
+            return
+        const top = addedTile.y
+        const bottom = top + addedTile.height
+        if (top < scroll.contentY || bottom > scroll.contentY + scroll.height)
+            scroll.contentY = Math.min(top, Math.max(0, scroll.contentHeight - scroll.height))
+    }
+
+    Rectangle {
+        visible: root.addedTile !== null
+        x: root.addedTile ? root.addedTile.x : 0
+        y: root.addedTile ? root.addedTile.y - scroll.contentY : 0
+        width: root.addedTile ? root.addedTile.width : 0
+        height: root.addedTile ? root.addedTile.height : 0
+        color: "transparent"
+        border.width: 2
+        border.color: Kirigami.Theme.highlightColor
+    }
+
+    property var deleted: []
+
+    function deleteTile(index) {
+        deleted.push(serializeModel()[index])
+        itemModel.remove(index)
+        updateGrid()
+        undoTimer.restart()
+    }
+
+    Timer {
+        id: undoTimer
+        interval: 6000
+        onTriggered: root.deleted = []
+    }
+
+    Loader {
+        anchors.bottom: parent.bottom
+        anchors.horizontalCenter: parent.horizontalCenter
+        active: undoTimer.running
+        sourceComponent: Rectangle {
+            color: Kirigami.Theme.backgroundColor
+            border.color: Kirigami.Theme.highlightColor
+            width: undoRow.implicitWidth + Kirigami.Units.largeSpacing * 2
+            height: undoRow.implicitHeight + Kirigami.Units.largeSpacing
+            RowLayout {
+                id: undoRow
+                anchors.centerIn: parent
+                PlasmaComponents.Label { text: i18n("Tile deleted") }
+                PlasmaComponents.Button {
+                    text: i18n("Undo")
+                    onClicked: {
+                        const tile = root.deleted.pop()
+                        root.addTile(tile.plugin, tile.metadata, tile.tileWidth, tile.tileHeight, tile.column, tile.row)
+                        if (root.deleted.length)
+                            undoTimer.restart()
+                        else
+                            undoTimer.stop()
+                    }
+                }
+            }
+        }
     }
 
     function serializeModel() {
@@ -390,18 +456,17 @@ Item {
 
     // Without a position, the tile goes to the first spot where it overlaps
     // no other tile, scanning rows top to bottom.
-    function addTile(type: string, metadata: variant, len = 2, breadth = 2, col = -1, row = -1, index = 0) {
-        if (col < 0 || row < 0) {
-            const spot = freeSpot(len, breadth)
-            col = spot.column
-            row = spot.row
-        }
-        itemModel.append({ grid: grid, controller: root, metadata: JSON.stringify(metadata), plugin: type, tileWidth: len, tileHeight: breadth, column: col, row: row });
-
-        root.updateGrid();
+    function addTile(type, metadata, len = 2, breadth = 2, col = -1, row = -1) {
+        const spot = freeSpot(len, breadth, col, row)
+        itemModel.append({
+            grid: grid, controller: root, metadata: JSON.stringify(metadata), plugin: type,
+            tileWidth: len, tileHeight: breadth, column: spot.column, row: spot.row,
+        })
+        updateGrid()
+        revealTile(itemModel.count - 1)
     }
 
-    function freeSpot(len, breadth) {
+    function freeSpot(len, breadth, preferredCol, preferredRow) {
         const columns = Math.max(len, grid.columns)
         const overlaps = (col, row) => {
             for (let i = 0; i < itemModel.count; i++) {
@@ -412,6 +477,9 @@ Item {
             }
             return false
         }
+        if (preferredCol >= 0 && preferredCol + len <= columns && preferredRow >= 0 &&
+                !overlaps(preferredCol, preferredRow))
+            return { column: preferredCol, row: preferredRow }
         for (let row = 0; ; row++) {
             for (let col = 0; col + len <= columns; col++) {
                 if (!overlaps(col, row))
@@ -421,8 +489,7 @@ Item {
     }
 
     function createTile(tile, col = 0, row = 0) {
-        addTile(tile.plugin, tile.defaults, tile.preferredWidth, tile.preferredHeight, col, row);
-        root.updateGrid();
+        addTile(tile.plugin, tile.defaults, tile.preferredWidth, tile.preferredHeight, col, row)
     }
 
     function getTiles() {
@@ -459,6 +526,7 @@ Item {
     }
 
     function openEditor(widget = null, data = {}) {
+        root.showGrid()
         if (!sidebar)
             sidebar = sidebarComponent.createObject(root)
         if (sidebar.currentPage)

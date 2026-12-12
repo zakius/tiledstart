@@ -23,7 +23,6 @@ FocusScope {
     property string query
     property bool showSettings: true
 
-    property bool listMode: false
 
     signal addTile(metadata: variant)
     signal toggle
@@ -222,6 +221,8 @@ FocusScope {
         id: launcher
         function trigger(index, actionId, argument) {
             const entry = root.shown[index]
+            if (!entry || entry.kind)
+                return false
             if (entry.command) {
                 executable.connectSource(entry.command)
                 return true
@@ -318,7 +319,6 @@ FocusScope {
     AppView {
         id: results
         anchors.fill: parent
-        listMode: root.listMode
         model: resultList
         sourceModel: launcher
         skip: index => root.shown[index] !== undefined && root.shown[index].kind === "heading"

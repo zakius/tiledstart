@@ -33,6 +33,7 @@ Kicker.DashboardWindow {
             appListShown = plasmoid.configuration.showAppList
             mainItem.forceActiveFocus()
         } else {
+            tileView.addedTile = null
             searchView.preloadIcons = false
         }
         tileView.closeEditor()
@@ -57,7 +58,7 @@ Kicker.DashboardWindow {
         // Keys go to the shown list, never to the hidden one.
         if (root.searching)
             searchView.forceActiveFocus()
-        else if (searchView.activeFocus)
+        else if (searchView.activeFocus || (searchField.activeFocus && !root.appListShown))
             mainItem.forceActiveFocus()
         tileView.closeEditor()
         if (expandedView.currentView)
@@ -65,9 +66,14 @@ Kicker.DashboardWindow {
     }
 
     function setAppListShown(shown) {
+        tileView.closeEditor()
         appListShown = shown
-        if (shown)
+        if (root.searching)
+            searchView.focusResults()
+        else if (shown)
             appsView.focusFirst()
+        else
+            mainItem.forceActiveFocus()
     }
 
     function reloadData() {
@@ -98,9 +104,30 @@ Kicker.DashboardWindow {
         anchors.fill: parent
         focus: true
 
+        HoverHandler {
+            // Closing a popup sends hover events even if the pointer is still.
+            enabled: tileView.addedTile !== null
+            property point origin: Qt.point(-1, -1)
+            onEnabledChanged: origin = Qt.point(-1, -1)
+            onPointChanged: {
+                if (origin.x < 0)
+                    origin = point.position
+                else if (origin.x !== point.position.x || origin.y !== point.position.y)
+                    tileView.addedTile = null
+            }
+        }
+        Keys.onShortcutOverride: event => {
+            tileView.addedTile = null
+            event.accepted = false
+        }
+
         Keys.onReleased: event => {
             if (event.key === Qt.Key_Escape) {
-                root.close()
+                event.accepted = true
+                if (root.searching)
+                    searchField.clear()
+                else
+                    root.close()
             }
         }
 
@@ -176,11 +203,7 @@ Kicker.DashboardWindow {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
 
-                // App list and search results, on the left as in the Windows 10
-                // start menu. With the list hidden, search shows it over the
-                // tiles instead of beside them: moving the tiles aside would lay
-                // them all out again on the first and last letter, and make
-                // them jump while typing.
+                // Both lists overlay the same grid so tiles stay put.
                 Item {
                     id: appPane
                     // Hidden by opacity, so its lists stay laid out and their rows
@@ -204,7 +227,19 @@ Kicker.DashboardWindow {
                             placeholderText: i18n("Search...")
                             // Square, to line up with the result rows below.
                             leftPadding: Kirigami.Units.largeSpacing
-                            rightPadding: Kirigami.Units.largeSpacing
+                            rightPadding: clearSearch.visible ? clearSearch.width : Kirigami.Units.largeSpacing
+                            PlasmaComponents.ToolButton {
+                                id: clearSearch
+                                anchors.right: parent.right
+                                height: parent.height
+                                width: height
+                                visible: root.searching
+                                text: "×"
+                                font.pixelSize: Kirigami.Units.gridUnit
+                                Accessible.name: i18n("Clear search")
+                                focusPolicy: Qt.NoFocus
+                                onClicked: searchField.clear()
+                            }
                             background: Rectangle {
                                 implicitHeight: Kirigami.Units.gridUnit * 2
                                 Kirigami.Theme.colorSet: Kirigami.Theme.View
@@ -226,7 +261,6 @@ Kicker.DashboardWindow {
                             AppView {
                                 id: appsView
                                 visible: !root.searching
-                                listMode: true
                                 anchors.fill: parent
                                 model: rootModel.count ? rootModel.modelForRow(0) : null
                                 iconFiles: searchView.iconFiles
@@ -241,7 +275,6 @@ Kicker.DashboardWindow {
                                 // Hidden like appPane, for the same reasons.
                                 opacity: root.searching ? 1 : 0
                                 transform: Translate { x: root.searching ? 0 : -2 * searchView.width }
-                                listMode: true
                                 anchors.fill: parent
                                 appsModel: appsView.model
                                 query: searchField.text
@@ -255,59 +288,46 @@ Kicker.DashboardWindow {
                     }
                 }
 
-                RowLayout {
+                Tile.Grid {
+                    id: tileView
+                    paneWidth: appPane.shown ? appPane.width : 0
+                    onShowGrid: {
+                        searchField.clear()
+                        root.setAppListShown(false)
+                    }
                     anchors.fill: parent
-                    spacing: Kirigami.Units.largeSpacing * 2
+                    property variant appsView: appsView
+                    // What the Add Tile dialog offers as programs and settings pages.
+                    property var pickableApps: searchView.apps
+                    property var pickableSettings: searchView.settings
+                    iconPaths: searchView.iconPaths
 
-                    // Keeps the shown app list's place.
-                    Item {
-                        visible: root.appListShown
-                        Layout.preferredWidth: appPane.width
-                        Layout.fillHeight: true
+                    onToggled: root.toggleWindow()
+                    onExitLeft: {
+                        if (appPane.shown)
+                            (root.searching ? searchView : appsView).forceActiveFocus()
                     }
 
-                    Item {
-                        Layout.fillWidth: true
-                        Layout.fillHeight: true
+                    onExpanded: function (view, data) {
+                        if (expandedView.currentView)
+                            expandedView.currentView.destroy()
+                        expandedView.currentView = view.createObject(expandedView, data)
+                    }
+                }
 
-                        Tile.Grid {
-                            id: tileView
-                            searchOverlap: root.searching && !root.appListShown ? appPane.width : 0
-                            anchors.fill: parent
-                            property variant appsView: appsView
-                            // What the Add Tile dialog offers as programs and settings pages.
-                            property var pickableApps: searchView.apps
-                            property var pickableSettings: searchView.settings
-                            iconPaths: searchView.iconPaths
+                Item {
+                    id: expandedView
+                    anchors.centerIn: parent
 
-                            onToggled: root.toggleWindow()
-                            onExitLeft: {
-                                if (appPane.shown)
-                                    (root.searching ? searchView : appsView).forceActiveFocus()
-                            }
+                    property Item currentView: null
+                    visible: currentView
 
-                            onExpanded: function (view, data) {
-                                if (expandedView.currentView)
-                                    expandedView.currentView.destroy()
-                                expandedView.currentView = view.createObject(expandedView, data)
-                            }
-                        }
+                    width: parent.width / 2
+                    height: parent.height / 2
 
-                        Item {
-                            id: expandedView
-                            anchors.centerIn: parent
-
-                            property Item currentView: null
-                            visible: currentView
-
-                            width: parent.width / 2
-                            height: parent.height / 2
-
-                            Rectangle {
-                                anchors.fill: parent
-                                color: Kirigami.Theme.backgroundColor
-                            }
-                        }
+                    Rectangle {
+                        anchors.fill: parent
+                        color: Kirigami.Theme.backgroundColor
                     }
                 }
             }
