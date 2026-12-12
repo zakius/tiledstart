@@ -23,7 +23,6 @@ FocusScope {
     property string query
     property bool showSettings: true
 
-    property bool listMode: false
 
     signal addTile(metadata: variant)
     signal toggle
@@ -99,7 +98,7 @@ FocusScope {
     // Gives the hidden list rows to build ahead of the first search. Called
     // after the menu's first frame, so building them doesn't delay it.
     function buildAhead() {
-        if (root.shown.length === 0)
+        if (!root.query && root.shown.length === 0)
             write(root.apps.slice(0, 60))
     }
 
@@ -124,8 +123,12 @@ FocusScope {
 
     function search() {
         const query = Match.fold(root.query.trim())
-        if (query === "")
+        if (query === "") {
+            if (root.query.length > 0)
+                write([])
+            root.shownQuery = ""
             return
+        }
         const named = []
         const described = []
         for (const entry of root.apps) {
@@ -218,6 +221,8 @@ FocusScope {
         id: launcher
         function trigger(index, actionId, argument) {
             const entry = root.shown[index]
+            if (!entry || entry.kind)
+                return false
             if (entry.command) {
                 executable.connectSource(entry.command)
                 return true
@@ -302,10 +307,18 @@ FocusScope {
         }
     }
 
+    Text {
+        anchors.left: parent.left
+        anchors.top: parent.top
+        anchors.margins: Kirigami.Units.largeSpacing
+        visible: root.query.length > 0 && root.shown.length === 0
+        text: i18n("No matches")
+        color: Kirigami.Theme.textColor
+    }
+
     AppView {
         id: results
         anchors.fill: parent
-        listMode: root.listMode
         model: resultList
         sourceModel: launcher
         skip: index => root.shown[index] !== undefined && root.shown[index].kind === "heading"

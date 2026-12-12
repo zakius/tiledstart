@@ -92,7 +92,7 @@ Item {
                 return;
             }
             if (mouse.button == Qt.RightButton) {
-                root.showContextMenu(model.index);
+                root.showContextMenu(root.index);
                 mouse.accepted = true;
             }
         }
@@ -179,7 +179,7 @@ Item {
         }
     }
 
-    Keys.onMenuPressed: root.showContextMenu(model.index);
+    Keys.onMenuPressed: root.showContextMenu(root.index);
 
     //Keyboard focus indicator
     Rectangle {

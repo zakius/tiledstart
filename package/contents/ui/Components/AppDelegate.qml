@@ -11,7 +11,6 @@ Item {
     property alias mouse: mouseArea
 
     required property variant model
-    property real itemWidth: Kirigami.Units.gridUnit * 14
     property bool small: false
     required property variant itemController
     // The row in itemController.sourceModel; search results carry it as a role.
@@ -23,11 +22,8 @@ Item {
         : root.itemController.sourceModel.decorationFor ? root.itemController.sourceModel.decorationFor(root.sourceRow) : ""
     signal toggle
 
-    // A list row fills its cell, so the highlight lines up with the search
-    // field above it.
-    readonly property bool listRow: root.itemController.listMode === true
-    height: listRow ? GridView.view.cellHeight : content.implicitHeight
-    width: listRow ? root.itemWidth : root.itemWidth - Kirigami.Units.gridUnit * 2
+    width: root.itemController.width
+    height: heading ? label.implicitHeight + content.spacing : content.implicitHeight
 
     // Placed by hand rather than by a RowLayout, which lays the row out
     // again in an extra pass whenever a search changes its text.
@@ -65,7 +61,9 @@ Item {
             // App names are not markup; this also skips the rich text check.
             textFormat: Text.PlainText
             elide: Qt.ElideRight
-            opacity: root.heading ? 0.7 : 1
+            font.weight: root.heading ? Font.DemiBold : Font.Normal
+            font.pointSize: Kirigami.Theme.defaultFont.pointSize * (root.heading ? 0.9 : 1)
+            opacity: root.heading ? 0.8 : 1
         }
     }
 
@@ -92,11 +90,12 @@ Item {
     }
 
     function trigger() {
-        if (root.heading)
+        if (root.heading || root.sourceRow < 0)
             return
         const model = root.itemController.sourceModel
         if (model && "trigger" in model) {
-            model.trigger(root.sourceRow, "", null)
+            if (model.trigger(root.sourceRow, "", null) === false)
+                return
             root.toggle()
         }
     }

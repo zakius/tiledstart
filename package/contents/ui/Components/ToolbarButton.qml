@@ -54,7 +54,6 @@ Item {
         }
         height: parent.width
         color: Kirigami.Theme.highlightColor
-        radius: parent.width
         opacity: mouseArea.containsMouse || root.activeFocus ? 1 : 0
     }
 }

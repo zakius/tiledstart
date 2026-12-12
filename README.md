@@ -14,15 +14,13 @@ Kavinu Nethsara:
 
 Plugin id: `com.github.zakius.tiledstart`.
 
-## Keyboard behaviour to port
+## Search and navigation
 
-What the Tiled Launcher patches do, and this widget should too:
-
-- The menu opens with the tiles focused but no cursor shown, and the app list hidden.
-- Any letter shows the app list and types into the search.
-- The first arrow puts the cursor on the top-left tile.
-- Arrow presses on a focused tile never reach `Grid.qml`, because its `ScrollView` eats them: handle them in
-  `Tile.qml`.
+- Start typing to search. Escape clears a query, then closes Start on the next press.
+- All apps and search cover the left side of the grid. Tiles underneath
+  disappear temporarily so the remaining tiles stay in place.
+- An arrow key enters the grid. Use the arrow keys to move between tiles
+  or press Left from the leftmost tile to return to the open list.
 
 A reinstall of Tiled Launcher wipes the git repo inside its installed folder. The patches are backed up as
 `git format-patch` files in `~/dev/tiledlauncher-patches` (apply with `git am`), except the installed repo's later
@@ -45,6 +43,13 @@ During development, copy the widget straight over and restart plasmashell:
     ./install.sh vivobook   # over ssh
 
 ## Tiles
+
+Right-click empty space and choose **Add Tile**. Choose **Clock** to show local
+time. Right-click a clock and choose **Edit Tile** to change its size, time
+format, seconds, date or background. Each clock has its own settings.
+
+**Delete Tile** offers **Undo** for six seconds. Undo restores the tile
+in its original position if the space is still free.
 
 - Tile coordinates from Tiled Launcher configs port 1:1: both engines use the
   same cell formula (`gridUnit * 2.5 * multiplier`) and the same JSON schema.

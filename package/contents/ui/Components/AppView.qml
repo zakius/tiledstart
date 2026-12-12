@@ -28,58 +28,33 @@ FocusScope {
     // Arrow presses past the first or last row, for a view stacked with others.
     signal exitUp
     signal exitDown
-    // Right in list mode, where a grid would move to the next item.
     signal exitRight
 
     // The model that triggers items. Differs from model when model is a
     // DelegateModel that filters or reorders it.
     property var sourceModel: list.model
-    // Size to the items instead of scrolling, for a view inside a Flickable.
-    property bool fitContent: false
-    implicitHeight: fitContent ? list.contentHeight : 0
-
-    property alias delegate: list.delegate
     property alias model: list.model
-    property alias mouseActive: list.mouseActive
-    // One item per row, for the app list beside the tiles.
-    property bool listMode: false
-    // Read once here for all rows, see AppDelegate.
     readonly property color textColor: Kirigami.Theme.textColor
     // Storage id to icon file, from SearchView.
     property var iconFiles: ({})
     // Rows that take no focus, such as group headings: index => bool.
     property var skip: index => false
-    readonly property int itemWidth: listMode ? root.width : root.width / Math.round(root.width / (Kirigami.Units.gridUnit * 12))
-
-    GridView {
+    ListView {
         id: list
         anchors.fill: parent
-        property bool mouseActive: true
-        cellWidth: root.itemWidth
-        cellHeight: Kirigami.Units.gridUnit * 2 + Kirigami.Units.largeSpacing * (root.listMode ? 2 : 4)
-        clip: true
         focus: true
-        interactive: !root.fitContent
 
-        readonly property int columns: Math.max(1, Math.floor(width / cellWidth))
         Keys.onDownPressed: event => {
-            const next = root.selectable(currentIndex + columns, columns)
+            const next = root.selectable(currentIndex + 1, 1)
             if (next < 0)
                 root.exitDown()
             else
                 currentIndex = next
         }
-        Keys.onRightPressed: event => {
-            if (root.listMode)
-                root.exitRight()
-            else
-                event.accepted = false
-        }
-        Keys.onLeftPressed: event => {
-            event.accepted = root.listMode
-        }
+        Keys.onRightPressed: root.exitRight()
+        Keys.onLeftPressed: event => event.accepted = true
         Keys.onUpPressed: event => {
-            const next = root.selectable(currentIndex - columns, -columns)
+            const next = root.selectable(currentIndex - 1, -1)
             if (next < 0)
                 root.exitUp()
             else
@@ -92,11 +67,11 @@ FocusScope {
             opacity: 0.7
         }
         highlightMoveDuration: 0
+        highlightResizeDuration: 0
         reuseItems: true
         delegate: AppDelegate{
             itemController: root
             small: root.small
-            itemWidth: root.itemWidth
             onToggle: {
                 root.toggle()
             }
@@ -211,7 +186,7 @@ FocusScope {
     }
 
     function focusFirst() {
-        list.currentIndex = Math.max(0, selectable(0, 1))
+        list.currentIndex = selectable(0, 1)
         list.forceActiveFocus()
     }
 
