@@ -1,0 +1,16 @@
+{
+    "name": "Clock",
+    "plugin": "clock",
+    "description": "Show local time with an optional date",
+    "icon": "clock",
+    "main": "ClockTile.qml",
+    "config": "TileConfig.qml",
+    "preferredWidth": 4,
+    "preferredHeight": 2,
+    "defaults": {
+        "use24Hour": true,
+        "showSeconds": false,
+        "showDate": false,
+        "showBackground": false
+    }
+}

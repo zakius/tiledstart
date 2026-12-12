@@ -57,29 +57,4 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         onClicked: root.toggleAppList()
     }
-    Label {
-        id: timeLabel
-        text: Qt.formatDateTime(new Date(), "yyyy-MM-dd hh:mm")
-        anchors {
-            left: parent.left
-            right: parent.right
-            top: parent.top
-            margins: Kirigami.Units.smallSpacing
-        }
-        height: parent.height
-        horizontalAlignment: Qt.AlignHCenter
-        verticalAlignment: Qt.AlignVCenter
-        z: -1
-
-        Timer {
-            repeat: true
-            interval: 10000
-            Component.onCompleted: {
-                start()
-            }
-            onTriggered: {
-                timeLabel.text = Qt.formatDateTime(new Date(), "yyyy-MM-dd hh:mm")
-            }
-        }
-    }
 }
