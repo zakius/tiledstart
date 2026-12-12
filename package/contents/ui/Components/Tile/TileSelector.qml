@@ -105,10 +105,14 @@ Kirigami.Dialog {
 
     readonly property var entries: {
         if (picking === "") {
+            const sorted = root.tiles.slice().sort((a, b) => a.name.localeCompare(b.name))
             return [
                 { kind: "apps", name: i18n("Program"), description: i18n("A tile that opens an app"), icon: "application-x-executable" },
                 { kind: "settings", name: i18n("Settings page"), description: i18n("A tile that opens a System Settings page"), icon: "preferences-system" },
-            ].concat(root.tiles.map(tile => ({ kind: "tile", name: tile.name, description: tile.description, icon: tile.icon, tile: tile })))
+                ...sorted.map(tile => ({
+                    kind: "tile", name: tile.name, description: tile.description, icon: tile.icon, tile: tile
+                }))
+            ]
         }
         const query = Match.fold(filter.text)
         const source = (picking === "apps" ? root.controller.pickableApps : root.controller.pickableSettings) || []
@@ -171,8 +175,8 @@ Kirigami.Dialog {
         ListView {
             id: listView
             Layout.fillWidth: true
-            implicitWidth: Kirigami.Units.gridUnit * 18
-            implicitHeight: Kirigami.Units.gridUnit * 20
+            implicitWidth: Math.min(440, root.parent.width - 4 * Kirigami.Units.gridUnit)
+            implicitHeight: Math.min(Kirigami.Units.gridUnit * 30, root.parent.height * 0.65)
             clip: true
             focus: root.picking === ""
             keyNavigationEnabled: true
@@ -199,13 +203,33 @@ Kirigami.Dialog {
                     visible: del.ListView.isCurrentItem
                     color: Qt.alpha(Kirigami.Theme.highlightColor, 0.3)
                 }
-                Kirigami.IconTitleSubtitle {
+                RowLayout {
                     id: row
                     anchors.fill: parent
                     anchors.margins: Kirigami.Units.smallSpacing
-                    icon.source: del.modelData.icon
-                    title: del.modelData.name
-                    subtitle: del.modelData.description
+                    spacing: Kirigami.Units.largeSpacing
+                    Kirigami.Icon {
+                        Layout.preferredWidth: Kirigami.Units.iconSizes.medium
+                        Layout.preferredHeight: Kirigami.Units.iconSizes.medium
+                        source: del.modelData.icon
+                    }
+                    ColumnLayout {
+                        spacing: 0
+                        PlasmaComponents.Label {
+                            Layout.fillWidth: true
+                            text: del.modelData.name
+                            font.weight: Font.DemiBold
+                            elide: Text.ElideRight
+                        }
+                        PlasmaComponents.Label {
+                            Layout.fillWidth: true
+                            visible: text.length > 0
+                            text: del.modelData.description
+                            font: Kirigami.Theme.smallFont
+                            opacity: 0.8
+                            wrapMode: Text.Wrap
+                        }
+                    }
                 }
             }
         }

@@ -53,7 +53,7 @@ Item {
 
             activeFocusOnTab: true
 
-            color: mouseArea.containsMouse || activeFocus? Kirigami.Theme.highlightColor :Kirigami.Theme.backgroundColor
+            color: mouseArea.containsMouse || activeFocus ? Kirigami.Theme.highlightColor : "transparent"
             Layout.preferredWidth: userIcon.width + userLabel.width + Kirigami.Units.mediumSpacing * 4
             Layout.preferredHeight: userIcon.height + Kirigami.Units.mediumSpacing * 2
 
@@ -107,7 +107,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.margins: Kirigami.Units.mediumSpacing
 
-                color: mouseArea.containsMouse ? Kirigami.Theme.highlightedTextColor :Kirigami.Theme.textColor
+                color: mouseArea.containsMouse || parent.activeFocus ? Kirigami.Theme.highlightedTextColor :Kirigami.Theme.textColor
             }
 
             MouseArea {
