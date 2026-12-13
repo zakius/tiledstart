@@ -279,6 +279,7 @@ Kicker.DashboardWindow {
                                 visible: !root.searching
                                 anchors.fill: parent
                                 model: root.appListShown || root.appsReady ? searchView.appsModel : null
+                                sourceModel: searchView.appsModel
                                 iconFiles: searchView.iconFiles
                                 onAddTile: metadata => tileView.addTile("icon", metadata)
                                 onToggle: root.toggleWindow()

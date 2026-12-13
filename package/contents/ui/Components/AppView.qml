@@ -160,13 +160,15 @@ FocusScope {
         }
     }
 
+    // Reads sourceModel: the list's model can still be null when a tile launches.
     function runApp(url) {
-        for (var i = 0; i < root.model.count; i++) {
-            var modelIndex = root.model.index(i, 0)
-            var favoriteId = root.model.data(modelIndex, Qt.UserRole + 3)
+        const model = root.sourceModel
+        for (var i = 0; i < model.count; i++) {
+            var modelIndex = model.index(i, 0)
+            var favoriteId = model.data(modelIndex, Qt.UserRole + 3)
             if (favoriteId.startsWith("applications:")) favoriteId = favoriteId.replace("applications:", "")
             if (favoriteId == url) {
-                root.model.trigger(i, "", null)
+                model.trigger(i, "", null)
                 return
             }
         }
