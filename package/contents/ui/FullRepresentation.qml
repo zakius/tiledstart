@@ -91,6 +91,9 @@ Kicker.DashboardWindow {
 
     // DashboardWindow.toggle() always opens full screen, over the panels. A
     // maximized frameless window gets the screen minus always-visible panels.
+    // Closing hides, and Escape does too: close() (and toggle()) destroys the
+    // platform window, and the next open waited for the render thread to
+    // build its swapchain and EGL surface again.
     function toggleWindow() {
         if (root.visible) {
             root.hide()
