@@ -32,7 +32,7 @@ Kicker.DashboardWindow {
         if (visible) {
             searchField.text = ""
             appListShown = plasmoid.configuration.showAppList
-            mainItem.forceActiveFocus()
+            menuContent.forceActiveFocus()
         } else {
             tileView.addedTile = null
             searchView.preloadIcons = false
@@ -69,7 +69,7 @@ Kicker.DashboardWindow {
         if (root.searching)
             searchView.forceActiveFocus()
         else if (searchView.activeFocus || (searchField.activeFocus && !root.appListShown))
-            mainItem.forceActiveFocus()
+            menuContent.forceActiveFocus()
         tileView.closeEditor()
         if (expandedView.currentView)
             expandedView.currentView.destroy()
@@ -83,7 +83,7 @@ Kicker.DashboardWindow {
         else if (shown)
             appsView.focusFirst()
         else
-            mainItem.forceActiveFocus()
+            menuContent.forceActiveFocus()
     }
 
     function reloadData() {
@@ -116,7 +116,7 @@ Kicker.DashboardWindow {
     // on every close and shows it on every open, and showing it recomputed
     // the theme colors of every item in the menu, 40% of each open.
     data: Item {
-        id: mainItem
+        id: menuContent
         anchors.fill: parent
         focus: true
 
@@ -164,7 +164,7 @@ Kicker.DashboardWindow {
             } else if ([Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down].includes(event.key)) {
                 // In a freshly opened menu the first arrow puts the cursor on
                 // the top-left tile.
-                if (root.activeFocusItem === mainItem)
+                if (root.activeFocusItem === menuContent)
                     event.accepted = tileView.focusFirstTile(event.key)
             }
         }
