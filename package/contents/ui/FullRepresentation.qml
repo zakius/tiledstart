@@ -48,6 +48,15 @@ Kicker.DashboardWindow {
         function onFrameSwapped() { searchView.preloadIcons = true }
     }
 
+    // The hidden All apps list gets its rows after the menu's first frame,
+    // where building them took a quarter of the first open.
+    property bool appsReady: false
+    property Connections appsLoad: Connections {
+        target: root
+        enabled: !root.appsReady
+        function onFrameSwapped() { root.appsReady = true }
+    }
+
     // Until the search list has rows, each frame offers it some to build.
     property Connections buildAhead: Connections {
         target: root
@@ -263,7 +272,7 @@ Kicker.DashboardWindow {
                                 id: appsView
                                 visible: !root.searching
                                 anchors.fill: parent
-                                model: rootModel.count ? rootModel.modelForRow(0) : null
+                                model: root.appListShown || root.appsReady ? searchView.appsModel : null
                                 iconFiles: searchView.iconFiles
                                 onAddTile: metadata => tileView.addTile("icon", metadata)
                                 onToggle: root.toggleWindow()
@@ -277,7 +286,7 @@ Kicker.DashboardWindow {
                                 opacity: root.searching ? 1 : 0
                                 transform: Translate { x: root.searching ? 0 : -2 * searchView.width }
                                 anchors.fill: parent
-                                appsModel: appsView.model
+                                appsModel: rootModel.count ? rootModel.modelForRow(0) : null
                                 query: searchField.text
                                 showSettings: plasmoid.configuration.searchSettings
                                 onAddTile: metadata => tileView.addTile("icon", metadata)
