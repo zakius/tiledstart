@@ -93,7 +93,7 @@ Kicker.DashboardWindow {
     // maximized frameless window gets the screen minus always-visible panels.
     function toggleWindow() {
         if (root.visible) {
-            root.close()
+            root.hide()
         } else if (plasmoid.configuration.keepPanelVisible) {
             root.showMaximized()
             root.requestActivate()
@@ -140,7 +140,7 @@ Kicker.DashboardWindow {
                 if (root.searching)
                     searchField.clear()
                 else
-                    root.close()
+                    root.hide()
             }
         }
 
