@@ -106,15 +106,13 @@ Kicker.DashboardWindow {
     // RootModel refreshes itself on completion in main.qml.
     Component.onCompleted: {
         kicker.reset.connect(reloadData);
-        // DashboardWindow hides mainItem until the window shows, then shows
-        // it, which recomputes the theme colors of every item in the menu:
-        // a sixth of the first open. Shown now, while the window is still
-        // hidden, that work runs at startup instead.
-        mainItem.visible = true
     }
 
 
-    mainItem: Item {
+    // In data, not DashboardWindow's mainItem: the window hides its mainItem
+    // on every close and shows it on every open, and showing it recomputed
+    // the theme colors of every item in the menu, 40% of each open.
+    data: Item {
         id: mainItem
         anchors.fill: parent
         focus: true
