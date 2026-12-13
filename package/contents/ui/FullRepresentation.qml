@@ -32,7 +32,7 @@ Kicker.DashboardWindow {
         if (visible) {
             searchField.text = ""
             appListShown = plasmoid.configuration.showAppList
-            mainItem.forceActiveFocus()
+            menuContent.forceActiveFocus()
         } else {
             tileView.addedTile = null
             searchView.preloadIcons = false
@@ -48,6 +48,15 @@ Kicker.DashboardWindow {
         function onFrameSwapped() { searchView.preloadIcons = true }
     }
 
+    // The hidden All apps list gets its rows after the menu's first frame,
+    // where building them took a quarter of the first open.
+    property bool appsReady: false
+    property Connections appsLoad: Connections {
+        target: root
+        enabled: !root.appsReady
+        function onFrameSwapped() { root.appsReady = true }
+    }
+
     // Until the search list has rows, each frame offers it some to build.
     property Connections buildAhead: Connections {
         target: root
@@ -60,7 +69,7 @@ Kicker.DashboardWindow {
         if (root.searching)
             searchView.forceActiveFocus()
         else if (searchView.activeFocus || (searchField.activeFocus && !root.appListShown))
-            mainItem.forceActiveFocus()
+            menuContent.forceActiveFocus()
         tileView.closeEditor()
         if (expandedView.currentView)
             expandedView.currentView.destroy()
@@ -74,7 +83,7 @@ Kicker.DashboardWindow {
         else if (shown)
             appsView.focusFirst()
         else
-            mainItem.forceActiveFocus()
+            menuContent.forceActiveFocus()
     }
 
     function reloadData() {
@@ -82,9 +91,12 @@ Kicker.DashboardWindow {
 
     // DashboardWindow.toggle() always opens full screen, over the panels. A
     // maximized frameless window gets the screen minus always-visible panels.
+    // Closing hides, and Escape does too: close() (and toggle()) destroys the
+    // platform window, and the next open waited for the render thread to
+    // build its swapchain and EGL surface again.
     function toggleWindow() {
         if (root.visible) {
-            root.close()
+            root.hide()
         } else if (plasmoid.configuration.keepPanelVisible) {
             root.showMaximized()
             root.requestActivate()
@@ -100,8 +112,11 @@ Kicker.DashboardWindow {
     }
 
 
-    mainItem: Item {
-        id: mainItem
+    // In data, not DashboardWindow's mainItem: the window hides its mainItem
+    // on every close and shows it on every open, and showing it recomputed
+    // the theme colors of every item in the menu, 40% of each open.
+    data: Item {
+        id: menuContent
         anchors.fill: parent
         focus: true
 
@@ -128,7 +143,7 @@ Kicker.DashboardWindow {
                 if (root.searching)
                     searchField.clear()
                 else
-                    root.close()
+                    root.hide()
             }
         }
 
@@ -149,7 +164,7 @@ Kicker.DashboardWindow {
             } else if ([Qt.Key_Left, Qt.Key_Right, Qt.Key_Up, Qt.Key_Down].includes(event.key)) {
                 // In a freshly opened menu the first arrow puts the cursor on
                 // the top-left tile.
-                if (root.activeFocusItem === mainItem)
+                if (root.activeFocusItem === menuContent)
                     event.accepted = tileView.focusFirstTile(event.key)
             }
         }
@@ -263,7 +278,8 @@ Kicker.DashboardWindow {
                                 id: appsView
                                 visible: !root.searching
                                 anchors.fill: parent
-                                model: rootModel.count ? rootModel.modelForRow(0) : null
+                                model: root.appListShown || root.appsReady ? searchView.appsModel : null
+                                sourceModel: searchView.appsModel
                                 iconFiles: searchView.iconFiles
                                 onAddTile: metadata => tileView.addTile("icon", metadata)
                                 onToggle: root.toggleWindow()
@@ -277,7 +293,7 @@ Kicker.DashboardWindow {
                                 opacity: root.searching ? 1 : 0
                                 transform: Translate { x: root.searching ? 0 : -2 * searchView.width }
                                 anchors.fill: parent
-                                appsModel: appsView.model
+                                appsModel: rootModel.count ? rootModel.modelForRow(0) : null
                                 query: searchField.text
                                 showSettings: plasmoid.configuration.searchSettings
                                 onAddTile: metadata => tileView.addTile("icon", metadata)
