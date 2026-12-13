@@ -40,9 +40,10 @@ Item {
         // For backward compatibility with API 0.9
         root.tileData = JSON.parse(root.model.metadata)
 
+        const builtin = tileInfo.path.startsWith(Qt.resolvedUrl("builtin/").toString().replace("file://", ""))
         const tileContent = Qt.createComponent(tileInfo.path + "/" +tileInfo.main)
         if (tileContent.status == Component.Ready) {
-            var intTile = tileContent.createObject(root, {
+            var intTile = tileContent.createObject(builtin ? root : installedTileParent, {
                 metadata: Qt.binding(function() { return root.config }),
                                                    container: root
             } );
@@ -198,6 +199,15 @@ Item {
         mouseArea: mouseArea
         anchors.margins: Kirigami.Units.smallSpacing
         z: 2
+    }
+
+    // The menu's content stays visible while its window is hidden (see
+    // FullRepresentation). Installed tiles may pause on visible, as they could
+    // in the upstream widgets, so their content goes here.
+    Item {
+        id: installedTileParent
+        anchors.fill: parent
+        visible: root.Window.window !== null && root.Window.window.visible
     }
 
 
