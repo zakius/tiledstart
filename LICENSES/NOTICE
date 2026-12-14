@@ -1,12 +1,34 @@
 Tiled Start (https://github.com/zakius/tiledstart) is an independent fork
-maintained by zakius. It includes work by Kavinu Nethsara from Tiled Screen
-2.3 (https://github.com/kavinunethsara/tiledscreen) and Tiled Launcher
-(https://github.com/kavinunethsara/tiledlauncher), including the calendar.
-The fork changes the menu, search, keyboard navigation, tile editing and
-rendering, and adds a clock tile. Development included substantial AI assistance.
-See the source repository for dated changes and individual contributor credits.
+maintained by zakius. It is not affiliated with or endorsed by the authors
+below. The fork changes the menu, search, keyboard navigation, tile editing
+and rendering, and adds a clock tile. Development included substantial AI
+assistance. See the source repository for dated changes.
 
-The main license is LGPL-2.1-or-later. Individual file notices apply, including
-GPL-2.0-or-later for contents/config/config.qml, LGPL-3.0-or-later for the
-brightness and multimedia sources, and the alternative LGPL terms in the
-network and form controls. The LGPL 3 text includes the GPL 3 terms.
+Credits
+
+- Kavinu Nethsara: Tiled Screen 2.3
+  (https://github.com/kavinunethsara/tiledscreen), Tiled Launcher
+  (https://github.com/kavinunethsara/tiledlauncher) and TileComponent
+  (https://github.com/kavinunethsara/TileComponent), on which most of this
+  widget is based, including the tile grid and the calendar.
+- KDE Plasma network applet (plasma-nm) authors Jan Grulich, Marco Martin,
+  Nate Graham, George Vogiatzis, ivan tkachenko and Kai Uwe Broulik: the
+  network tile's connection list.
+- Eike Hein (KDE Kicker): the settings page list.
+- Carl Schwan (KDE Kirigami Addons): the icon form delegate.
+- zayronxio (Plasma.Flex.Hub): the brightness and media tile sources.
+
+Each file's SPDX header names its copyright holders and license.
+
+Licenses
+
+The main license is LGPL-2.1-or-later. Individual file notices apply:
+
+- GPL-2.0-or-later: contents/config/config.qml.
+- LGPL-3.0-or-later: the brightness and media tile sources.
+- LGPL-2.1-only OR LGPL-3.0-only OR LicenseRef-KDE-Accepted-LGPL: the
+  network tile and the icon form delegate.
+
+The LGPL-2.1-or-later and LGPL-3.0-or-later files hold the license texts for
+their "-only" variants too. LGPL 3 builds on GPL 3, so GPL-3.0-or-later.txt
+is included with it.
