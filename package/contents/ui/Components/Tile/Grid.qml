@@ -495,6 +495,8 @@ Item {
     // Without a position, the tile goes to the first spot where it overlaps
     // no other tile, scanning rows top to bottom.
     function addTile(type, metadata, len = 2, breadth = 2, col = -1, row = -1) {
+        len = Math.max(1, len)
+        breadth = Math.max(1, breadth)
         const spot = freeSpot(len, breadth, col, row)
         const index = insertionIndex(spot, itemModel.count)
         itemModel.insert(index, {
