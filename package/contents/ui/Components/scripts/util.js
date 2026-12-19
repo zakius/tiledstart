@@ -27,6 +27,7 @@ class TileData {
 
   set height(value) {
     this.model.tileHeight = value;
+    this.root.controller.updateGrid();
     this.setChange();
   }
 
@@ -36,6 +37,7 @@ class TileData {
 
   set width(value) {
     this.model.tileWidth = value;
+    this.root.controller.updateGrid();
     this.setChange();
   }
 
