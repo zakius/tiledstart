@@ -124,7 +124,7 @@ Item {
             const cell = root.grid.cellAt(root.x, root.y)
             if (cell && (cell.col !== root.model.column || cell.row !== root.model.row)) {
                 if (Utils.moveTiles(controller.itemModel, root.index, root.tileData.grouping, cell.col, cell.row))
-                    controller.updateGrid()
+                    controller.finishMove()
             }
             snapToGrid()
         }
@@ -155,21 +155,6 @@ Item {
 
     // Arrow presses don't reach the grid past its ScrollView.
     Keys.onPressed: event => {
-        if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
-            const tiles = controller.tileItems().sort((a, b) => Utils.readingOrder(a.model, b.model))
-            const step = event.key === Qt.Key_Backtab || (event.modifiers & Qt.ShiftModifier) ? -1 : 1
-            let next = tiles[tiles.indexOf(root) + step]
-            // The Qt focus chain still follows creation order after a drag.
-            if (!next) {
-                next = root.nextItemInFocusChain(step > 0)
-                while (next !== root && tiles.includes(next))
-                    next = next.nextItemInFocusChain(step > 0)
-            }
-            if (next)
-                next.forceActiveFocus()
-            event.accepted = !!next
-            return
-        }
         event.accepted = controller.focusTileInDirection(root, event.key)
         if (!event.accepted && event.key === Qt.Key_Left) {
             controller.exitLeft()

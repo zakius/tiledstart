@@ -352,6 +352,23 @@ Item {
         return tileBody.children.filter(child => child.visible && child.hasOwnProperty("tileData"))
     }
 
+    // Keep Qt's native Tab chain, including controls inside each tile.
+    function insertionIndex(tile, end) {
+        while (end > 0 && Utils.readingOrder(itemModel.get(end - 1), tile) > 0)
+            end--
+        return end
+    }
+
+    function finishMove() {
+        for (let i = 1; i < itemModel.count; i++) {
+            const to = insertionIndex(itemModel.get(i), i)
+            if (to !== i)
+                itemModel.move(i, to, 1)
+        }
+        updateGrid()
+        refreshItems()
+    }
+
     function updateGrid() {
         let rows = 0
         let columns = 0
@@ -479,12 +496,13 @@ Item {
     // no other tile, scanning rows top to bottom.
     function addTile(type, metadata, len = 2, breadth = 2, col = -1, row = -1) {
         const spot = freeSpot(len, breadth, col, row)
-        itemModel.append({
+        const index = insertionIndex(spot, itemModel.count)
+        itemModel.insert(index, {
             grid: grid, controller: root, metadata: JSON.stringify(metadata), plugin: type,
             tileWidth: len, tileHeight: breadth, column: spot.column, row: spot.row,
         })
         updateGrid()
-        revealTile(itemModel.count - 1)
+        revealTile(index)
     }
 
     function freeSpot(len, breadth, preferredCol, preferredRow) {
