@@ -88,8 +88,8 @@ Item {
                     return
                 }
                 if (root.internalTile.activate) {
-                    root.internalTile.activate(mouse)
-                    if (root.toggleOnActivate)
+                    const activated = root.internalTile.activate(mouse)
+                    if (activated !== false && root.toggleOnActivate)
                         controller.toggled()
                 }
                 return;
@@ -158,10 +158,10 @@ Item {
             return
         }
         if (root.internalTile.activate) {
-            root.internalTile.activate({
+            const activated = root.internalTile.activate({
                 button: Qt.LeftButton
             })
-            if (root.toggleOnActivate)
+            if (activated !== false && root.toggleOnActivate)
                 controller.toggled()
         }
     }

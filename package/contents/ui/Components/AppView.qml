@@ -169,9 +169,10 @@ FocusScope {
             if (favoriteId.startsWith("applications:")) favoriteId = favoriteId.replace("applications:", "")
             if (favoriteId == url) {
                 model.trigger(i, "", null)
-                return
+                return true
             }
         }
+        return false
     }
 
     function showContextMenu(item: Item) {
