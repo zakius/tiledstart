@@ -514,6 +514,8 @@ Item {
 
     function parseTileData(data) {
         let tiles = JSON.parse(data)
+        for (const tile of tiles)
+            if (tile.error) console.warn(tile.error)
         root.tiles = tiles.filter((o) => !o.hasOwnProperty("error"))
         root.loadTiles()
     }

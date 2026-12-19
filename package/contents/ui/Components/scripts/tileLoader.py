@@ -49,10 +49,22 @@ def gettiles():
             continue
         for entry in direct:
             if (entry.name == "metadata.json" or entry.name == "tile.json"):
-                metafile = open(entry.path, 'r')
                 try:
-                    metadata = json.loads(metafile.read())
-                except:
+                    with open(entry.path, encoding="utf-8") as metafile:
+                        metadata = json.load(metafile)
+                    if not isinstance(metadata, dict):
+                        raise ValueError("expected an object")
+                    for key in ("name", "plugin", "main"):
+                        if not isinstance(metadata.get(key), str) or not metadata[key]:
+                            raise ValueError(f"invalid {key}")
+                    if not isinstance(metadata.setdefault("defaults", {}), dict):
+                        raise ValueError("invalid defaults")
+                    for key in ("preferredWidth", "preferredHeight"):
+                        size = metadata.setdefault(key, 2)
+                        if type(size) is not int or size < 1:
+                            raise ValueError(f"invalid {key}")
+                except (OSError, ValueError, RecursionError) as exc:
+                    tiles.append({"error": f"{entry.path}: {exc}"})
                     continue
                 if metadata.get('plugin') in seen:
                     continue
