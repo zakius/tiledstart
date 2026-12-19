@@ -5,6 +5,7 @@ import zipfile
 import sys
 import os
 import json
+from tileMetadata import validate
 
 if (len(sys.argv) != 2):
     print("ZipFile location required.")
@@ -22,24 +23,13 @@ def mkdir(path):
         return
 
 with zipfile.ZipFile(sys.argv[1]) as package:
-    data = {}
     try:
-        if "metadata.json" in package.namelist():
-            with package.open("metadata.json") as metadata:
-                data = json.loads(metadata.read())
-                if not ('name' in data and 'plugin' in data):
-                    print("Not a valid tile archive.")
-                    exit()
-        else:
-            with package.open("tile.json") as metadata:
-                data = json.loads(metadata.read())
-                if not ('name' in data and 'plugin' in data):
-                    print("Not a valid tile archive.")
-                    exit()
-
-    except:
-        print("Not a valid tile archive.")
-        exit()
+        name = "metadata.json" if "metadata.json" in package.namelist() else "tile.json"
+        data = json.loads(package.read(name))
+        validate(data)
+    except (KeyError, ValueError, RecursionError) as exc:
+        print(f"Invalid tile archive: {exc}")
+        sys.exit(1)
     tileroot = get_tile_path(data['plugin'])
     mkdir(tileroot)
     package.extractall(tileroot)

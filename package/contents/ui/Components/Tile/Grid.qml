@@ -544,7 +544,7 @@ Item {
     function getTiles() {
         const script = Utils.localArgument(Qt.resolvedUrl("../scripts/tileLoader.py"))
         const builtins = Utils.localArgument(Qt.resolvedUrl("./builtin/"))
-        executable.exec("python3 " + script + " " + builtins)
+        executable.exec("python3 -B " + script + " " + builtins)
     }
 
     function parseTileData(data) {

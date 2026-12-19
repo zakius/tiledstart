@@ -6,6 +6,7 @@
 import os as os
 import sys as sys
 import json as json
+from tileMetadata import validate
 
 def error(error):
     print(json.dumps({'error': error}, indent=4))
@@ -52,17 +53,7 @@ def gettiles():
                 try:
                     with open(entry.path, encoding="utf-8") as metafile:
                         metadata = json.load(metafile)
-                    if not isinstance(metadata, dict):
-                        raise ValueError("expected an object")
-                    for key in ("name", "plugin", "main"):
-                        if not isinstance(metadata.get(key), str) or not metadata[key]:
-                            raise ValueError(f"invalid {key}")
-                    if not isinstance(metadata.setdefault("defaults", {}), dict):
-                        raise ValueError("invalid defaults")
-                    for key in ("preferredWidth", "preferredHeight"):
-                        size = metadata.setdefault(key, 2)
-                        if type(size) is not int or size < 1:
-                            raise ValueError(f"invalid {key}")
+                    validate(metadata)
                 except (OSError, ValueError, RecursionError) as exc:
                     tiles.append({"error": f"{entry.path}: {exc}"})
                     continue

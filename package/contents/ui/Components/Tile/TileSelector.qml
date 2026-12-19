@@ -49,7 +49,7 @@ Kirigami.Dialog {
 
         function install(file) {
             const script = Utils.localArgument(Qt.resolvedUrl("../scripts/tileInstaller.py"))
-            root.installer.connectSource("python3 " + script + " " + Utils.localArgument(file))
+            root.installer.connectSource("python3 -B " + script + " " + Utils.localArgument(file))
         }
     }
 
