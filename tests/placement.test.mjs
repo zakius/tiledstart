@@ -19,3 +19,19 @@ assert.deepEqual(tiles, [tile(2, 0), tile(2, 2), tile(4, 2)]);
 assert.equal(ctx.fits(model, 2, 0, 2, 3, new Set([0])), false);
 assert.deepEqual([tile(0, 2), tile(12, 1)].sort(ctx.readingOrder), [tile(12, 1), tile(0, 2)]);
 assert.equal(ctx.localArgument("file:///My%20Tiles/Jack%27s%20%231.zip"), "'/My Tiles/Jack'\\''s #1.zip'");
+
+const TileData = vm.runInContext("TileData", ctx);
+const saved = { ...tile(0, 0), tileWidth: 5, tileHeight: 5, metadata: "{}" };
+const config = new TileData({
+  model: saved, index: 0,
+  controller: { itemModel: model, updateGrid() {}, reportBlocked() {} },
+  configChanged() {},
+}, {});
+config.width = 4;
+config.height = 4;
+assert.equal(saved.tileWidth, 4);
+assert.equal(saved.tileHeight, 4);
+config.width = 5;
+config.height = 5;
+assert.equal(saved.tileWidth, 4);
+assert.equal(saved.tileHeight, 4);

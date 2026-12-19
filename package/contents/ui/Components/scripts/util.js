@@ -27,7 +27,7 @@ class TileData {
 
   set height(value) {
     if (value === this.height) return;
-    if (!fits(this.root.controller.itemModel, this.model.column, this.model.row,
+    if (value > this.height && !fits(this.root.controller.itemModel, this.model.column, this.model.row,
               this.width, value, new Set([this.root.index]))) {
       this.root.configChanged();
       return;
@@ -43,7 +43,7 @@ class TileData {
 
   set width(value) {
     if (value === this.width) return;
-    if (!fits(this.root.controller.itemModel, this.model.column, this.model.row,
+    if (value > this.width && !fits(this.root.controller.itemModel, this.model.column, this.model.row,
               value, this.height, new Set([this.root.index]))) {
       this.root.configChanged();
       return;
