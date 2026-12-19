@@ -79,7 +79,7 @@
       <default>true</default>
     </entry>
     <entry name="showAppList" type="Bool">
-      <default>false</default>
+      <default>true</default>
     </entry>
     <entry name="keepPanelVisible" type="Bool">
       <default>true</default>
