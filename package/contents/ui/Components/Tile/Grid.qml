@@ -372,10 +372,19 @@ Item {
         addedTile = tileRepeater.itemAt(index)
         if (!addedTile)
             return
-        const top = addedTile.y
-        const bottom = top + addedTile.height
-        if (top < scroll.contentY || bottom > scroll.contentY + scroll.height)
-            scroll.contentY = Math.min(top, Math.max(0, scroll.contentHeight - scroll.height))
+        ensureVisible(addedTile)
+    }
+
+    function ensureVisible(tile) {
+        const left = scroll.contentX + root.paneWidth
+        if (tile.x < left || tile.width > scroll.width - root.paneWidth)
+            scroll.contentX = Math.max(0, tile.x - root.paneWidth)
+        else if (tile.x + tile.width > scroll.contentX + scroll.width)
+            scroll.contentX = tile.x + tile.width - scroll.width
+        if (tile.y < scroll.contentY || tile.height > scroll.height)
+            scroll.contentY = tile.y
+        else if (tile.y + tile.height > scroll.contentY + scroll.height)
+            scroll.contentY = tile.y + tile.height - scroll.height
     }
 
     Rectangle {

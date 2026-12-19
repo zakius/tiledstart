@@ -32,6 +32,7 @@ Item {
     z: 1000
 
     activeFocusOnTab: true
+    onActiveFocusChanged: if (activeFocus) controller.ensureVisible(root)
 
     Component.onCompleted: {
         let tileInfo = controller.tiles.find((tile) => tile.plugin == root.model.plugin)
