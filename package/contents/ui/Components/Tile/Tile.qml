@@ -136,6 +136,15 @@ Item {
 
     // Arrow presses don't reach the grid past its ScrollView.
     Keys.onPressed: event => {
+        if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
+            const tiles = controller.tileItems().sort((a, b) => Utils.readingOrder(a.model, b.model))
+            const step = event.key === Qt.Key_Backtab || (event.modifiers & Qt.ShiftModifier) ? -1 : 1
+            const next = tiles[tiles.indexOf(root) + step]
+            if (next)
+                next.forceActiveFocus()
+            event.accepted = !!next
+            return
+        }
         event.accepted = controller.focusTileInDirection(root, event.key)
         if (!event.accepted && event.key === Qt.Key_Left) {
             controller.exitLeft()

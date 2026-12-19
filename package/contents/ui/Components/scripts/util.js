@@ -126,3 +126,7 @@ function moveTiles(model, index, grouping, column, row) {
   }
   return true;
 }
+
+function readingOrder(a, b) {
+  return a.row - b.row || a.column - b.column;
+}
