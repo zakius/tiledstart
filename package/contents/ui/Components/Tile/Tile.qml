@@ -158,7 +158,13 @@ Item {
         if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
             const tiles = controller.tileItems().sort((a, b) => Utils.readingOrder(a.model, b.model))
             const step = event.key === Qt.Key_Backtab || (event.modifiers & Qt.ShiftModifier) ? -1 : 1
-            const next = tiles[tiles.indexOf(root) + step]
+            let next = tiles[tiles.indexOf(root) + step]
+            // The Qt focus chain still follows creation order after a drag.
+            if (!next) {
+                next = root.nextItemInFocusChain(step > 0)
+                while (next !== root && tiles.includes(next))
+                    next = next.nextItemInFocusChain(step > 0)
+            }
             if (next)
                 next.forceActiveFocus()
             event.accepted = !!next
