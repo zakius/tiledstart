@@ -24,6 +24,8 @@ Item {
 
     property double gridHeight: grid.implicitHeight
     property int minRows: 0
+    property int minColumns: 0
+    readonly property real scrollX: scroll.contentX
     property int count: 0
 
 
@@ -143,6 +145,13 @@ Item {
             contentWidth: grid.implicitWidth
             contentHeight: grid.implicitHeight
             ScrollBar.vertical: scrollBar.item
+            ScrollBar.horizontal: horizontalBar.item
+
+            Loader {
+                id: horizontalBar
+                active: !root.invisibleScrollbars && scroll.contentWidth > scroll.width
+                sourceComponent: ScrollBar { parent: scroll }
+            }
 
             function getNewIndex(): int {
                 root.count += 1
@@ -154,7 +163,7 @@ Item {
             // on the first open.
             Item {
                 id: grid
-                readonly property int columns: Math.floor(scroll.width / root.cellSize)
+                readonly property int columns: Math.max(root.minColumns, Math.floor(scroll.width / root.cellSize))
                 readonly property int rows: Math.floor(Math.max(scroll.height / root.cellSize, root.minRows))
                 // The cell under a dragged tile, or null.
                 property var current: null
@@ -210,7 +219,7 @@ Item {
                     model: root.itemModel
                     delegate: Tile {
                         // Hide whole tiles under the app pane without moving the others.
-                        visible: !root.paneWidth || model.column * root.cellSize >= root.paneWidth
+                        visible: !root.paneWidth || model.column * root.cellSize - root.scrollX >= root.paneWidth
                     }
                 }
             }
@@ -296,7 +305,6 @@ Item {
                 tiles: Qt.binding(() => root.tiles),
                 controller: root,
             })
-            tileSelector.getTiles.connect(root.getTiles)
         }
         tileSelector.position = position
         tileSelector.open()
@@ -344,13 +352,33 @@ Item {
         return tileBody.children.filter(child => child.visible && child.hasOwnProperty("tileData"))
     }
 
+    // Keep Qt's native Tab chain, including controls inside each tile.
+    function insertionIndex(tile, end) {
+        while (end > 0 && Utils.readingOrder(itemModel.get(end - 1), tile) > 0)
+            end--
+        return end
+    }
+
+    function finishMove() {
+        for (let i = 1; i < itemModel.count; i++) {
+            const to = insertionIndex(itemModel.get(i), i)
+            if (to !== i)
+                itemModel.move(i, to, 1)
+        }
+        updateGrid()
+        refreshItems()
+    }
+
     function updateGrid() {
         let rows = 0
+        let columns = 0
         for (let i = 0; i < itemModel.count; i++) {
             const item = itemModel.get(i)
+            columns = Math.max(columns, item.column + item.tileWidth)
             rows = Math.max(rows, item.row + item.tileHeight + 1)
         }
         minRows = rows
+        minColumns = columns
     }
 
     property Item addedTile: null
@@ -360,21 +388,46 @@ Item {
         addedTile = tileRepeater.itemAt(index)
         if (!addedTile)
             return
-        const top = addedTile.y
-        const bottom = top + addedTile.height
-        if (top < scroll.contentY || bottom > scroll.contentY + scroll.height)
-            scroll.contentY = Math.min(top, Math.max(0, scroll.contentHeight - scroll.height))
+        ensureVisible(addedTile)
+    }
+
+    function ensureVisible(tile) {
+        const left = scroll.contentX + root.paneWidth
+        if (tile.x < left || tile.width > scroll.width - root.paneWidth)
+            scroll.contentX = Math.max(0, tile.x - root.paneWidth)
+        else if (tile.x + tile.width > scroll.contentX + scroll.width)
+            scroll.contentX = tile.x + tile.width - scroll.width
+        if (tile.y < scroll.contentY || tile.height > scroll.height)
+            scroll.contentY = tile.y
+        else if (tile.y + tile.height > scroll.contentY + scroll.height)
+            scroll.contentY = tile.y + tile.height - scroll.height
     }
 
     Rectangle {
         visible: root.addedTile !== null
-        x: root.addedTile ? root.addedTile.x : 0
+        x: root.addedTile ? root.addedTile.x - scroll.contentX : 0
         y: root.addedTile ? root.addedTile.y - scroll.contentY : 0
         width: root.addedTile ? root.addedTile.width : 0
         height: root.addedTile ? root.addedTile.height : 0
         color: "transparent"
         border.width: 2
         border.color: Kirigami.Theme.highlightColor
+    }
+
+    function reportBlocked() {
+        blockedTimer.restart()
+    }
+
+    Timer { id: blockedTimer; interval: 2500 }
+    Loader {
+        anchors.top: parent.top
+        anchors.horizontalCenter: parent.horizontalCenter
+        active: blockedTimer.running
+        sourceComponent: PlasmaComponents.Label {
+            padding: Kirigami.Units.largeSpacing
+            text: i18n("Another tile is in the way.")
+            background: Rectangle { color: Kirigami.Theme.backgroundColor }
+        }
     }
 
     property var deleted: []
@@ -458,32 +511,27 @@ Item {
     // Without a position, the tile goes to the first spot where it overlaps
     // no other tile, scanning rows top to bottom.
     function addTile(type, metadata, len = 2, breadth = 2, col = -1, row = -1) {
+        len = Math.max(1, len)
+        breadth = Math.max(1, breadth)
         const spot = freeSpot(len, breadth, col, row)
-        itemModel.append({
+        const index = insertionIndex(spot, itemModel.count)
+        itemModel.insert(index, {
             grid: grid, controller: root, metadata: JSON.stringify(metadata), plugin: type,
             tileWidth: len, tileHeight: breadth, column: spot.column, row: spot.row,
         })
         updateGrid()
-        revealTile(itemModel.count - 1)
+        revealTile(index)
     }
 
     function freeSpot(len, breadth, preferredCol, preferredRow) {
         const columns = Math.max(len, grid.columns)
-        const overlaps = (col, row) => {
-            for (let i = 0; i < itemModel.count; i++) {
-                const t = itemModel.get(i)
-                if (col < t.column + t.tileWidth && t.column < col + len &&
-                    row < t.row + t.tileHeight && t.row < row + breadth)
-                    return true
-            }
-            return false
-        }
+        const available = (col, row) => Utils.fits(itemModel, col, row, len, breadth)
         if (preferredCol >= 0 && preferredCol + len <= columns && preferredRow >= 0 &&
-                !overlaps(preferredCol, preferredRow))
+                available(preferredCol, preferredRow))
             return { column: preferredCol, row: preferredRow }
         for (let row = 0; ; row++) {
             for (let col = 0; col + len <= columns; col++) {
-                if (!overlaps(col, row))
+                if (available(col, row))
                     return { column: col, row: row }
             }
         }
@@ -494,13 +542,15 @@ Item {
     }
 
     function getTiles() {
-        const scriptUrl = Qt.resolvedUrl("../scripts/tileLoader.py").toString().replace("file://", "")
-        const builtinsUrl = Qt.resolvedUrl("./builtin/").toString().replace("file://", "")
-        executable.exec("python3 "+"'"+scriptUrl+"'"+" '"+builtinsUrl+"' ");
+        const script = Utils.localArgument(Qt.resolvedUrl("../scripts/tileLoader.py"))
+        const builtins = Utils.localArgument(Qt.resolvedUrl("./builtin/"))
+        executable.exec("python3 -B " + script + " " + builtins)
     }
 
     function parseTileData(data) {
         let tiles = JSON.parse(data)
+        for (const tile of tiles)
+            if (tile.error) console.warn(tile.error)
         root.tiles = tiles.filter((o) => !o.hasOwnProperty("error"))
         root.loadTiles()
     }
@@ -510,8 +560,7 @@ Item {
         itemModel.clear()
 
         var items = JSON.parse(plasmoid.configuration.tiles);
-        // HACK tiles needs to be sorted so they have proper tab order
-        items = items.sort((a,b) => parseInt(a.row.toString() + a.column.toString()) - parseInt(b.row.toString() + b.column.toString()))
+        items.sort(Utils.readingOrder)
 
         items.forEach((item) => {
             itemModel.append({ grid: grid, controller: root, metadata: JSON.stringify(item.metadata), plugin: item.plugin, tileWidth: item.tileWidth, tileHeight: item.tileHeight, column: item.column, row: item.row });

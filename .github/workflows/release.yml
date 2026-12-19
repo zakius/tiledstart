@@ -27,6 +27,8 @@ jobs:
         run: |
           node tests/match.test.mjs
           node tests/nearest-in-direction.test.mjs
+          node tests/placement.test.mjs
+          python3 tests/tile-loader.py
 
       - name: Package
         run: |

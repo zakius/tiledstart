@@ -36,8 +36,10 @@ Rectangle {
     }
 
     function activate() {
-        if (metadata.actionType === 0)
-            container.controller.appsView.runApp(root.metadata.action)
+        if (metadata.actionType === 0 && !container.controller.appsView.runApp(root.metadata.action)) {
+            container.controller.showError(i18n("%1 is unavailable. Edit or delete this tile.", metadata.name))
+            return false
+        }
         if (metadata.actionType === 1)
             executable.exec(root.metadata.action)
     }

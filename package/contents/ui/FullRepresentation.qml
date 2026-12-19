@@ -108,6 +108,8 @@ Kicker.DashboardWindow {
 
     // RootModel refreshes itself on completion in main.qml.
     Component.onCompleted: {
+        if (plasmoid.configuration.firstRun)
+            plasmoid.configuration.showAppList = false
         kicker.reset.connect(reloadData);
     }
 
@@ -197,7 +199,7 @@ Kicker.DashboardWindow {
             anchors.fill: parent
             visible: plasmoid.configuration.firstRun
             active: plasmoid.configuration.firstRun
-            sourceComponent: Tutorial.Guide{}
+            sourceComponent: Tutorial.Guide { launcher: appsView }
         }
 
         ColumnLayout{

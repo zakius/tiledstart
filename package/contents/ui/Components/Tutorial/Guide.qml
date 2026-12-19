@@ -5,6 +5,7 @@ import QtQuick.Controls as Controls
 
 Item {
   id: guide
+  required property var launcher
   anchors.fill: parent
   visible: plasmoid.configuration.firstRun
 
@@ -45,7 +46,7 @@ Item {
           if (previous) {
             const item = Qt.createComponent(previous + ".qml");
             if (item.status === Component.Ready) {
-              guide.current = item.createObject(container, {})
+              guide.current = item.createObject(container, { launcher: guide.launcher })
             }
           }
       }
@@ -76,7 +77,7 @@ Item {
       if (next) {
         const item = Qt.createComponent(next + ".qml");
         if (item.status === Component.Ready) {
-          guide.current = item.createObject(container, {})
+          guide.current = item.createObject(container, { launcher: guide.launcher })
         }
       }
   }

@@ -6,6 +6,7 @@
 import os as os
 import sys as sys
 import json as json
+from tileMetadata import validate
 
 def error(error):
     print(json.dumps({'error': error}, indent=4))
@@ -49,10 +50,12 @@ def gettiles():
             continue
         for entry in direct:
             if (entry.name == "metadata.json" or entry.name == "tile.json"):
-                metafile = open(entry.path, 'r')
                 try:
-                    metadata = json.loads(metafile.read())
-                except:
+                    with open(entry.path, encoding="utf-8") as metafile:
+                        metadata = json.load(metafile)
+                    validate(metadata)
+                except (OSError, ValueError, RecursionError) as exc:
+                    tiles.append({"error": f"{entry.path}: {exc}"})
                     continue
                 if metadata.get('plugin') in seen:
                     continue
