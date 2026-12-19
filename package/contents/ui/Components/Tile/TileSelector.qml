@@ -13,6 +13,7 @@ import QtQuick.Controls as QQC2
 import QtQuick.Dialogs
 import org.kde.plasma.plasma5support as Plasma5Support
 import "../scripts/match.js" as Match
+import "../scripts/util.js" as Utils
 
 pragma ComponentBehavior: Bound
 
@@ -26,7 +27,6 @@ Kirigami.Dialog {
     required property var controller
     property point position: Qt.point(0, 0)
 
-    signal getTiles
 
     property var installer: Plasma5Support.DataSource {
         engine: "executable"
@@ -48,10 +48,8 @@ Kirigami.Dialog {
         }
 
         function install(file) {
-            const scriptUrl = Qt.resolvedUrl("../scripts/tileInstaller.py").toString().replace("file://", "")
-            let path = file.replace("file://", "")
-            root.installer.connectSource("python3 '" + scriptUrl+ "' '"+path+"'")
-            root.getTiles()
+            const script = Utils.localArgument(Qt.resolvedUrl("../scripts/tileInstaller.py"))
+            root.installer.connectSource("python3 " + script + " " + Utils.localArgument(file))
         }
     }
 

@@ -18,3 +18,4 @@ assert.equal(ctx.moveTiles(model, 0, true, 2, 0), true);
 assert.deepEqual(tiles, [tile(2, 0), tile(2, 2), tile(4, 2)]);
 assert.equal(ctx.fits(model, 2, 0, 2, 3, new Set([0])), false);
 assert.deepEqual([tile(0, 2), tile(12, 1)].sort(ctx.readingOrder), [tile(12, 1), tile(0, 2)]);
+assert.equal(ctx.localArgument("file:///My%20Tiles/Jack%27s%20%231.zip"), "'/My Tiles/Jack'\\''s #1.zip'");

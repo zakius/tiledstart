@@ -305,7 +305,6 @@ Item {
                 tiles: Qt.binding(() => root.tiles),
                 controller: root,
             })
-            tileSelector.getTiles.connect(root.getTiles)
         }
         tileSelector.position = position
         tileSelector.open()
@@ -507,9 +506,9 @@ Item {
     }
 
     function getTiles() {
-        const scriptUrl = Qt.resolvedUrl("../scripts/tileLoader.py").toString().replace("file://", "")
-        const builtinsUrl = Qt.resolvedUrl("./builtin/").toString().replace("file://", "")
-        executable.exec("python3 "+"'"+scriptUrl+"'"+" '"+builtinsUrl+"' ");
+        const script = Utils.localArgument(Qt.resolvedUrl("../scripts/tileLoader.py"))
+        const builtins = Utils.localArgument(Qt.resolvedUrl("./builtin/"))
+        executable.exec("python3 " + script + " " + builtins)
     }
 
     function parseTileData(data) {

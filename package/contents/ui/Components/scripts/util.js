@@ -130,3 +130,8 @@ function moveTiles(model, index, grouping, column, row) {
 function readingOrder(a, b) {
   return a.row - b.row || a.column - b.column;
 }
+
+function localArgument(url) {
+  const path = decodeURIComponent(url.toString().replace(/^file:\/\//, ""));
+  return "'" + path.replace(/'/g, "'\\''") + "'";
+}
