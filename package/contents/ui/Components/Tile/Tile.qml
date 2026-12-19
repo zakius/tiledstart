@@ -20,7 +20,20 @@ Item {
 
     property variant config: null
     property variant tileData: ({})
-    property QtObject internalTile: Item{}
+    property QtObject internalTile: null
+
+    Loader {
+        anchors.fill: parent
+        anchors.margins: Kirigami.Units.smallSpacing
+        active: root.unavailable
+        sourceComponent: PlasmaComponents.Label {
+            text: i18n("Unavailable: %1", root.model.plugin)
+            wrapMode: Text.WrapAnywhere
+            clip: true
+            background: Rectangle { color: Kirigami.Theme.backgroundColor }
+        }
+    }
+    property bool unavailable: false
 
     property alias hover: mouseArea.containsMouse
 
@@ -36,6 +49,10 @@ Item {
 
     Component.onCompleted: {
         let tileInfo = controller.tiles.find((tile) => tile.plugin == root.model.plugin)
+        if (!tileInfo) {
+            unavailable = true
+            return
+        }
         root.config = new Utils.TileData(root, tileInfo.defaults)
 
         // For backward compatibility with API 0.9
@@ -49,7 +66,9 @@ Item {
                                                    container: root
             } );
             internalTile = intTile
+            unavailable = !intTile
         } else {
+            unavailable = true
             console.error("Error loading tile", root.model.plugin , " :", tileContent.errorString());
         }
 
@@ -87,7 +106,7 @@ Item {
                     root.openEditor();
                     return
                 }
-                if (root.internalTile.activate) {
+                if (root.internalTile?.activate) {
                     const activated = root.internalTile.activate(mouse)
                     if (activated !== false && root.toggleOnActivate)
                         controller.toggled()
@@ -157,7 +176,7 @@ Item {
             root.openEditor();
             return
         }
-        if (root.internalTile.activate) {
+        if (root.internalTile?.activate) {
             const activated = root.internalTile.activate({
                 button: Qt.LeftButton
             })
@@ -202,6 +221,10 @@ Item {
 
 
     function openEditor() {
+        if (unavailable) {
+            controller.showError(i18n("Reinstall %1 or delete this tile.", model.plugin))
+            return
+        }
         const tileInfo = controller.tiles.find((tile) => tile.plugin == root.model.plugin)
         var conf = Qt.createComponent(tileInfo.path + "/" + tileInfo.config);
         if (conf.status === Component.Ready) {
