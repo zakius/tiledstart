@@ -31,20 +31,7 @@ Page {
     Layout.fillWidth: true
 
     Tile.Grid {
-      property variant appsView: {
-        return ({
-          runApp: (url) => {
-            for (var i = 0; i < appsModel.count; i++) {
-              var modelIndex = appsModel.index(i, 0)
-              var favoriteId = appsModel.data(modelIndex, Qt.UserRole + 3)
-              if (favoriteId == url) {
-                appsModel.trigger(i, "", null)
-                return
-              }
-            }
-          }
-        })
-      }
+      property var appsView: root.launcher
     }
   }
 }

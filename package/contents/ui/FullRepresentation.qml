@@ -199,7 +199,7 @@ Kicker.DashboardWindow {
             anchors.fill: parent
             visible: plasmoid.configuration.firstRun
             active: plasmoid.configuration.firstRun
-            sourceComponent: Tutorial.Guide{}
+            sourceComponent: Tutorial.Guide { launcher: appsView }
         }
 
         ColumnLayout{
