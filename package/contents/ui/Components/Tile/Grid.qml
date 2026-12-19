@@ -414,6 +414,22 @@ Item {
         border.color: Kirigami.Theme.highlightColor
     }
 
+    function reportBlocked() {
+        blockedTimer.restart()
+    }
+
+    Timer { id: blockedTimer; interval: 2500 }
+    Loader {
+        anchors.top: parent.top
+        anchors.horizontalCenter: parent.horizontalCenter
+        active: blockedTimer.running
+        sourceComponent: PlasmaComponents.Label {
+            padding: Kirigami.Units.largeSpacing
+            text: i18n("Another tile is in the way.")
+            background: Rectangle { color: Kirigami.Theme.backgroundColor }
+        }
+    }
+
     property var deleted: []
 
     function deleteTile(index) {

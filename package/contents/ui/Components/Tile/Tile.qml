@@ -125,6 +125,8 @@ Item {
             if (cell && (cell.col !== root.model.column || cell.row !== root.model.row)) {
                 if (Utils.moveTiles(controller.itemModel, root.index, root.tileData.grouping, cell.col, cell.row))
                     controller.finishMove()
+                else
+                    controller.reportBlocked()
             }
             snapToGrid()
         }
