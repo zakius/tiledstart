@@ -24,6 +24,8 @@ Item {
 
     property double gridHeight: grid.implicitHeight
     property int minRows: 0
+    property int minColumns: 0
+    readonly property real scrollX: scroll.contentX
     property int count: 0
 
 
@@ -143,6 +145,13 @@ Item {
             contentWidth: grid.implicitWidth
             contentHeight: grid.implicitHeight
             ScrollBar.vertical: scrollBar.item
+            ScrollBar.horizontal: horizontalBar.item
+
+            Loader {
+                id: horizontalBar
+                active: !root.invisibleScrollbars && scroll.contentWidth > scroll.width
+                sourceComponent: ScrollBar { parent: scroll }
+            }
 
             function getNewIndex(): int {
                 root.count += 1
@@ -154,7 +163,7 @@ Item {
             // on the first open.
             Item {
                 id: grid
-                readonly property int columns: Math.floor(scroll.width / root.cellSize)
+                readonly property int columns: Math.max(root.minColumns, Math.floor(scroll.width / root.cellSize))
                 readonly property int rows: Math.floor(Math.max(scroll.height / root.cellSize, root.minRows))
                 // The cell under a dragged tile, or null.
                 property var current: null
@@ -210,7 +219,7 @@ Item {
                     model: root.itemModel
                     delegate: Tile {
                         // Hide whole tiles under the app pane without moving the others.
-                        visible: !root.paneWidth || model.column * root.cellSize >= root.paneWidth
+                        visible: !root.paneWidth || model.column * root.cellSize - root.scrollX >= root.paneWidth
                     }
                 }
             }
@@ -346,11 +355,14 @@ Item {
 
     function updateGrid() {
         let rows = 0
+        let columns = 0
         for (let i = 0; i < itemModel.count; i++) {
             const item = itemModel.get(i)
+            columns = Math.max(columns, item.column + item.tileWidth)
             rows = Math.max(rows, item.row + item.tileHeight + 1)
         }
         minRows = rows
+        minColumns = columns
     }
 
     property Item addedTile: null
@@ -368,7 +380,7 @@ Item {
 
     Rectangle {
         visible: root.addedTile !== null
-        x: root.addedTile ? root.addedTile.x : 0
+        x: root.addedTile ? root.addedTile.x - scroll.contentX : 0
         y: root.addedTile ? root.addedTile.y - scroll.contentY : 0
         width: root.addedTile ? root.addedTile.width : 0
         height: root.addedTile ? root.addedTile.height : 0
