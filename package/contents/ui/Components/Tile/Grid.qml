@@ -490,21 +490,13 @@ Item {
 
     function freeSpot(len, breadth, preferredCol, preferredRow) {
         const columns = Math.max(len, grid.columns)
-        const overlaps = (col, row) => {
-            for (let i = 0; i < itemModel.count; i++) {
-                const t = itemModel.get(i)
-                if (col < t.column + t.tileWidth && t.column < col + len &&
-                    row < t.row + t.tileHeight && t.row < row + breadth)
-                    return true
-            }
-            return false
-        }
+        const available = (col, row) => Utils.fits(itemModel, col, row, len, breadth)
         if (preferredCol >= 0 && preferredCol + len <= columns && preferredRow >= 0 &&
-                !overlaps(preferredCol, preferredRow))
+                available(preferredCol, preferredRow))
             return { column: preferredCol, row: preferredRow }
         for (let row = 0; ; row++) {
             for (let col = 0; col + len <= columns; col++) {
-                if (!overlaps(col, row))
+                if (available(col, row))
                     return { column: col, row: row }
             }
         }

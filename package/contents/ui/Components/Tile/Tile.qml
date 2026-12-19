@@ -102,45 +102,20 @@ Item {
 
         onReleased: function(mouse) {
             root.grid.current = null
-            var loc = grid.mapFromItem(root.controller.tileContainer, root.x, root.y)
-            var item = grid.cellAt(loc.x, loc.y)
-
-            // Need to reset row and column ensure that position will be updated
-            var col = root.model.column;
-            var row = root.model.row;
-            root.model.column = -1
-            root.model.row = -1
-
-            // Only move or activate if on a valid tile block
-            if (item) {
-                root.model.column = item.col
-                root.model.row = item.row
-
-                // Move items below the tile if it's a grouping tile
-                if ( root.tileData.hasOwnProperty("grouping") && root.tileData.grouping ) {
-                    // 'grouping' is treated as a special metadata to signal that the tile is a Groouping tile
-                    for (let i =0; i < controller.itemModel.count; i++) {
-                        if (root.index  == i) continue // Skip if its the same tile
-
-                            let tempElem = controller.itemModel.get(i)
-                            let verticallyInside = tempElem.row >= row + root.model.tileHeight
-                            let horizontallyInside = tempElem.column >= col && tempElem.column < col + root.model.tileWidth
-
-                            if (verticallyInside && horizontallyInside) {
-                                controller.itemModel.get(i).row += (root.model.row - row)
-                                controller.itemModel.get(i).column += (root.model.column - col)
-                            }
-                    }
-                }
-            } else {
-                // Reset the position if not in a valid grid cell
-                root.model.column = col;
-                root.model.row = row;
+            const cell = root.grid.cellAt(root.x, root.y)
+            if (cell && (cell.col !== root.model.column || cell.row !== root.model.row)) {
+                if (Utils.moveTiles(controller.itemModel, root.index, root.tileData.grouping, cell.col, cell.row))
+                    controller.updateGrid()
             }
-
-
-            controller.updateGrid();
+            snapToGrid()
         }
+
+        function snapToGrid() {
+            root.x = Qt.binding(() => root.model.column * controller.cellSize)
+            root.y = Qt.binding(() => root.model.row * controller.cellSize)
+        }
+
+        onCanceled: snapToGrid()
 
         drag.onActiveChanged:  {
             if (mouseArea.drag.active)

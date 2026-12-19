@@ -26,6 +26,12 @@ class TileData {
   }
 
   set height(value) {
+    if (value === this.height) return;
+    if (!fits(this.root.controller.itemModel, this.model.column, this.model.row,
+              this.width, value, new Set([this.root.index]))) {
+      this.root.configChanged();
+      return;
+    }
     this.model.tileHeight = value;
     this.root.controller.updateGrid();
     this.setChange();
@@ -36,6 +42,12 @@ class TileData {
   }
 
   set width(value) {
+    if (value === this.width) return;
+    if (!fits(this.root.controller.itemModel, this.model.column, this.model.row,
+              value, this.height, new Set([this.root.index]))) {
+      this.root.configChanged();
+      return;
+    }
     this.model.tileWidth = value;
     this.root.controller.updateGrid();
     this.setChange();
@@ -76,4 +88,41 @@ function nearestInDirection(boxes, from, dir) {
     }
   });
   return best;
+}
+
+function fits(model, column, row, width, height, moving) {
+  if (column < 0 || row < 0 || width < 1 || height < 1) return false;
+  for (let i = 0; i < model.count; i++) {
+    if (moving && moving.has(i)) continue;
+    const t = model.get(i);
+    if (column < t.column + t.tileWidth && t.column < column + width &&
+        row < t.row + t.tileHeight && t.row < row + height) return false;
+  }
+  return true;
+}
+
+// Check the entire group before changing any saved coordinates.
+function moveTiles(model, index, grouping, column, row) {
+  const tile = model.get(index);
+  const dx = column - tile.column;
+  const dy = row - tile.row;
+  const moving = new Set([index]);
+  if (grouping) {
+    for (let i = 0; i < model.count; i++) {
+      const t = model.get(i);
+      if (t.row >= tile.row + tile.tileHeight &&
+          t.column >= tile.column && t.column < tile.column + tile.tileWidth)
+        moving.add(i);
+    }
+  }
+  for (const i of moving) {
+    const t = model.get(i);
+    if (!fits(model, t.column + dx, t.row + dy, t.tileWidth, t.tileHeight, moving))
+      return false;
+  }
+  for (const i of moving) {
+    const t = model.get(i);
+    model.set(i, { column: t.column + dx, row: t.row + dy });
+  }
+  return true;
 }
