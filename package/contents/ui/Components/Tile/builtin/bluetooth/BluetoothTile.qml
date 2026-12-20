@@ -10,7 +10,7 @@ import org.kde.bluezqt as BluezQt
 AbstractToggle {
     id: root
     readonly property BluezQt.Manager manager: BluezQt.Manager
-    property bool toggled: manager.operational && !manager.bluetoothBlocked
+    toggled: manager.operational && !manager.bluetoothBlocked
     function activate(mouse) {
         manager.bluetoothBlocked = !manager.bluetoothBlocked
     }

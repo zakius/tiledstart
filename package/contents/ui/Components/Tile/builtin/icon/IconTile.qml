@@ -22,16 +22,12 @@ Rectangle {
     property var fillModes: [Image.Stretch, Image.PreserveAspectCrop, Image.PreserveAspectFit, Image.Pad]
     property var alignModes: [Qt.AlignLeft, Qt.AlignHCenter, Qt.AlignRight]
 
-    Plasma5Support.DataSource {
+    Loader {
         id: executable
-        engine: "executable"
-        connectedSources: []
-        onNewData: function(source, data) {
-            disconnectSource(source)
-        }
-
-        function exec(cmd) {
-            executable.connectSource(cmd)
+        active: root.metadata.actionType === 1
+        sourceComponent: Plasma5Support.DataSource {
+            engine: "executable"
+            onNewData: source => disconnectSource(source)
         }
     }
 
@@ -41,16 +37,7 @@ Rectangle {
             return false
         }
         if (metadata.actionType === 1)
-            executable.exec(root.metadata.action)
-    }
-
-    Component.onCompleted: {
-        if (!root.metadata.useCustomBack) {
-            root.metadata.backColor = root.iconBackground.toString()
-        }
-        if (!root.metadata.useCustomFront) {
-            root.metadata.frontColor = root.iconForeground.toString()
-        }
+            executable.item.connectSource(root.metadata.action)
     }
 
     // The icon's colors. An ImageColors keeps the icon and its color
@@ -58,44 +45,44 @@ Rectangle {
     // once it has the colors.
     property color iconBackground: "transparent"
     property color iconForeground: "white"
+    // The icon the colors above belong to.
+    property string colorsIcon: ""
+    readonly property string iconName: metadata.icon
+    readonly property bool needsIconColors: !metadata.useCustomBack || !metadata.useCustomFront
+    onIconNameChanged: Qt.callLater(readIconColors)
+    onNeedsIconColorsChanged: Qt.callLater(readIconColors)
+
+    function readIconColors() {
+        colorReader.active = false
+        colorReader.active = needsIconColors && iconName !== colorsIcon
+    }
+
     Loader {
         id: colorReader
         active: false
         sourceComponent: Kirigami.ImageColors {
-            source: root.metadata.icon
+            property string icon
+            // Set once, not bound: an ImageColors crashes when its source
+            // changes while it still loads an image file.
+            Component.onCompleted: {
+                icon = root.iconName
+                source = icon
+            }
             onPaletteChanged: {
                 root.iconBackground = background
                 root.iconForeground = foreground
-                Qt.callLater(() => colorReader.active = false)
+                root.colorsIcon = icon
+                Qt.callLater(root.readIconColors)
             }
         }
     }
 
-    /* This timer is required to prevent multiple refreshes of the imageColors object.
-     * Otherwise it refreshes too many times and crash when usin a path as an icon
-     */
-    Timer {
-        id: iconTimer
-        interval: 1000
-        repeat: false
-        triggeredOnStart: true
-        onTriggered: {
-            colorReader.active = false
-            colorReader.active = true
-        }
-    }
-
-    onMetadataChanged: {
-        iconTimer.restart()
-    }
-
-    // BUG: Multiple consecutive refreshes when using a file path causes SegmentationFault
-    // Worked around by using a timer to stagger the refreshes
     // Background Image
     Image {
         id: backImage
         anchors.fill: parent
         visible: root.metadata.useBackgroundImage
+        asynchronous: true
 
         // An Image loads its source even while hidden.
         source: root.metadata.useBackgroundImage ? root.metadata.backgroundImage : ""

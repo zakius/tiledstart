@@ -91,15 +91,16 @@ Item {
     }
 
     property int realValueSlider: 0
-    property int cnValue: mainScreen.brightness
+    property int cnValue: mainScreen?.brightness ?? 0
     property var mainScreen: displayModelConnections.screenBrightnessInfo[0]
-    property var valueSlider: mainScreen.brightness
-    property var maxSlider: mainScreen.maxBrightness
+    property var valueSlider: mainScreen?.brightness ?? 0
+    property var maxSlider: mainScreen?.maxBrightness ?? 100
     property bool disableBrightnessUpdate: true
-    readonly property int brightnessMin: (mainScreen.maxBrightness > 100 ? 1 : 0)
+    readonly property int brightnessMin: (mainScreen?.maxBrightness > 100 ? 1 : 0)
 
 
     onRealValueSliderChanged: {
+        if (!mainScreen) return
         systemBrightnessControl.setBrightness(mainScreen.displayName, Math.max(brightnessMin, Math.min(mainScreen.maxBrightness, (realValueSlider*100)))) ;
     }
 

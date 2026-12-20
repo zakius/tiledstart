@@ -46,9 +46,10 @@ Item {
                 : root.itemController.iconFiles[String(root.model.favoriteId || "").replace("applications:", "")] || ""
             fallback: root.decoration
         }
-        // Text, not PlasmaComponents.Label: each Label attaches its own
-        // Kirigami theme object, and every one recomputed its colors when
-        // the menu first showed.
+        // Text, not PlasmaComponents.Label, with color and font size from the
+        // controller: a Label, like any use of the Kirigami theme here,
+        // attaches a theme object to each row, and every one recomputed its
+        // colors when the menu first showed.
         Text {
             id: label
             color: root.itemController.textColor
@@ -63,7 +64,7 @@ Item {
             textFormat: Text.PlainText
             elide: Qt.ElideRight
             font.weight: root.heading ? Font.DemiBold : Font.Normal
-            font.pointSize: Kirigami.Theme.defaultFont.pointSize * (root.heading ? 0.9 : 1)
+            font.pointSize: root.itemController.fontPointSize * (root.heading ? 0.9 : 1)
             opacity: root.heading ? 0.8 : 1
         }
     }

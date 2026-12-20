@@ -8,10 +8,11 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Templates as T
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents
-import QtQuick.Effects
 import ".."
+import "../../.."
 
 GenericBackground {
     id: root
@@ -25,73 +26,86 @@ GenericBackground {
     property color defaultFront: root.metadata.useCustomFront? root.metadata.frontColor : Kirigami.Theme.textColor
 
     color: defaultBack
-    layer.enabled: true
 
+    // The cover to show. It follows the player only while the menu is open,
+    // so tracks that play meanwhile don't decode theirs.
+    property url shownCover
+    readonly property bool hasCover: shownCover.toString() !== "" && cover.status !== Image.Error
+    readonly property bool menuOpen: Window.window !== null && Window.window.visible
+    readonly property url playerCover: player.cover
+    function updateCover() {
+        if (menuOpen)
+            shownCover = playerCover
+    }
+    onMenuOpenChanged: updateCover()
+    onPlayerCoverChanged: updateCover()
+
+    // Same source, size and fill mode as the cover below, so both share one
+    // decoded image.
     Image {
-        id: backgroundImage
-        visible: false
         anchors.fill: parent
-        source: player.cover
+        visible: root.metadata.backCover
+        source: root.shownCover
+        sourceSize: Qt.size(512, 512)
         fillMode: Image.PreserveAspectCrop
-        layer.enabled: true
-    }
+        asynchronous: true
 
-    MultiEffect {
-        visible: player.cover && root.metadata.backCover
-        source: backgroundImage
-        anchors.fill: backgroundImage
-        maskEnabled: true
-        maskSource: root
-        blur: 1.0
-        blurEnabled: true
-        colorizationColor: root.defaultBack
-        colorization: 0.65
-
-        autoPaddingEnabled : true
-    }
-
-    Kirigami.Icon {
-        id: icon
-        visible: !player.cover && player.trackName != ""
-        anchors {
-            left: parent.left
-            verticalCenter: parent.verticalCenter
-            margins: Kirigami.Units.largeSpacing
+        // In the background color, so that the text stays readable on it.
+        Rectangle {
+            anchors.fill: parent
+            color: Qt.alpha(root.defaultBack, 0.75)
         }
-        height: parent.height - anchors.margins * 2
-        source: "emblem-music-symbolic"
-        color: root.defaultFront
     }
 
     Image {
         id: cover
-        visible: false
         anchors {
             left: parent.left
             top: parent.top
             bottom: parent.bottom
             margins: Kirigami.Units.largeSpacing
         }
-        width: parent.height - anchors.margins * 2
-        source: player.cover
+        width: height
+        source: root.shownCover
+        sourceSize: Qt.size(512, 512)
         fillMode: Image.PreserveAspectCrop
-        layer.enabled: true
+        asynchronous: true
     }
 
-    Rectangle {
-        id: coverMask
-        visible: false
-        anchors.fill: cover
-        color: "black"
-        layer.enabled: true
+    Loader {
+        anchors.centerIn: cover
+        active: !root.hasCover && player.trackName !== ""
+        sourceComponent: AppIcon {
+            size: Math.max(1, Math.min(Kirigami.Units.iconSizes.medium, cover.height))
+            file: root.metadata.useCustomFront ? "" : root.container.controller.iconPaths[fallback] || ""
+            fallback: "emblem-music-symbolic"
+            fallbackColor: root.defaultFront
+        }
     }
 
-    MultiEffect {
-        source: cover
-        visible: player.cover
-        anchors.fill: cover
-        maskEnabled: true
-        maskSource: coverMask
+    // A template button with a plain frame, as Plasma's Button parses its SVG
+    // theme frame on the first open.
+    component PlayerButton: T.AbstractButton {
+        id: button
+        required property string iconName
+        implicitWidth: Kirigami.Units.gridUnit * 2
+        implicitHeight: Kirigami.Units.gridUnit * 2
+        hoverEnabled: true
+        Accessible.name: text
+        background: Rectangle {
+            color: button.down ? Qt.alpha(Kirigami.Theme.highlightColor, 0.3)
+                : button.hovered ? Qt.alpha(Kirigami.Theme.highlightColor, 0.15) : "transparent"
+            border.width: button.hovered || button.visualFocus ? 1 : 0
+            border.color: Kirigami.Theme.highlightColor
+        }
+        contentItem: Item {
+            AppIcon {
+                anchors.centerIn: parent
+                size: Kirigami.Units.iconSizes.smallMedium
+                file: root.container.controller.iconPaths[button.iconName] || ""
+                fallback: button.iconName
+            }
+        }
     }
 
     ColumnLayout {
@@ -109,7 +123,7 @@ GenericBackground {
             elide: Qt.ElideRight
         }
         PlasmaComponents.Label {
-            visible: player.albumName + player.artistName
+            visible: player.albumName !== "" || player.artistName !== ""
             text: player.albumName + " | " + player.artistName
             Layout.fillWidth: true
             elide: Qt.ElideRight
@@ -124,19 +138,19 @@ GenericBackground {
             right: parent.right
             margins: Kirigami.Units.mediumSpacing
         }
-        PlasmaComponents.Button {
-            flat: true
-            icon.source: "media-seek-backward"
+        PlayerButton {
+            iconName: "media-seek-backward"
+            text: i18n("Previous track")
             onClicked: player.prevTrack()
         }
-        PlasmaComponents.Button {
-            flat: true
-            icon.source: player.isPlaying ? "media-playback-pause" : "media-playback-start"
+        PlayerButton {
+            iconName: player.isPlaying ? "media-playback-pause" : "media-playback-start"
+            text: player.isPlaying ? i18n("Pause") : i18n("Play")
             onClicked: player.playPause()
         }
-        PlasmaComponents.Button {
-            flat: true
-            icon.source: "media-seek-forward"
+        PlayerButton {
+            iconName: "media-seek-forward"
+            text: i18n("Next track")
             onClicked: player.nextTrack()
         }
     }

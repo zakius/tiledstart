@@ -79,6 +79,7 @@ Item {
     FullRepresentation {
         id: dashWindow
         backgroundFile: backgroundCache.item ? backgroundCache.item.file : ""
+        backgroundSourceSize: backgroundCache.item ? backgroundCache.item.sourceSize : undefined
     }
 
     // From its file and only with a background image: its imports
@@ -92,6 +93,7 @@ Item {
     // Writes the small app icon copies scripts/searchIndex.py asks for. A grab
     // needs a shown window, which the panel button has and the menu, while
     // closed, lacks. Each copy is made once; later the index hands it out.
+    // The images go once all of them have reported.
     Item {
         width: 0
         height: 0
@@ -107,8 +109,12 @@ Item {
                 asynchronous: true
                 source: "file://" + modelData[0]
                 onStatusChanged: {
-                    if (status === Image.Ready)
-                        big.grabToImage(result => result.saveToFile(big.modelData[1]))
+                    const [file, small] = modelData
+                    const report = saved => dashWindow.iconShrunk(file, small, saved)
+                    if (status === Image.Error)
+                        report(false)
+                    else if (status === Image.Ready && !big.grabToImage(result => report(result.saveToFile(small))))
+                        report(false)
                 }
             }
         }

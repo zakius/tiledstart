@@ -4,6 +4,7 @@ class TileData {
   constructor(root, defaults) {
     this.root = root;
     this.model = root.model;
+    this.tileDefaults = defaults;
     this.metadata = JSON.parse(this.model.metadata);
 
     const dataObj = Object.entries(defaults);
@@ -55,9 +56,11 @@ class TileData {
     this.setChange();
   }
 
+  // QML bindings ignore a property set to the object it already holds, so
+  // each change needs a new config and a new tileData (for API 0.9 tiles).
   setChange() {
-    this.root.configChanged();
-    this.root.tileData = this.metadata;
+    this.root.config = new TileData(this.root, this.tileDefaults);
+    this.root.tileData = this.root.config.metadata;
   }
 }
 

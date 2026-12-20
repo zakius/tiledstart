@@ -30,12 +30,16 @@ FocusScope {
     signal exitUp
     signal exitDown
     signal exitRight
+    // Less than a screen of rows is left below, for a model that grows.
+    signal nearEnd
 
     // The model that triggers items. Differs from model when model is a
     // DelegateModel that filters or reorders it.
     property var sourceModel: list.model
     property alias model: list.model
+    // Read once here for all rows, see AppDelegate.
     readonly property color textColor: Kirigami.Theme.textColor
+    readonly property real fontPointSize: Kirigami.Theme.defaultFont.pointSize
     // Storage id to icon file, from SearchView.
     property var iconFiles: ({})
     // Rows that take no focus, such as group headings: index => bool.
@@ -70,6 +74,11 @@ FocusScope {
         highlightMoveDuration: 0
         highlightResizeDuration: 0
         reuseItems: true
+        // Deferred, so the model doesn't grow in the middle of a move.
+        onContentYChanged: {
+            if (contentY - originY + 2 * height > contentHeight)
+                Qt.callLater(root.nearEnd)
+        }
         delegate: AppDelegate{
             itemController: root
             small: root.small
@@ -86,6 +95,8 @@ FocusScope {
         onPositionChanged: function(mouse) {
             let pos = list.contentItem.mapFromItem(root, mouse.x, mouse.y)
             const index = list.indexAt(pos.x, pos.y)
+            if (index === list.currentIndex && list.activeFocus)
+                return
             if (index >= 0 && !root.skip(index)) {
                 list.currentIndex = index
                 list.forceActiveFocus()

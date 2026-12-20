@@ -85,10 +85,13 @@ Item {
         // then would replace the saved metadata with {}.
         if (!root.tileData || !root.config) return
 
-        root.model.metadata = JSON.stringify(root.tileData)
-        let tileInfo = controller.tiles.find((tile) => tile.plugin == root.model.plugin)
-        root.config = new Utils.TileData(root, tileInfo.defaults)
-        // root.configChanged()
+        // TileData writes the model before it sets tileData, so a change that
+        // came through config ends here.
+        const metadata = JSON.stringify(root.tileData)
+        if (metadata === root.model.metadata) return
+
+        root.model.metadata = metadata
+        root.config = new Utils.TileData(root, root.config.tileDefaults)
     }
 
     MouseArea {
@@ -120,7 +123,6 @@ Item {
         }
 
         onReleased: function(mouse) {
-            root.grid.current = null
             const cell = root.grid.cellAt(root.x, root.y)
             if (cell && (cell.col !== root.model.column || cell.row !== root.model.row)) {
                 if (Utils.moveTiles(controller.itemModel, root.index, root.tileData.grouping, cell.col, cell.row))
@@ -143,15 +145,14 @@ Item {
                 root.controller.dragMode = true
                 else {
                     root.controller.dragMode = false
+                    root.grid.setCurrent(null)
                 }
         }
 
-        onMouseXChanged: function(mouse) { mouseArea.move(mouse) }
-        onMouseYChanged: function(mouse) { mouseArea.move(mouse) }
-
-        function move(mouse) {
-            var loc = root.grid.mapFromItem(root.controller.tileContainer, root.x, root.y)
-            root.grid.current = root.grid.cellAt(loc.x, loc.y)
+        // Also emitted on plain hover.
+        onPositionChanged: {
+            if (mouseArea.drag.active)
+                root.grid.setCurrent(root.grid.cellAt(root.x, root.y))
         }
     }
 

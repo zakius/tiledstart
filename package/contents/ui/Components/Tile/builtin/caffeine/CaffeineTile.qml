@@ -6,13 +6,13 @@
 
 import QtQuick
 import ".."
-import org.kde.ksysguard.sensors as Sensors
 
 AbstractToggle {
     id: root
 
     property variant inhibitor: undefined
-    toggled: inhibitor && (inhibitor.isManuallyInhibited || inhibitor.inhibitions.length > 0)
+    // requestedInhibitions is the 6.8 name.
+    toggled: inhibitor ? inhibitor.isManuallyInhibited || (inhibitor.inhibitions ?? inhibitor.requestedInhibitions).length > 0 : false
 
     function activate(mouse) {
         if (!inhibitor) return
@@ -24,27 +24,18 @@ AbstractToggle {
             }
     }
 
-    Sensors.SensorDataModel {
-        id: plasmaVersionModel
-        sensors: ["os/plasma/plasmaVersion"]
-        enabled: true
-
-        onDataChanged: {
-            const value = data(index(0, 0), Sensors.SensorDataModel.Value);
-            let elem = undefined
-            if (value !== undefined && value !== null) {
-                if (value.indexOf("6.3") >= 0) {
-                    elem = Qt.createComponent("InhibitionAPI.qml")
-                } else {
-                    elem = Qt.createComponent("PowerManagementAPI.qml")
-                }
-            }
-            // No value until the sensor answers.
-            if (elem && elem.status == Component.Ready) {
-                var inhibitor = elem.createObject(root, {} );
-                root.inhibitor = inhibitor
+    // Plasma 6.3 and 6.8 have InhibitionControl, versions between them
+    // PowerManagementControl. The one that loads tells, where the version
+    // would have to be polled from ksystemstats.
+    Component.onCompleted: {
+        for (const file of ["PowerManagementAPI.qml", "InhibitionAPI.qml"]) {
+            const api = Qt.createComponent(file)
+            if (api.status === Component.Ready) {
+                inhibitor = api.createObject(root)
+                return
             }
         }
+        console.error("Caffeine tile: no known power management type in this Plasma version")
     }
 
     icon: "system-lock-screen-symbolic"

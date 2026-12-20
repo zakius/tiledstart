@@ -49,27 +49,29 @@ AbstractToggle {
         id: availableDevices
     }
 
-    PlasmaComponents.BusyIndicator {
-        parent: root
+    // Scanning may be too fast to notice. Prolong the animation up to at least `humanMoment`.
+    Timer {
+        id: timer
+        interval: Kirigami.Units.humanMoment
+    }
+    Connections {
+        target: handler
+        function onScanningChanged() {
+            if (handler.scanning) {
+                timer.restart();
+            }
+        }
+    }
+
+    // The menu's content stays visible while its window is hidden, where the
+    // animation would go on.
+    Loader {
         anchors {
-            fill: root
+            fill: parent
             margins: Kirigami.Units.mediumSpacing
         }
         z: 1
-
-        // Scanning may be too fast to notice. Prolong the animation up to at least `humanMoment`.
-        running: handler.scanning || timer.running
-        Timer {
-            id: timer
-            interval: Kirigami.Units.humanMoment
-        }
-        Connections {
-            target: handler
-            function onScanningChanged() {
-                if (handler.scanning) {
-                    timer.restart();
-                }
-            }
-        }
+        active: root.Window.window !== null && root.Window.window.visible && (handler.scanning || timer.running)
+        sourceComponent: PlasmaComponents.BusyIndicator {}
     }
 }

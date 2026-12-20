@@ -5,11 +5,13 @@
 import QtQuick
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents
+import "../.."
 
 GenericBackground {
     id: root
     property bool toggled
-    property alias icon: icon.source
+    // An icon name. SearchView.builtinTileIcons lists the ones to load from a file.
+    property string icon
     property alias text: label.text
 
     Component.onCompleted: {
@@ -24,15 +26,22 @@ GenericBackground {
         opacity: 0.3
     }
 
-    Kirigami.Icon {
-        id: icon
+    Item {
         anchors {
             top: parent.top
             bottom: label.visible ? label.top : parent.bottom
             horizontalCenter: parent.horizontalCenter
             margins: Kirigami.Units.mediumSpacing
         }
-        color: root.metadata.useCustomFront? root.metadata.frontColor : Kirigami.Theme.textColor
+
+        AppIcon {
+            anchors.centerIn: parent
+            size: Math.max(1, Math.min(Kirigami.Units.iconSizes.medium, parent.height))
+            // Only the fallback can take the custom color.
+            file: root.metadata.useCustomFront ? "" : root.container.controller.iconPaths[root.icon] || ""
+            fallback: root.icon
+            fallbackColor: root.metadata.useCustomFront ? root.metadata.frontColor : Kirigami.Theme.textColor
+        }
     }
 
     PlasmaComponents.Label {

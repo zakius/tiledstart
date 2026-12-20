@@ -10,24 +10,28 @@ import org.kde.plasma.plasmoid
 import org.kde.plasma.private.mpris as Mpris
 
 Item {
+    id: root
     property var mpris2Model: Mpris.Mpris2Model { }
     property var indexPlayer: mpris2Model.currentPlayer
-    readonly property string trackName: mpris2Model.currentPlayer?.track
-    readonly property string albumName: mpris2Model.currentPlayer?.album
-    readonly property string artistName: mpris2Model.currentPlayer?.artist
+    readonly property string trackName: mpris2Model.currentPlayer?.track ?? ""
+    readonly property string albumName: mpris2Model.currentPlayer?.album ?? ""
+    readonly property string artistName: mpris2Model.currentPlayer?.artist ?? ""
     readonly property int playbackStatus: mpris2Model.currentPlayer?.playbackStatus ?? 0
     readonly property bool isPlaying: root.playbackStatus === Mpris.PlaybackStatus.Playing
 
-    property bool coverByNetwork: Plasmoid.configuration.coverByNetwork
+    property bool coverByNetwork: Plasmoid.configuration.coverByNetwork ?? false
     property bool coverMprisIsImage: false
-    property url coverMpris: mpris2Model.currentPlayer?.artUrl
+    property url coverMpris: mpris2Model.currentPlayer?.artUrl ?? ""
     property url cover: coverMprisIsImage ? coverMpris : coverByNetwork ? onlineCover : coverMpris
 
     property url onlineCover
 
     Image {
         id: cov
-        source: coverMpris
+        // Only tells whether the player's cover is an image, which matters
+        // only when an online cover can replace it.
+        source: coverByNetwork && root.Window.window !== null && root.Window.window.visible ? coverMpris : ""
+        asynchronous: true
         visible: false
         sourceSize.width: 16
         sourceSize.height: 16
@@ -40,13 +44,13 @@ Item {
     }
 
     function nextTrack() {
-        mpris2Model.currentPlayer.Next();
+        mpris2Model.currentPlayer?.Next();
     }
     function playPause() {
-        mpris2Model.currentPlayer.PlayPause();
+        mpris2Model.currentPlayer?.PlayPause();
     }
     function prevTrack() {
-        mpris2Model.currentPlayer.Previous();
+        mpris2Model.currentPlayer?.Previous();
     }
 
     onCoverByNetworkChanged: {

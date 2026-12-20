@@ -22,17 +22,16 @@ function isWordStart(text, i) {
 // in order would match nearly anything. Below 3 letters, only at word
 // starts: "di" would otherwise find "Audio".
 function exact(query, text) {
-    if (text === query)
-        return 100
-    if (text.startsWith(query))
-        return 90
-    let i = text.indexOf(query)
+    const first = text.indexOf(query)
+    if (first === 0)
+        return text.length === query.length ? 100 : 90
+    let i = first
     while (i > 0) {
         if (isWordStart(text, i))
             return 80
         i = text.indexOf(query, i + 1)
     }
-    return query.length >= 3 && text.includes(query) ? 70 : 0
+    return query.length >= 3 && first > 0 ? 70 : 0
 }
 
 // Also letters in order ("ffx" for "firefox") and, from 4 letters on, one
