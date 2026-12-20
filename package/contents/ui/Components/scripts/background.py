@@ -3,7 +3,9 @@
 # Prints, as JSON, which image the menu's background shows and where its
 # blurred copy is cached:
 #   source: the image file, "" if there is none
-#   cache:  the blurred copy, in ~/.cache/tiledstart/
+#   mtime:  when that file last changed
+#   cache:  the blurred copy, in ~/.cache/tiledstart/, "" if BLUR is 0: the menu
+#           then shows the source itself
 #   cached: whether that copy exists already; if not, the menu makes it
 # IMAGE is the chosen file (a path or file:// URL), or "" for the desktop
 # wallpaper of the Plasma screen SCREEN. The cache key holds the file's path,
@@ -112,9 +114,11 @@ def resolve(value):
 
 
 source = resolve(image or wallpaper())
-result = {"source": source, "cache": "", "cached": False}
+result = {"source": source, "mtime": 0, "cache": "", "cached": False}
 if source:
     stat = os.stat(source)
+    result["mtime"] = stat.st_mtime_ns // 1_000_000  # ns would overflow a JS number
+if source and int(blur) > 0:
     key = f"{source}|{stat.st_size}|{stat.st_mtime_ns}|{blur}|{width}x{height}"
     os.makedirs(cache_dir, exist_ok=True)
     cache = os.path.join(cache_dir, "background-" + hashlib.sha1(key.encode()).hexdigest()[:16] + ".png")

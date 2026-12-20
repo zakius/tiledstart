@@ -29,6 +29,7 @@ jobs:
           node tests/nearest-in-direction.test.mjs
           node tests/placement.test.mjs
           python3 tests/tile-loader.py
+          python3 tests/search-index.py
 
       - name: Package
         run: |

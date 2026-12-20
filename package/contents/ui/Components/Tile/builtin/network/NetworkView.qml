@@ -44,7 +44,8 @@ Item {
         id: scanTimer
         interval: 10200
         repeat: true
-        running: !PlasmaNM.Configuration.airplaneModeEnabled && !root.delayModelUpdates
+        running: root.Window.window !== null && root.Window.window.visible
+            && !PlasmaNM.Configuration.airplaneModeEnabled && !root.delayModelUpdates
 
         onTriggered: handler.requestScan()
     }

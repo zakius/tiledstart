@@ -13,6 +13,8 @@ Item {
     property string file
     property var fallback
     property int size: Kirigami.Units.gridUnit * 2
+    // Recolors a one-color fallback icon. A file keeps its own colors.
+    property color fallbackColor: "transparent"
 
     implicitWidth: size
     implicitHeight: size
@@ -34,6 +36,7 @@ Item {
         active: root.file === ""
         sourceComponent: Kirigami.Icon {
             source: root.fallback
+            color: root.fallbackColor
         }
     }
 }

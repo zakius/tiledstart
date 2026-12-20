@@ -32,6 +32,9 @@ PlasmaExtras.ExpandableListItem {
                               Type === PlasmaNM.Enums.Gsm ||
                               Type === PlasmaNM.Enums.Cdma)
 
+    // The menu's content stays visible while its window is hidden.
+    readonly property bool measureSpeed: showSpeed && Window.window !== null && Window.window.visible
+
     property real rxSpeed: 0
     property real txSpeed: 0
 
@@ -234,11 +237,18 @@ PlasmaExtras.ExpandableListItem {
         id: timer
         repeat: true
         interval: 2000
-        running: showSpeed
+        running: measureSpeed
         triggeredOnStart: true
         // property int can overflow with the amount of bytes.
         property double prevRxBytes: 0
         property double prevTxBytes: 0
+        // The bytes of a pause would count as one interval's.
+        onRunningChanged: {
+            if (!running) {
+                prevRxBytes = 0
+                prevTxBytes = 0
+            }
+        }
         onTriggered: {
             rxSpeed = prevRxBytes === 0 ? 0 : (RxBytes - prevRxBytes) * 1000 / interval
             txSpeed = prevTxBytes === 0 ? 0 : (TxBytes - prevTxBytes) * 1000 / interval
@@ -308,8 +318,8 @@ PlasmaExtras.ExpandableListItem {
         appletProxyModel.setData(appletProxyModel.index(index, 0), delay, PlasmaNM.NetworkModel.DelayModelUpdatesRole);
     }
 
-    onShowSpeedChanged: {
-        connectionModel.setDeviceStatisticsRefreshRateMs(DevicePath, showSpeed ? 2000 : 0)
+    onMeasureSpeedChanged: {
+        connectionModel.setDeviceStatisticsRefreshRateMs(DevicePath, measureSpeed ? 2000 : 0)
     }
 
     onActivatingChanged: {
@@ -337,6 +347,8 @@ PlasmaExtras.ExpandableListItem {
         setDelayModelUpdates(false);
     }
     Component.onDestruction: {
+        if (measureSpeed)
+            connectionModel.setDeviceStatisticsRefreshRateMs(DevicePath, 0)
         setDelayModelUpdates(false);
     }
 }

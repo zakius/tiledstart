@@ -10,6 +10,10 @@ Page {
   id: root
   previous: "Welcome"
   next: "EditTile"
+  // For AppDelegate, whose itemController this page is.
+  readonly property color textColor: Kirigami.Theme.textColor
+  readonly property real fontPointSize: Kirigami.Theme.defaultFont.pointSize
+  readonly property var iconFiles: ({})
 
   Kirigami.Heading {
     Layout.fillWidth: true
@@ -35,6 +39,7 @@ Page {
       itemController: root
       model: {
         return {
+          row: -1, // in no list, so a click launches nothing
           display: "Dolphin",
           decoration: "org.kde.dolphin"
         }

@@ -12,14 +12,18 @@ import org.kde.plasma.plasma5support as Plasma5Support
 
 // The menu's background image, blurred once into a small file in
 // ~/.cache/tiledstart/ (scripts/background.py names it), so the menu only
-// shows that file and never blurs. It lives in the panel button because
+// shows that file and never blurs. Without blur the menu shows the image
+// itself. It lives in the panel button because
 // grabToImage needs a shown window, and the menu's is hidden until opened.
 // Zero-sized and clipping, so the blur being made never shows.
 Item {
     id: root
 
-    // The blurred image to show, "" for none.
+    // The image to show, "" for none.
     property url file: ""
+    // The size to load it at, undefined for its own: an unblurred image can be
+    // far larger than the screen.
+    property var sourceSize: undefined
 
     width: 0
     height: 0
@@ -46,14 +50,28 @@ Item {
             Plasmoid.containment.screen, Screen.width, Screen.height, Plasmoid.configuration.backgroundImageBlur, dark ? 1 : 0].map(shellQuote).join(" ")
         : ""
 
-    function update() {
-        if (command === "")
-            file = ""
-        else
-            executable.connectSource(command)
+    function fileUrl(path) {
+        return "file://" + path.split("/").map(encodeURIComponent).join("/")
     }
-    onCommandChanged: update()
-    Component.onCompleted: update()
+
+    // One run of the script for a burst of changes: the properties settling at
+    // startup, steps of the blur setting, Plasma saving its config.
+    Timer {
+        id: updateTimer
+        interval: 200
+        onTriggered: {
+            if (root.command === "")
+                root.file = ""
+            else
+                executable.connectSource(root.command)
+        }
+    }
+    onCommandChanged: {
+        // A blur in progress follows the new settings but is named for the old.
+        maker.job = null
+        updateTimer.restart()
+    }
+    Component.onCompleted: updateTimer.restart()
 
     Plasma5Support.DataSource {
         id: executable
@@ -70,15 +88,20 @@ Item {
                 console.warn("background.py:", data.stderr)
                 return
             }
+            if (maker.job?.cache === result.cache)
+                return
+            maker.job = null
             if (result.source === "")
                 root.file = ""
-            else if (result.cached)
+            else if (result.cache === "") {
+                root.sourceSize = Qt.size(Screen.width * Screen.devicePixelRatio, Screen.height * Screen.devicePixelRatio)
+                // The query makes a file overwritten in place load again.
+                root.file = root.fileUrl(result.source) + "?" + result.mtime
+            } else if (result.cached) {
+                root.sourceSize = undefined
                 root.file = "file://" + result.cache
-            else {
-                // a fresh maker for each job
-                maker.job = null
+            } else
                 maker.job = result
-            }
         }
     }
 
@@ -90,8 +113,20 @@ Item {
             folder: StandardPaths.writableLocation(StandardPaths.GenericConfigLocation)
             nameFilters: ["plasma-org.kde.plasma.desktop-appletsrc", "kactivitymanagerdrc"]
             showDirs: false
-            onDataChanged: root.update()
-            onRowsInserted: root.update()
+            // The model signals a write to any file in the folder, and its
+            // first listing: only new times of these files are a change.
+            property var times: undefined
+            function check() {
+                let now = ""
+                for (let i = 0; i < count; i++)
+                    now += get(i, "fileName") + get(i, "fileModified").getTime() + " "
+                if (times !== undefined && now !== times)
+                    updateTimer.restart()
+                times = now
+            }
+            onStatusChanged: if (status === FolderListModel.Ready) check()
+            onDataChanged: check()
+            onRowsInserted: check()
         }
     }
 
@@ -114,7 +149,7 @@ Item {
                 visible: false
                 asynchronous: true
                 cache: false
-                source: "file://" + canvas.job.source.split("/").map(encodeURIComponent).join("/")
+                source: root.fileUrl(canvas.job.source)
                 sourceSize: Qt.size(canvas.width, canvas.height)
                 fillMode: Image.PreserveAspectCrop
                 onStatusChanged: {
@@ -142,12 +177,14 @@ Item {
                     enabled = false
                     const job = canvas.job
                     canvas.grabToImage(result => {
-                        if (result.saveToFile(job.cache))
+                        if (maker.job !== job)
+                            return
+                        if (result.saveToFile(job.cache)) {
+                            root.sourceSize = undefined
                             root.file = "file://" + job.cache
-                        else
+                        } else
                             console.warn("background: cannot write", job.cache)
-                        if (maker.job === job)
-                            maker.job = null
+                        maker.job = null
                     }, Qt.size(canvas.width, canvas.height))
                 }
             }

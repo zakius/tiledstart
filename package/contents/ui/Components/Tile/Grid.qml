@@ -41,8 +41,6 @@ Item {
     property real cellSizeMultiplier: plasmoid.configuration.cellSize / 10
     readonly property real cellSize: Kirigami.Units.gridUnit * 2.5 * cellSizeMultiplier
 
-    property QtObject tileContainer: tileBody
-
     property bool dragMode: false
     property real paneWidth: 0
     // Icon name to icon file, from the search index, so tiles load icons off the main thread.
@@ -165,8 +163,10 @@ Item {
                 id: grid
                 readonly property int columns: Math.max(root.minColumns, Math.floor(scroll.width / root.cellSize))
                 readonly property int rows: Math.floor(Math.max(scroll.height / root.cellSize, root.minRows))
-                // The cell under a dragged tile, or null.
-                property var current: null
+                // The cell under a dragged tile, or -1. Numbers, not a { col, row }
+                // object: a new object signals a change even for the same cell.
+                property int currentColumn: -1
+                property int currentRow: -1
                 implicitWidth: columns * root.cellSize
                 implicitHeight: rows * root.cellSize
                 width: implicitWidth
@@ -181,31 +181,51 @@ Item {
                     return { col: col, row: row }
                 }
 
+                function setCurrent(cell) {
+                    currentColumn = cell ? cell.col : -1
+                    currentRow = cell ? cell.row : -1
+                }
+
                 // Cell outlines while a tile is dragged, the cell under it
                 // highlighted. Made per drag: a Canvas keeps its grid-sized
-                // image after it is hidden, tens of MB on a 4K screen.
+                // image after it is hidden, tens of MB on a 4K screen. The
+                // highlight is its own item because any repaint of the Canvas
+                // redraws and uploads that whole image.
                 Loader {
                     anchors.fill: parent
                     active: root.dragMode
                     sourceComponent: Canvas {
                         id: cells
+                        // Applies to the highlight too, as its child.
                         opacity: 0.7
                         onAvailableChanged: requestPaint()
                         onPaint: {
                             const ctx = getContext("2d")
                             ctx.reset()
+                            ctx.fillStyle = Kirigami.Theme.linkColor
                             const size = root.cellSize
                             for (let row = 0; row < grid.rows; row++) {
                                 for (let col = 0; col < grid.columns; col++) {
-                                    const current = grid.current && grid.current.col === col && grid.current.row === row
-                                    ctx.fillStyle = current ? Kirigami.Theme.highlightColor : Kirigami.Theme.linkColor
                                     ctx.fillRect(col * size + 2, row * size + 2, size - 4, size - 4)
                                 }
                             }
                         }
                         Connections {
                             target: grid
-                            function onCurrentChanged() { cells.requestPaint() }
+                            function onColumnsChanged() { cells.requestPaint() }
+                            function onRowsChanged() { cells.requestPaint() }
+                        }
+                        Connections {
+                            target: root
+                            function onCellSizeChanged() { cells.requestPaint() }
+                        }
+                        Rectangle {
+                            visible: grid.currentColumn >= 0
+                            x: grid.currentColumn * root.cellSize + 2
+                            y: grid.currentRow * root.cellSize + 2
+                            width: root.cellSize - 4
+                            height: width
+                            color: Kirigami.Theme.highlightColor
                         }
                     }
                 }
@@ -433,7 +453,7 @@ Item {
     property var deleted: []
 
     function deleteTile(index) {
-        deleted.push(serializeModel()[index])
+        deleted.push(serializeTile(itemModel.get(index)))
         itemModel.remove(index)
         updateGrid()
         undoTimer.restart()
@@ -473,20 +493,22 @@ Item {
         }
     }
 
-    function serializeModel() {
-        var list = [];
-        for (var i=0; i < root.itemModel.count; i++) {
-            var item = root.itemModel.get(i);
-            list.push({
-                metadata: JSON.parse(item.metadata),
-                      plugin: item.plugin,
-                      tileWidth: item.tileWidth,
-                      tileHeight: item.tileHeight,
-                      column: item.column,
-                      row: item.row,
-            });
+    function serializeTile(item) {
+        return {
+            metadata: JSON.parse(item.metadata),
+            plugin: item.plugin,
+            tileWidth: item.tileWidth,
+            tileHeight: item.tileHeight,
+            column: item.column,
+            row: item.row,
         }
-        return list;
+    }
+
+    function serializeModel() {
+        const list = []
+        for (let i = 0; i < itemModel.count; i++)
+            list.push(serializeTile(itemModel.get(i)))
+        return list
     }
 
     Plasma5Support.DataSource {
@@ -556,6 +578,7 @@ Item {
     }
 
     function loadTiles() {
+        saveTiles()
         initialLoad = true
         itemModel.clear()
 
@@ -569,10 +592,21 @@ Item {
         initialLoad = false
     }
 
-    function refreshItems () {
-        if (!initialLoad) {
-            plasmoid.configuration.tiles = JSON.stringify(serializeModel());
-        }
+    property bool savePending: false
+
+    // One edit can change many tiles and properties: they share one save.
+    function refreshItems() {
+        if (initialLoad || savePending)
+            return
+        savePending = true
+        Qt.callLater(saveTiles)
+    }
+
+    function saveTiles() {
+        if (!savePending)
+            return
+        savePending = false
+        plasmoid.configuration.tiles = JSON.stringify(serializeModel())
     }
 
     function openEditor(widget = null, data = {}) {

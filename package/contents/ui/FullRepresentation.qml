@@ -6,6 +6,7 @@
 
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Templates as T
 import org.kde.plasma.core as PlasmaCore
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents
@@ -20,11 +21,13 @@ Kicker.DashboardWindow {
 
     readonly property bool searching: searchField.text != ""
     // Icons for CompactRepresentation to shrink, see scripts/searchIndex.py.
-    readonly property var iconsToShrink: searchView.extras.shrink || []
+    readonly property var iconsToShrink: searchView.iconsToShrink
+    function iconShrunk(file, small, saved) { searchView.iconShrunk(file, small, saved) }
     // Whether the All Apps list shows. Each open starts from the setting.
     property bool appListShown: plasmoid.configuration.showAppList
-    // The blurred background image, "" for none.
+    // The background image and the size to load it at, see BackgroundCache.
     property url backgroundFile: ""
+    property var backgroundSourceSize: undefined
 
     backgroundColor: "transparent"
 
@@ -35,33 +38,33 @@ Kicker.DashboardWindow {
             menuContent.forceActiveFocus()
         } else {
             tileView.addedTile = null
-            searchView.preloadIcons = false
+            // Hidden with the window it would keep working, as the network
+            // list does scanning and measuring traffic.
+            if (expandedView.currentView)
+                expandedView.currentView.destroy()
         }
         tileView.closeEditor()
     }
 
-    // The app icons load once the menu shows its first frame, well before
-    // a search needs them, and stay off the first frame's work.
-    property Connections iconLoad: Connections {
-        target: root
-        enabled: root.visible && !searchView.preloadIcons
-        function onFrameSwapped() { searchView.preloadIcons = true }
-    }
-
-    // The hidden All apps list gets its rows after the menu's first frame,
-    // where building them took a quarter of the first open.
+    // What the first open leaves for after its first frame, one step per
+    // frame, as together they overran one: rows for the hidden search list,
+    // rows for the hidden All apps list, then the app icons. A search without
+    // matches empties its list, which then gets rows again.
     property bool appsReady: false
-    property Connections appsLoad: Connections {
+    readonly property bool searchNeedsRows: !searching && searchView.shown.length === 0 && searchView.apps.length > 0
+    property Connections afterFrame: Connections {
         target: root
-        enabled: !root.appsReady
-        function onFrameSwapped() { root.appsReady = true }
-    }
-
-    // Until the search list has rows, each frame offers it some to build.
-    property Connections buildAhead: Connections {
-        target: root
-        enabled: !root.searching && searchView.shown.length === 0
-        function onFrameSwapped() { searchView.buildAhead() }
+        enabled: root.searchNeedsRows || !root.appsReady || !searchView.preloadIcons
+        function onFrameSwapped() {
+            if (root.searchNeedsRows)
+                searchView.buildAhead()
+            else if (!root.appsReady)
+                root.appsReady = true
+            else
+                searchView.preloadIcons = true
+            // The next step waits for a frame, so ask for one.
+            root.update()
+        }
     }
 
     onSearchingChanged: {
@@ -176,13 +179,14 @@ Kicker.DashboardWindow {
             anchors.fill: parent
             opacity: plasmoid.configuration.backgroundOpacity / 100
             z: 0
-            // The image comes blurred from BackgroundCache, scaled down: it is
-            // only drawn here, so opening the menu does no blur work.
+            // A blurred image comes ready-made from BackgroundCache, scaled
+            // down: it is only drawn here, so opening the menu does no blur work.
             Loader {
                 anchors.fill: parent
                 active: root.backgroundFile != ""
                 sourceComponent: Image {
                     source: root.backgroundFile
+                    sourceSize: root.backgroundSourceSize
                     asynchronous: true
                     fillMode: Image.PreserveAspectCrop
                 }
@@ -246,17 +250,33 @@ Kicker.DashboardWindow {
                             // Square, to line up with the result rows below.
                             leftPadding: Kirigami.Units.largeSpacing
                             rightPadding: clearSearch.visible ? clearSearch.width : Kirigami.Units.largeSpacing
-                            PlasmaComponents.ToolButton {
+                            // Plain like ToolBar's button: Plasma's ToolButton
+                            // parsed its SVG theme frame on the first letter.
+                            T.AbstractButton {
                                 id: clearSearch
                                 anchors.right: parent.right
                                 height: parent.height
                                 width: height
                                 visible: root.searching
                                 text: "×"
-                                font.pixelSize: Kirigami.Units.gridUnit
                                 Accessible.name: i18n("Clear search")
                                 focusPolicy: Qt.NoFocus
+                                hoverEnabled: true
                                 onClicked: searchField.clear()
+                                background: Rectangle {
+                                    color: clearSearch.down ? Qt.alpha(Kirigami.Theme.highlightColor, 0.3)
+                                        : clearSearch.hovered ? Qt.alpha(Kirigami.Theme.highlightColor, 0.15) : "transparent"
+                                    border.width: clearSearch.hovered ? 1 : 0
+                                    border.color: Kirigami.Theme.highlightColor
+                                }
+                                contentItem: Text {
+                                    text: clearSearch.text
+                                    textFormat: Text.PlainText
+                                    color: searchField.color
+                                    font.pixelSize: Kirigami.Units.gridUnit
+                                    horizontalAlignment: Text.AlignHCenter
+                                    verticalAlignment: Text.AlignVCenter
+                                }
                             }
                             background: Rectangle {
                                 implicitHeight: Kirigami.Units.gridUnit * 2

@@ -7,6 +7,7 @@ import QtQuick
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents
 import "../.."
+import "../../.."
 
 Rectangle {
     id: root
@@ -20,23 +21,23 @@ Rectangle {
 
     color: "transparent"
 
-    Item {
-        id: iconContainer
-        visible: root.metadata.icon != ""
-        width: root.metadata.icon == ""? 0 : iconItem.implicitWidth
+    Loader {
+        id: iconLoader
+        active: root.metadata.icon !== ""
+        width: active ? Kirigami.Units.iconSizes.medium : 0
         anchors {
             left: parent.left
             top: parent.top
             bottom: parent.bottom
         }
-        Kirigami.Icon {
-            id: iconItem
-            anchors.centerIn: parent
-            height: parent.height * 0.75
-            width: height
-            source: root.metadata.icon
+        sourceComponent: Item {
+            AppIcon {
+                anchors.centerIn: parent
+                size: Math.round(parent.height * 0.75)
+                file: root.container.controller.iconPaths[root.metadata.icon] || ""
+                fallback: root.metadata.icon
+            }
         }
-
     }
 
     PlasmaComponents.Label {
@@ -45,7 +46,7 @@ Rectangle {
         horizontalAlignment: root.alignModes[root.metadata.alignment]
         verticalAlignment: Qt.AlignVCenter
 
-        anchors.left: iconContainer.right
+        anchors.left: iconLoader.right
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.top: parent.top

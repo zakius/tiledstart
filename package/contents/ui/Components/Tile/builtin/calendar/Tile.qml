@@ -16,14 +16,25 @@ Item {
     // Item, not Tile: in this folder Tile names this file itself.
     required property Item container
 
-    P5Support.DataSource {
-        id: dataSource
-        engine: "time"
-        connectedSources: ["Local"]
-        interval: 60000
-        intervalAlignment: P5Support.Types.AlignToMinute
+    // The menu's content stays visible while its window is hidden.
+    readonly property bool menuOpen: Window.window !== null && Window.window.visible
+    onMenuOpenChanged: if (menuOpen) setToday(new Date())
+
+    property date today: new Date()
+    // Every day cell depends on today, so the minute ticks leave it alone
+    // until the date changes.
+    function setToday(now) {
+        if (now.toDateString() !== today.toDateString())
+            today = now
     }
 
+    P5Support.DataSource {
+        engine: "time"
+        connectedSources: root.menuOpen ? ["Local"] : []
+        interval: 60000
+        intervalAlignment: P5Support.Types.AlignToMinute
+        onNewData: (source, data) => root.setToday(data["DateTime"])
+    }
 
     Rectangle {
         id: background
@@ -44,7 +55,7 @@ Item {
         anchors.fill: parent
         anchors.margins: Kirigami.Units.smallSpacing + background.border.width
 
-        readonly property date today: dataSource.data["Local"] ? dataSource.data["Local"]["DateTime"] : new Date()
+        readonly property date today: root.today
         readonly property color textColor: root.metadata.borderColor
         // Read once for all day cells, see Grid's textColor.
         readonly property color highlightColor: Kirigami.Theme.highlightColor

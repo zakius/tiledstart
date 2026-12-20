@@ -10,16 +10,17 @@ import ".."
 AbstractSlider {
     id: root
     property var sink: PreferredDevice.sink
-    value: (sink.volume * 100 / PulseAudio.NormalVolume)
+    value: (sink?.volume ?? 0) * 100 / PulseAudio.NormalVolume
     from: 0
     to: 100
 
-    property bool toggled: sink.volume == 0
+    property bool toggled: sink?.volume === 0
     property double oldval: 0
     icon: toggled ? "audio-volume-muted": "audio-volume-high"
 
     activatable: true
     onActivated: {
+        if (!sink) return
         if (!toggled) {
             oldval = sink.volume
             sink.volume = 0
@@ -29,6 +30,7 @@ AbstractSlider {
     }
 
     onAdjusted: {
+        if (!sink) return
         sink.volume = root.value * PulseAudio.NormalVolume / 100
     }
 }

@@ -7,6 +7,7 @@ import QtQuick
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents
 import "../.."
+import "../../.."
 
 Rectangle {
     id: root
@@ -25,19 +26,28 @@ Rectangle {
     Image {
         id: wallPaper
         clip: true
+        asynchronous: true
         fillMode: root.fillModes[root.metadata.mode]
         anchors.fill: parent
         source: root.metadata.image
     }
 
-    Kirigami.Icon {
+    // Not while loading, so a tile with a photo never makes the placeholder.
+    Loader {
         anchors.fill: parent
-        source: "image-generic"
-        visible: wallPaper.status != Image.Ready
-        Rectangle {
-            color: Kirigami.Theme.textColor
-            anchors.fill: parent
-            opacity: 0.2
+        active: wallPaper.status === Image.Null || wallPaper.status === Image.Error
+        sourceComponent: Item {
+            AppIcon {
+                anchors.centerIn: parent
+                size: Math.max(1, Math.min(parent.width, parent.height))
+                file: root.container.controller.iconPaths["image-generic"] || ""
+                fallback: "image-generic"
+            }
+            Rectangle {
+                color: Kirigami.Theme.textColor
+                anchors.fill: parent
+                opacity: 0.2
+            }
         }
     }
 

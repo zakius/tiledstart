@@ -30,7 +30,7 @@ FocusScope {
     signal exitRight
 
     // From scripts/searchIndex.py.
-    property var extras: ({ apps: {}, settings: [], icons: {} })
+    property var extras: ({ apps: {}, settings: [], icons: {}, shrink: [] })
     // One entry per app row and per settings page, with folded texts.
     property var apps: []
     property var settings: []
@@ -42,13 +42,51 @@ FocusScope {
 
     onQueryChanged: search()
     onShowSettingsChanged: search()
-    onExtrasChanged: rebuild()
+    onExtrasChanged: {
+        unwritten = new Set(extras.shrink.map(([, small]) => small))
+        iconsToShrink = extras.shrink
+        rebuild()
+    }
+    // [icon file, small copy] pairs, which CompactRepresentation writes and
+    // reports to iconShrunk. Emptied after the last one, as each pair holds
+    // a decoded image there.
+    property var iconsToShrink: []
+    property var unwritten: new Set()
+    property var smallCopies: ({})
+
+    function iconShrunk(file, small, saved) {
+        if (saved)
+            smallCopies[file] = small
+        // Deferred: the caller is one of the images this destroys.
+        if (unwritten.delete(small) && unwritten.size === 0)
+            Qt.callLater(useSmallCopies)
+    }
+
+    function useSmallCopies() {
+        // The index may have asked for more copies since.
+        if (unwritten.size > 0)
+            return
+        iconsToShrink = []
+        for (const extra of Object.values(extras.apps))
+            extra[4] = smallCopies[extra[4]] || extra[4]
+        for (const page of extras.settings)
+            page[3] = smallCopies[page[3]] || page[3]
+        smallCopies = {}
+        rebuild()
+    }
+
     // When apps are installed or removed, Kicker replaces the app list
     // model, and the entries' rows then point at other apps. The index runs
-    // again too, for the new apps' icons and keywords.
+    // again too, for the new apps' icons and keywords. The first model comes
+    // at startup, when the index runs anyway.
+    property bool hadApps: false
     onAppsModelChanged: {
         Qt.callLater(rebuild)
-        executable.connectSource(indexCommand)
+        if (!appsModel)
+            return
+        if (hadApps)
+            Qt.callLater(runIndex)
+        hadApps = true
     }
 
     DelegateModel {
@@ -99,7 +137,7 @@ FocusScope {
     // after the menu's first frame, so building them doesn't delay it.
     function buildAhead() {
         if (!root.query && root.shown.length === 0)
-            write(root.apps.slice(0, 60))
+            write(root.apps.slice(0, pageSize))
     }
 
     // The English name is skipped where it is the shown name, as in an
@@ -125,7 +163,7 @@ FocusScope {
         const query = Match.fold(root.query.trim())
         if (query === "") {
             if (root.query.length > 0)
-                write([])
+                show([])
             root.shownQuery = ""
             return
         }
@@ -157,14 +195,14 @@ FocusScope {
             }
         }
         const settings = ranked(matchedSettings)
-        const shown = best
+        const matches = best
         if (other.length > 0 && best.length > 0)
-            shown.push(otherHeading)
-        shown.push(...other)
+            matches.push(otherHeading)
+        matches.push(...other)
         if (settings.length > 0)
-            shown.push(settingsHeading)
-        shown.push(...settings)
-        write(shown)
+            matches.push(settingsHeading)
+        matches.push(...settings)
+        show(matches)
         if (root.shownQuery !== query && root.activeFocus)
             results.focusFirst()
         root.shownQuery = query
@@ -173,11 +211,28 @@ FocusScope {
     readonly property var otherHeading: ({ kind: "heading", display: i18n("Other matches") })
     readonly property var settingsHeading: ({ kind: "heading", display: i18n("Settings") })
 
-    // Entries behind the rows of resultList, for launching.
+    // Everything the query found, headings included.
+    property var matches: []
+    // Entries behind the rows of resultList, for launching: the first part of
+    // matches. One letter can match 250 entries, and writing a row for each
+    // overran the frame, so further rows follow as the list is scrolled.
     property var shown: []
+    readonly property int pageSize: 60
+
+    function show(matches) {
+        root.matches = matches
+        write(matches.slice(0, pageSize))
+    }
+
+    function showMore() {
+        if (root.shown.length < root.matches.length)
+            write(root.matches.slice(0, root.shown.length + pageSize))
+    }
 
     // Sets only the rows that changed: each set re-runs that row's bindings.
+    // New rows go in with one append, which the view handles as one change.
     function write(entries) {
+        const added = []
         for (let i = 0; i < entries.length; i++) {
             if (entries[i] === root.shown[i])
                 continue
@@ -192,8 +247,10 @@ FocusScope {
             if (i < resultList.count)
                 resultList.set(i, row)
             else
-                resultList.append(row)
+                added.push(row)
         }
+        if (added.length > 0)
+            resultList.append(added)
         if (resultList.count > entries.length)
             resultList.remove(entries.length, resultList.count - entries.length)
         root.shown = entries
@@ -274,6 +331,13 @@ FocusScope {
     // The icons of the menu's own buttons and of the tiles, which also load
     // from files. A tile's icon need not belong to any app.
     readonly property var buttonIcons: ["view-list-details-symbolic", "lock", "system-shutdown"]
+    // What the builtin tiles draw themselves, by the names they use.
+    readonly property var builtinTileIcons: [
+        "audio-volume-high", "audio-volume-muted", "bluetooth-disabled-symbolic", "bluetooth-symbolic",
+        "brightness-high-symbolic", "emblem-music-symbolic", "image-generic", "media-playback-pause",
+        "media-playback-start", "media-seek-backward", "media-seek-forward", "network-wireless",
+        "network-wireless-offline", "notifications", "notifications-disabled", "redshift-status-off",
+        "redshift-status-on", "system-lock-screen-symbolic"]
     readonly property var tileIcons: {
         try {
             return JSON.parse(Plasmoid.configuration.tiles).map(tile => tile.metadata?.icon).filter(icon => typeof icon === "string" && icon !== "")
@@ -284,26 +348,42 @@ FocusScope {
     function shellQuote(text) {
         return "'" + text.replace(/'/g, "'\\''") + "'"
     }
-    readonly property string indexCommand: "python3 " + shellQuote(Qt.resolvedUrl("scripts/searchIndex.py").toString().replace("file://", "")) + " " + [...new Set(buttonIcons.concat(tileIcons))].map(shellQuote).join(" ")
-    onIndexCommandChanged: executable.connectSource(indexCommand)
-    Component.onCompleted: executable.connectSource(indexCommand)
+    // Sorted, so that rearranging tiles leaves the command as it is.
+    readonly property string indexCommand: "python3 " + shellQuote(Qt.resolvedUrl("scripts/searchIndex.py").toString().replace("file://", "")) + " " + [...new Set(buttonIcons.concat(builtinTileIcons, tileIcons))].sort().map(shellQuote).join(" ")
+    // Always through callLater, which makes one run of several triggers.
+    function runIndex() {
+        executable.connectSource(indexCommand)
+    }
+    onIndexCommandChanged: Qt.callLater(runIndex)
+    Component.onCompleted: Qt.callLater(runIndex)
 
-    // While true, every app icon is loaded off the main thread and held in
-    // the pixmap cache, so result rows show theirs at once. The menu holds
-    // them only while open: kept, they cost about 13 MB.
+    // Once true, every app icon is loaded off the main thread and held in
+    // the pixmap cache, so result rows show theirs at once. They stay held
+    // while the menu is closed: 250 icons of 36x36 pixels take about 1.3 MB,
+    // and making the images again cost every open a long frame.
     // Only the icons a row can show: those of the listed apps, and of the
     // settings pages while search shows them. The index also names the
     // icons of hidden entries, most of the .desktop files.
     property bool preloadIcons: false
-    Repeater {
-        model: root.preloadIcons ? [...new Set(root.apps.map(app => app.iconFile)
-            .concat(root.showSettings ? root.settings.map(s => s.iconFile) : []))].filter(f => f) : []
-        delegate: Image {
-            required property string modelData
-            visible: false
-            asynchronous: true
-            source: "file://" + modelData
-            sourceSize: Qt.size(Kirigami.Units.gridUnit * 2, Kirigami.Units.gridUnit * 2)
+    // Joined, as a string only counts as changed when an icon did. A new
+    // array would remake every image each time the entries are rebuilt.
+    readonly property string preloadFiles: !preloadIcons ? "" : [...new Set(root.apps.map(app => app.iconFile)
+        .concat(root.showSettings ? root.settings.map(s => s.iconFile) : []))].filter(f => f).join("\n")
+    // An asynchronous Loader spreads making the images over several frames.
+    Loader {
+        active: root.preloadFiles !== ""
+        asynchronous: true
+        visible: false
+        sourceComponent: Item {
+            Repeater {
+                model: root.preloadFiles.split("\n")
+                delegate: Image {
+                    required property string modelData
+                    asynchronous: true
+                    source: "file://" + modelData
+                    sourceSize: Qt.size(Kirigami.Units.gridUnit * 2, Kirigami.Units.gridUnit * 2)
+                }
+            }
         }
     }
 
@@ -326,5 +406,6 @@ FocusScope {
         onExitRight: root.exitRight()
         onAddTile: metadata => root.addTile(metadata)
         onToggle: root.toggle()
+        onNearEnd: root.showMore()
     }
 }
