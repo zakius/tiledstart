@@ -40,8 +40,6 @@ AbstractToggle {
     function checkInhibition() {
         var inhibited = false
 
-        console.warn("Notif P1", inhibited)
-
         if (!NotificationManager.Server.valid) {
             return false;
         }
@@ -63,7 +61,6 @@ AbstractToggle {
             inhibited |= notificationSettings.screensMirrored;
         }
 
-        console.warn("Notif", inhibited)
         return inhibited
     }
 
