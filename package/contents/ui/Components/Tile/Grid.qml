@@ -7,6 +7,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
+import QtQuick.Templates as T
 import org.kde.plasma.plasmoid
 import org.kde.plasma.components as PlasmaComponents
 import ".." as Components
@@ -478,8 +479,25 @@ Item {
                 id: undoRow
                 anchors.centerIn: parent
                 PlasmaComponents.Label { text: i18n("Tile deleted") }
-                PlasmaComponents.Button {
+                // Plain like ToolBar's button: Plasma's Button parsed its SVG
+                // theme frame on the first deletion, most of its cost.
+                T.AbstractButton {
+                    id: undoButton
                     text: i18n("Undo")
+                    hoverEnabled: true
+                    activeFocusOnTab: true
+                    padding: Kirigami.Units.smallSpacing * 2
+                    implicitWidth: implicitContentWidth + leftPadding + rightPadding
+                    implicitHeight: implicitContentHeight + topPadding + bottomPadding
+                    Keys.onReturnPressed: clicked()
+                    Keys.onEnterPressed: clicked()
+                    background: Rectangle {
+                        color: Qt.alpha(Kirigami.Theme.highlightColor, undoButton.down ? 0.3 : undoButton.hovered ? 0.15 : 0)
+                        border.width: 1
+                        border.color: undoButton.hovered || undoButton.visualFocus ? Kirigami.Theme.highlightColor
+                            : Qt.alpha(Kirigami.Theme.textColor, 0.3)
+                    }
+                    contentItem: PlasmaComponents.Label { text: undoButton.text }
                     onClicked: {
                         const tile = root.deleted.pop()
                         root.addTile(tile.plugin, tile.metadata, tile.tileWidth, tile.tileHeight, tile.column, tile.row)
@@ -547,16 +565,10 @@ Item {
 
     function freeSpot(len, breadth, preferredCol, preferredRow) {
         const columns = Math.max(len, grid.columns)
-        const available = (col, row) => Utils.fits(itemModel, col, row, len, breadth)
         if (preferredCol >= 0 && preferredCol + len <= columns && preferredRow >= 0 &&
-                available(preferredCol, preferredRow))
+                Utils.fits(itemModel, preferredCol, preferredRow, len, breadth))
             return { column: preferredCol, row: preferredRow }
-        for (let row = 0; ; row++) {
-            for (let col = 0; col + len <= columns; col++) {
-                if (available(col, row))
-                    return { column: col, row: row }
-            }
-        }
+        return Utils.firstFreeSpot(itemModel, len, breadth, columns)
     }
 
     function createTile(tile, col = 0, row = 0) {
@@ -615,9 +627,11 @@ Item {
             sidebar = sidebarComponent.createObject(root)
         if (sidebar.currentPage)
             sidebar.currentPage.destroy();
+        // Shown first: a page made while hidden computes its theme colors
+        // again when it shows.
+        sidebar.visible = true;
         if (widget)
             sidebar.currentPage = widget.createObject(sidebar.content, data);
-        sidebar.visible = true;
     }
 
     function closeEditor() {
