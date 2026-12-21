@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs"
 import assert from "node:assert/strict"
 
 const source = readFileSync(new URL("../package/contents/ui/Components/scripts/match.js", import.meta.url), "utf8")
-const M = new Function(source.replace(".pragma library", "") + "; return { fold, exact, fuzzy }")()
+const M = new Function(source.replace(".pragma library", "") + "; return { fold, exact, fuzzy, letters, possible }")()
 const f = (q, t) => M.fuzzy(M.fold(q), M.fold(t))
 
 assert.equal(M.fold("Łącz Się"), "lacz sie")
@@ -27,4 +27,20 @@ assert.equal(f("di", "Discover"), 90)
 assert.equal(f("cd", "Audio CDs"), 80)
 assert.equal(f("q", "Firefox"), 0)
 assert.equal(M.exact("ffx", "firefox"), 0, "descriptions need whole matches")
+
+// possible() may only skip texts that fuzzy() gives 0.
+let seed = 1
+const random = n => (seed = seed * 48271 % 2147483647) % n
+const word = (length, alphabet) => Array.from({ length }, () => alphabet[random(alphabet.length)]).join("")
+let skipped = 0
+for (let i = 0; i < 200000; i++) {
+    const alphabet = i % 2 ? "abcd" : "abcdefghijklmnop 0я"
+    const text = word(1 + random(12), alphabet)
+    const query = word(1 + random(7), alphabet)
+    if (!M.possible(query, M.letters(query), M.letters(text))) {
+        skipped++
+        assert.equal(M.fuzzy(query, text), 0, `${query} in ${text}`)
+    }
+}
+assert.ok(skipped > 50000)
 console.log("match: ok")

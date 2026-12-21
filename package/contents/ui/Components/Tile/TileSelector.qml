@@ -12,6 +12,7 @@ import QtQuick.Controls as QQC2
 
 import QtQuick.Dialogs
 import org.kde.plasma.plasma5support as Plasma5Support
+import ".." as Components
 import "../scripts/match.js" as Match
 import "../scripts/util.js" as Utils
 
@@ -105,19 +106,20 @@ Kirigami.Dialog {
     readonly property var entries: {
         if (picking === "") {
             const sorted = root.tiles.slice().sort((a, b) => a.name.localeCompare(b.name))
+            const files = root.controller.iconPaths
             return [
                 { kind: "apps", name: i18n("Program"), description: i18n("A tile that opens an app"), icon: "application-x-executable" },
                 { kind: "settings", name: i18n("Settings page"), description: i18n("A tile that opens a System Settings page"), icon: "preferences-system" },
                 ...sorted.map(tile => ({
                     kind: "tile", name: tile.name, description: tile.description, icon: tile.icon, tile: tile
                 }))
-            ]
+            ].map(entry => Object.assign(entry, { iconFile: files[entry.icon] || "" }))
         }
         const query = Match.fold(filter.text)
         const source = (picking === "apps" ? root.controller.pickableApps : root.controller.pickableSettings) || []
         return source.filter(entry => entry.name.includes(query) || entry.english.includes(query))
             .sort((a, b) => a.order - b.order)
-            .map(entry => ({ kind: picking, name: entry.display, description: "", icon: entry.iconFile || entry.decoration, entry: entry }))
+            .map(entry => ({ kind: picking, name: entry.display, description: "", icon: entry.decoration, iconFile: entry.iconFile, entry: entry }))
     }
 
     function choose(index) {
@@ -207,10 +209,12 @@ Kirigami.Dialog {
                     anchors.fill: parent
                     anchors.margins: Kirigami.Units.smallSpacing
                     spacing: Kirigami.Units.largeSpacing
-                    Kirigami.Icon {
-                        Layout.preferredWidth: Kirigami.Units.iconSizes.medium
-                        Layout.preferredHeight: Kirigami.Units.iconSizes.medium
-                        source: del.modelData.icon
+                    // Given a file, Kirigami.Icon still searched the whole
+                    // icon theme for it, about 15 million instructions a row.
+                    Components.AppIcon {
+                        size: Kirigami.Units.iconSizes.medium
+                        file: del.modelData.iconFile
+                        fallback: del.modelData.icon
                     }
                     ColumnLayout {
                         spacing: 0
