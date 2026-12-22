@@ -238,6 +238,29 @@ Item {
                 }
             }
 
+            // One focus highlight and one hover outline, drawn inside the tile
+            // they are for: with its own pair, each tile held two more
+            // rectangles and their theme objects.
+            Rectangle {
+                parent: root.focusedTile
+                visible: root.focusedTile !== null && root.focusedTile.activeFocus
+                anchors.fill: parent
+                anchors.margins: Kirigami.Units.smallSpacing
+                color: Kirigami.Theme.highlightColor
+                opacity: 0.4
+                z: 2
+            }
+            Rectangle {
+                parent: root.hoveredTile
+                visible: root.hoveredTile !== null && root.hoveredTile.hover
+                anchors.fill: parent
+                anchors.margins: Kirigami.Units.smallSpacing
+                color: Qt.alpha(Kirigami.Theme.textColor, root.hoveredTile && root.hoveredTile.pressed ? 4 / 16 : 1 / 16)
+                border.color: Qt.alpha(Kirigami.Theme.textColor, 8 / 16)
+                border.width: 1
+                z: 2
+            }
+
             MouseArea {
                 anchors.fill: parent
                 propagateComposedEvents: true
@@ -396,6 +419,30 @@ Item {
     }
 
     property Item addedTile: null
+    // The last tile that got the keyboard focus, and the mouse.
+    property Tile focusedTile: null
+    property Tile hoveredTile: null
+
+    // The menu's content stays visible while its window is hidden (see
+    // FullRepresentation). Installed tiles may pause on visible, as they could
+    // in the upstream widgets, so their content goes in one of these.
+    readonly property Component installedTileParent: Component {
+        Item {
+            anchors.fill: parent
+            visible: Window.window !== null && Window.window.visible
+        }
+    }
+    readonly property Component unavailableLabel: Component {
+        PlasmaComponents.Label {
+            required property string plugin
+            anchors.fill: parent
+            anchors.margins: Kirigami.Units.smallSpacing
+            text: i18n("Unavailable: %1", plugin)
+            wrapMode: Text.WrapAnywhere
+            clip: true
+            background: Rectangle { color: Kirigami.Theme.backgroundColor }
+        }
+    }
 
     function revealTile(index) {
         root.showGrid()
