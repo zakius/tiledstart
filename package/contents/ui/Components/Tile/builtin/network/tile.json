@@ -5,7 +5,7 @@
     "icon": "network-wireless",
     "main": "NetworkTile.qml",
     "expandedView": "NetworkView.qml",
-    "config": "TileConfig.qml",
+    "config": "../TileConfig.qml",
     "preferredWidth": 2,
     "preferredHeight": 2,
     "defaults": {

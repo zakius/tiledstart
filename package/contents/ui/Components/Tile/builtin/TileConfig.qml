@@ -1,4 +1,4 @@
-// Modified by zakius for Tiled Start, 2026-12-11.
+// Modified by zakius for Tiled Start, 2026-12-23.
 /*
  SPDX-FileCopyrightText: 2025 Kavinu Nethsara <kavinunethsarakoswattage@gmail.com>
  SPDX-License-Identifier: LGPL-2.1-or-later
@@ -6,14 +6,14 @@
 
 import QtQuick
 import org.kde.kirigamiaddons.formcard as FormCard
-import "../../../" as Utils
-import QtQuick.Dialogs as Dialogs
-import QtCore
 
+// The editor of the tiles that have a size, one switch and two colors.
 FormCard.FormCardPage {
     id: root
     anchors.fill: parent
     required property variant config
+    // The tile's switch, named by the defaults in its tile.json.
+    readonly property string option: ["showLabel", "showIcon", "backCover"].find(key => key in config)
 
     FormCard.FormHeader {
         title: i18n("General")
@@ -46,10 +46,11 @@ FormCard.FormCardPage {
     }
     FormCard.FormCard {
         FormCard.FormSwitchDelegate {
-            text: i18n("Show icon")
-            checked: config.showIcon
+            text: root.option === "showLabel" ? i18n("Show Label") : root.option === "showIcon" ? i18n("Show icon")
+                : i18n("Use Album Cover as background")
+            checked: config[root.option]
             onCheckedChanged: {
-                config.showIcon = checked
+                config[root.option] = checked
             }
         }
 

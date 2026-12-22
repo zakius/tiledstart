@@ -4,7 +4,7 @@
     "description": "Adjust system brightness",
     "icon": "brightness-high-symbolic",
     "main": "BrightnessTile.qml",
-    "config": "TileConfig.qml",
+    "config": "../TileConfig.qml",
     "preferredWidth": 5,
     "preferredHeight": 1,
     "defaults": {

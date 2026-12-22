@@ -4,7 +4,7 @@
     "description": "Prevents automatic screen locking",
     "icon": "system-lock-screen-symbolic",
     "main": "CaffeineTile.qml",
-    "config": "TileConfig.qml",
+    "config": "../TileConfig.qml",
     "preferredWidth": 2,
     "preferredHeight": 2,
     "defaults": {

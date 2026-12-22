@@ -4,7 +4,7 @@
     "description": "Toggle Bluetooth On or Off",
     "icon": "network-bluetooth",
     "main": "BluetoothTile.qml",
-    "config": "TileConfig.qml",
+    "config": "../TileConfig.qml",
     "preferredWidth": 2,
     "preferredHeight": 2,
     "defaults": {
