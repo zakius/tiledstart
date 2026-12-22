@@ -30,14 +30,14 @@ FocusScope {
     signal exitRight
 
     // From scripts/searchIndex.py.
-    property var extras: ({ apps: {}, settings: [], icons: {}, shrink: [] })
+    property var extras: ({ apps: {}, settings: [], shrink: [], digest: "" })
     // One entry per app row and per settings page, with folded texts.
     property var apps: []
     property var settings: []
     // Storage id to icon file, for the app list too.
     property var iconFiles: ({})
     // Icon name to icon file, for the tiles.
-    readonly property var iconPaths: extras.icons || ({})
+    property var iconPaths: ({})
     property string shownQuery
 
     onQueryChanged: search()
@@ -101,15 +101,23 @@ FocusScope {
             const m = source.items.get(i).model
             const id = String(m.favoriteId || "").replace("applications:", "")
             const extra = root.extras.apps[id] || ["", "", "", "", ""]
+            const name = Match.fold(m.display)
+            const english = Match.fold(extra[0])
+            const nameLetters = Match.letters(name)
+            const about = [extra[1], extra[2], extra[3], m.description].map(Match.fold)
             apps.push({
                 row: i,
                 display: m.display,
                 decoration: m.decoration,
                 favoriteId: String(m.favoriteId || ""),
                 iconFile: extra[4],
-                name: Match.fold(m.display),
-                english: Match.fold(extra[0]),
-                about: [extra[1], extra[2], extra[3], m.description].map(Match.fold),
+                name: name,
+                english: english,
+                nameLetters: nameLetters,
+                englishLetters: english === name ? nameLetters : Match.letters(english),
+                about: about,
+                // Rules out most entries with one search.
+                allAbout: about.join("\n"),
             })
         }
         root.apps = apps
@@ -125,6 +133,8 @@ FocusScope {
             command: s[4],
             name: Match.fold(s[1]),
             english: Match.fold(s[2]),
+            nameLetters: Match.letters(Match.fold(s[1])),
+            englishLetters: Match.letters(Match.fold(s[2])),
         }))
         // Alphabetical place, to order equal scores without a slow
         // localeCompare per comparison on each keystroke.
@@ -142,9 +152,10 @@ FocusScope {
 
     // The English name is skipped where it is the shown name, as in an
     // English session, where it otherwise doubled the work per keystroke.
-    function nameScore(entry, query) {
-        const name = Match.fuzzy(query, entry.name)
-        if (name >= 100 || !entry.english || entry.english === entry.name)
+    function nameScore(entry, query, letters) {
+        const name = Match.possible(query, letters, entry.nameLetters) ? Match.fuzzy(query, entry.name) : 0
+        if (name >= 100 || !entry.english || entry.english === entry.name
+                || !Match.possible(query, letters, entry.englishLetters))
             return name
         return Math.max(name, Match.fuzzy(query, entry.english))
     }
@@ -167,20 +178,24 @@ FocusScope {
             root.shownQuery = ""
             return
         }
+        const letters = Match.letters(query)
         const named = []
         const described = []
-        for (const entry of root.apps) {
-            const score = nameScore(entry, query)
+        // Indexed loops, over local copies: for...of makes an object per step
+        // in Qt's JavaScript engine, a third of each keystroke's work.
+        const apps = root.apps
+        for (let i = 0; i < apps.length; i++) {
+            const entry = apps[i]
+            const score = nameScore(entry, query, letters)
             if (score > 0) {
                 named.push({ entry: entry, score: score })
                 continue
             }
+            if (!entry.allAbout.includes(query))
+                continue
             let about = 0
-            for (const text of entry.about) {
-                const s = Match.exact(query, text)
-                if (s > about)
-                    about = s
-            }
+            for (let j = 0; j < entry.about.length; j++)
+                about = Math.max(about, Match.exact(query, entry.about[j]))
             if (about > 0)
                 described.push({ entry: entry, score: about })
         }
@@ -188,10 +203,11 @@ FocusScope {
         const other = ranked(described)
         const matchedSettings = []
         if (root.showSettings) {
-            for (const entry of root.settings) {
-                const score = nameScore(entry, query)
+            const pages = root.settings
+            for (let i = 0; i < pages.length; i++) {
+                const score = nameScore(pages[i], query, letters)
                 if (score > 0)
-                    matchedSettings.push({ entry: entry, score: score })
+                    matchedSettings.push({ entry: pages[i], score: score })
             }
         }
         const settings = ranked(matchedSettings)
@@ -233,8 +249,9 @@ FocusScope {
     // New rows go in with one append, which the view handles as one change.
     function write(entries) {
         const added = []
+        const shown = root.shown
         for (let i = 0; i < entries.length; i++) {
-            if (entries[i] === root.shown[i])
+            if (entries[i] === shown[i])
                 continue
             const entry = entries[i]
             const row = {
@@ -318,13 +335,21 @@ FocusScope {
         connectedSources: []
         onNewData: function(source, data) {
             disconnectSource(source)
-            if (source !== indexCommand)
+            if (source !== indexRun)
                 return
+            indexRun = ""
+            let index
             try {
-                root.extras = JSON.parse(data.stdout)
+                index = JSON.parse(data.stdout)
             } catch (e) {
                 console.warn("searchIndex.py:", data.stderr)
+                return
             }
+            root.iconPaths = index.icons
+            // A run for a tile's new icon mostly finds the same apps, whose
+            // entries and rows then stay as they are.
+            if (index.digest !== root.extras.digest)
+                root.extras = index
         }
     }
 
@@ -338,6 +363,11 @@ FocusScope {
         "media-playback-start", "media-seek-backward", "media-seek-forward", "network-wireless",
         "network-wireless-offline", "notifications", "notifications-disabled", "redshift-status-off",
         "redshift-status-on", "system-lock-screen-symbolic"]
+    // What the Add Tile dialog lists, apart from the icons above.
+    readonly property var tileTypeIcons: [
+        "application-x-executable", "clock", "image-x-generic", "multimedia-player-symbolic",
+        "multimedia-volume-control", "network-bluetooth", "object-group-symbolic", "preferences-system",
+        "view-calendar"]
     readonly property var tileIcons: {
         try {
             return JSON.parse(Plasmoid.configuration.tiles).map(tile => tile.metadata?.icon).filter(icon => typeof icon === "string" && icon !== "")
@@ -349,12 +379,21 @@ FocusScope {
         return "'" + text.replace(/'/g, "'\\''") + "'"
     }
     // Sorted, so that rearranging tiles leaves the command as it is.
-    readonly property string indexCommand: "python3 " + shellQuote(Qt.resolvedUrl("scripts/searchIndex.py").toString().replace("file://", "")) + " " + [...new Set(buttonIcons.concat(builtinTileIcons, tileIcons))].sort().map(shellQuote).join(" ")
+    readonly property string indexCommand: "python3 " + shellQuote(Qt.resolvedUrl("scripts/searchIndex.py").toString().replace("file://", "")) + " " + [...new Set(buttonIcons.concat(builtinTileIcons, tileTypeIcons, tileIcons))].sort().map(shellQuote).join(" ")
+    // The command whose result is awaited, "" for none.
+    property string indexRun: ""
     // Always through callLater, which makes one run of several triggers.
     function runIndex() {
-        executable.connectSource(indexCommand)
+        indexRun = indexCommand
+        executable.connectSource(indexRun)
     }
-    onIndexCommandChanged: Qt.callLater(runIndex)
+    // The index holds every app's icon, so a tile made from an app needs no
+    // run. A run under way may still lack the icon, and is replaced.
+    function runIndexForNewIcons() {
+        if (indexRun !== "" || tileIcons.some(icon => !(icon in iconPaths)))
+            runIndex()
+    }
+    onIndexCommandChanged: Qt.callLater(runIndexForNewIcons)
     Component.onCompleted: Qt.callLater(runIndex)
 
     // Once true, every app icon is loaded off the main thread and held in

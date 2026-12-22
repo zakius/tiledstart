@@ -15,6 +15,9 @@ class TileData {
       );
 
       this.__defineSetter__(key, (val) => {
+        // An editor's fields write their first value back as they load, and
+        // each change makes every binding on the config run again.
+        if (val === this[key] && typeof val !== "object") return;
         this.metadata[key] = val;
         this.model.metadata = JSON.stringify(this.metadata);
         this.setChange();
@@ -106,29 +109,56 @@ function fits(model, column, row, width, height, moving) {
   return true;
 }
 
+// Every tile's place as plain numbers, for loops that compare many tiles:
+// each read through model.get() costs far more than the comparison.
+function places(model) {
+  const list = [];
+  for (let i = 0; i < model.count; i++) {
+    const t = model.get(i);
+    list.push({ index: i, left: t.column, top: t.row,
+                right: t.column + t.tileWidth, bottom: t.row + t.tileHeight });
+  }
+  return list;
+}
+
+// The first spot free for a tile of this size, scanning rows top to bottom.
+// One pass over the tiles per row: from left to right, each tile in the way
+// pushes the spot past its right edge.
+function firstFreeSpot(model, width, height, columns) {
+  const tiles = places(model).sort((a, b) => a.left - b.left);
+  for (let row = 0; ; row++) {
+    let column = 0;
+    for (let i = 0; i < tiles.length; i++) {
+      const t = tiles[i];
+      if (t.top >= row + height || t.bottom <= row) continue;
+      if (t.left >= column + width) break;
+      column = Math.max(column, t.right);
+    }
+    if (column + width <= columns) return { column: column, row: row };
+  }
+}
+
 // Check the entire group before changing any saved coordinates.
 function moveTiles(model, index, grouping, column, row) {
-  const tile = model.get(index);
-  const dx = column - tile.column;
-  const dy = row - tile.row;
-  const moving = new Set([index]);
-  if (grouping) {
-    for (let i = 0; i < model.count; i++) {
-      const t = model.get(i);
-      if (t.row >= tile.row + tile.tileHeight &&
-          t.column >= tile.column && t.column < tile.column + tile.tileWidth)
-        moving.add(i);
+  const tiles = places(model);
+  const tile = tiles[index];
+  const dx = column - tile.left;
+  const dy = row - tile.top;
+  const isMoving = t => t === tile || (grouping && t.top >= tile.bottom &&
+                                       t.left >= tile.left && t.left < tile.right);
+  const moving = tiles.filter(isMoving);
+  const still = tiles.filter(t => !isMoving(t));
+  for (let i = 0; i < moving.length; i++) {
+    const left = moving[i].left + dx, right = moving[i].right + dx;
+    const top = moving[i].top + dy, bottom = moving[i].bottom + dy;
+    if (left < 0 || top < 0 || right <= left || bottom <= top) return false;
+    for (let j = 0; j < still.length; j++) {
+      const t = still[j];
+      if (left < t.right && t.left < right && top < t.bottom && t.top < bottom) return false;
     }
   }
-  for (const i of moving) {
-    const t = model.get(i);
-    if (!fits(model, t.column + dx, t.row + dy, t.tileWidth, t.tileHeight, moving))
-      return false;
-  }
-  for (const i of moving) {
-    const t = model.get(i);
-    model.set(i, { column: t.column + dx, row: t.row + dy });
-  }
+  for (const t of moving)
+    model.set(t.index, { column: t.left + dx, row: t.top + dy });
   return true;
 }
 

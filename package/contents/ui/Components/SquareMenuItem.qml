@@ -13,6 +13,9 @@ PlasmaComponents.MenuItem {
     rightPadding: Kirigami.Units.smallSpacing * 2
     topPadding: Kirigami.Units.smallSpacing
     bottomPadding: Kirigami.Units.smallSpacing
+    // Plasma's check mark, built from SVGs for every entry, though none here
+    // can be checked.
+    indicator: null
     background: Rectangle {
         color: root.highlighted ? Qt.alpha(Kirigami.Theme.highlightColor, 0.3) : "transparent"
     }

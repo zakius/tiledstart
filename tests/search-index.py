@@ -47,12 +47,16 @@ with tempfile.TemporaryDirectory() as folder:
     cache = home / "cache/tiledstart/search-index"
     cache.write_text(cache.read_text().replace("Opis", "Kept"))
     assert index("extra", "none")["apps"]["a.desktop"][2] == "Kept"
-    assert index("extra")["apps"]["a.desktop"][2] == "Opis"
+    other = index("extra")
+    assert other["apps"]["a.desktop"][2] == "Opis"
+    # Only the icons differ, so the menu keeps its lists.
+    assert other["icons"] != first["icons"] and other["digest"] == first["digest"]
 
     small = dict(first["shrink"])[shared]
     Path(small).touch()
     made = index("extra")
     assert made["apps"]["a.desktop"][4] == small
+    assert made["digest"] != first["digest"]
     assert [pair[0] for pair in made["shrink"]] == [generic]
     Path(small).unlink()
     assert index("extra")["apps"]["a.desktop"][4] == shared

@@ -9,6 +9,23 @@ function fold(text) {
         .replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l")
 }
 
+// Which characters a text has, as bits. Several characters share a bit, so
+// it can only tell that one is absent.
+function letters(text) {
+    let bits = 0
+    for (let i = 0; i < text.length; i++)
+        bits |= 1 << (text.charCodeAt(i) & 31)
+    return bits
+}
+
+// False where fuzzy() is sure to give 0, from the letters() of both sides:
+// every match needs all of the query's letters, except that a typo can
+// leave one out.
+function possible(query, queryLetters, textLetters) {
+    const absent = queryLetters & ~textLetters
+    return absent === 0 || (query.length >= 4 && (absent & (absent - 1)) === 0)
+}
+
 // By char code: called for most letters of every name on each keystroke,
 // where a regex test made a one-letter string per call.
 function isWordStart(text, i) {

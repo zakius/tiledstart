@@ -7,6 +7,7 @@
 #             use, and for the icon names given as arguments, which the menu's
 #             own buttons use
 #   shrink:   [[icon file, small copy]], app icons to copy small, see small_copy
+#   digest:   the same for as long as apps, settings and shrink are
 # The menu's own app list decides which apps exist; this only adds the
 # texts it lacks. Settings pages are the kcm_*.desktop files.
 # Icon files are resolved here, following the icon theme spec, so the menu
@@ -276,7 +277,8 @@ for storage_id, entry in entries.items():
 for name in sys.argv[1:]:
     icons[name] = icon_file(name)
 
-output = json.dumps({"apps": apps, "settings": settings, "icons": icons, "shrink": shrink})
+digest = hashlib.sha1(json.dumps([apps, settings, shrink]).encode()).hexdigest()
+output = json.dumps({"apps": apps, "settings": settings, "icons": icons, "shrink": shrink, "digest": digest})
 print(output)
 # Moved into place whole, as another panel's menu can run this too.
 temporary = f"{CACHE_FILE}.{os.getpid()}"
