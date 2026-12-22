@@ -23,11 +23,9 @@ Item {
     anchors.fill: parent
     property bool invisibleScrollbars: false
 
-    property double gridHeight: grid.implicitHeight
     property int minRows: 0
     property int minColumns: 0
     readonly property real scrollX: scroll.contentX
-    property int count: 0
 
 
     property ListModel itemModel: ListModel {
@@ -150,11 +148,6 @@ Item {
                 id: horizontalBar
                 active: !root.invisibleScrollbars && scroll.contentWidth > scroll.width
                 sourceComponent: ScrollBar { parent: scroll }
-            }
-
-            function getNewIndex(): int {
-                root.count += 1
-                return (root.count - 1);
             }
 
             // The cells exist only as arithmetic. An item per cell, hundreds

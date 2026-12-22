@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
 const ctx = {};
-vm.runInNewContext(readFileSync(new URL("../package/contents/ui/Components/scripts/util.js", import.meta.url), "utf8"), ctx);
+vm.runInNewContext(readFileSync(new URL("../package/contents/ui/Components/scripts/util.js", import.meta.url), "utf8").replace(".pragma library", ""), ctx);
 const tile = (column, row) => ({ column, row, tileWidth: 2, tileHeight: 2 });
 const tiles = [tile(0, 0), tile(0, 2), tile(4, 2)];
 const model = {
@@ -20,11 +20,9 @@ assert.equal(ctx.fits(model, 2, 0, 2, 3, new Set([0])), false);
 assert.deepEqual([tile(0, 2), tile(12, 1)].sort(ctx.readingOrder), [tile(12, 1), tile(0, 2)]);
 assert.equal(ctx.localArgument("file:///My%20Tiles/Jack%27s%20%231.zip"), "'/My Tiles/Jack'\\''s #1.zip'");
 
-const TileData = vm.runInContext("TileData", ctx);
-
 // Writing the value a tile already has, saved or default, changes nothing.
 const root = { model: { metadata: '{"name":"A"}' } };
-const first = root.config = new TileData(root, { name: "", size: 1 });
+const first = root.config = ctx.tileData(root, { name: "", size: 1 });
 root.config.name = "A";
 root.config.size = 1;
 assert.equal(root.config, first);
@@ -33,7 +31,7 @@ assert.notEqual(root.config, first);
 assert.equal(root.model.metadata, '{"name":"A","size":2}');
 
 const saved = { ...tile(0, 0), tileWidth: 5, tileHeight: 5, metadata: "{}" };
-const config = new TileData({
+const config = ctx.tileData({
   model: saved, index: 0,
   controller: { itemModel: model, updateGrid() {}, reportBlocked() {} },
   configChanged() {},

@@ -4,9 +4,7 @@
  */
 
 import QtQuick
-import QtCore
 import org.kde.kirigamiaddons.formcard as FormCard
-import QtQuick.Dialogs as Dialogs
 
 FormCard.FormCardPage {
     id: root

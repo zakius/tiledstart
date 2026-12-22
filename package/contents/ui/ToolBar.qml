@@ -5,10 +5,8 @@
  */
 
 import QtQuick
-import QtQuick.Controls
 import QtQuick.Templates as T
 import org.kde.kirigami as Kirigami
-import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.components as PlasmaComponents
 import './Components'
 

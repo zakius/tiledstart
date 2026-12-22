@@ -53,7 +53,7 @@ Item {
             unavailable = true
             return
         }
-        root.config = new Utils.TileData(root, tileInfo.defaults)
+        root.config = Utils.tileData(root, tileInfo.defaults)
 
         // For backward compatibility with API 0.9
         root.tileData = JSON.parse(root.model.metadata)
@@ -91,7 +91,7 @@ Item {
         if (metadata === root.model.metadata) return
 
         root.model.metadata = metadata
-        root.config = new Utils.TileData(root, root.config.tileDefaults)
+        root.config = Utils.tileData(root, root.config.tileDefaults)
     }
 
     MouseArea {
