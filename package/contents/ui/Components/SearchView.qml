@@ -3,9 +3,7 @@
  */
 
 import QtQuick
-import QtQml.Models
 import org.kde.kirigami as Kirigami
-import org.kde.plasma.components as PlasmaComponents
 import org.kde.plasma.plasma5support as Plasma5Support
 import org.kde.plasma.plasmoid
 import "scripts/match.js" as Match
@@ -68,7 +66,7 @@ FocusScope {
             return
         iconsToShrink = []
         for (const extra of Object.values(extras.apps))
-            extra[4] = smallCopies[extra[4]] || extra[4]
+            extra[2] = smallCopies[extra[2]] || extra[2]
         for (const page of extras.settings)
             page[3] = smallCopies[page[3]] || page[3]
         smallCopies = {}
@@ -89,53 +87,58 @@ FocusScope {
         hadApps = true
     }
 
-    DelegateModel {
-        id: source
-        model: root.appsModel
-        items.onChanged: Qt.callLater(root.rebuild)
-    }
+    // Kicker's roles, from its actionlist.h. Read through data(): a
+    // DelegateModel kept an object with every role for each app.
+    readonly property int descriptionRole: Qt.UserRole + 1
+    readonly property int favoriteIdRole: Qt.UserRole + 3
+    readonly property int hasActionListRole: Qt.UserRole + 8
+    readonly property int actionListRole: Qt.UserRole + 9
 
     function rebuild() {
         const apps = []
-        for (let i = 0; i < source.items.count; i++) {
-            const m = source.items.get(i).model
-            const id = String(m.favoriteId || "").replace("applications:", "")
-            const extra = root.extras.apps[id] || ["", "", "", "", ""]
-            const name = Match.fold(m.display)
-            const english = Match.fold(extra[0])
+        const files = {}
+        const extras = root.extras
+        const model = root.appsModel
+        const count = model ? model.count : 0
+        for (let i = 0; i < count; i++) {
+            const index = model.index(i, 0)
+            const display = model.data(index, Qt.DisplayRole)
+            const favoriteId = String(model.data(index, favoriteIdRole) || "")
+            const id = favoriteId.replace("applications:", "")
+            const extra = extras.apps[id] || ["", "\n", ""]
+            const name = Match.fold(display)
             const nameLetters = Match.letters(name)
-            const about = [extra[1], extra[2], extra[3], m.description].map(Match.fold)
+            const description = Match.fold(model.data(index, descriptionRole)) + "\n"
+            files[id] = extra[2]
             apps.push({
                 row: i,
-                display: m.display,
-                decoration: m.decoration,
-                favoriteId: String(m.favoriteId || ""),
-                iconFile: extra[4],
+                display: display,
+                decoration: model.data(index, Qt.DecorationRole),
+                favoriteId: favoriteId,
+                iconFile: extra[2],
                 name: name,
-                english: english,
+                english: extra[0],
                 nameLetters: nameLetters,
-                englishLetters: english === name ? nameLetters : Match.letters(english),
-                about: about,
-                // Rules out most entries with one search.
-                allAbout: about.join("\n"),
+                englishLetters: extra[0] === name ? nameLetters : Match.letters(extra[0]),
+                about: extra[1].includes("\n" + description) ? extra[1] : extra[1] + description,
             })
         }
         root.apps = apps
-        const files = {}
-        for (const [id, extra] of Object.entries(root.extras.apps))
-            files[id] = extra[4]
         root.iconFiles = files
-        root.settings = root.extras.settings.map((s, i) => ({
-            row: i,
-            display: s[1],
-            decoration: "",
-            iconFile: s[3],
-            command: s[4],
-            name: Match.fold(s[1]),
-            english: Match.fold(s[2]),
-            nameLetters: Match.letters(Match.fold(s[1])),
-            englishLetters: Match.letters(Match.fold(s[2])),
-        }))
+        root.settings = extras.settings.map((s, i) => {
+            const nameLetters = Match.letters(s[1])
+            return {
+                row: i,
+                display: s[0],
+                decoration: "",
+                iconFile: s[3],
+                command: s[4],
+                name: s[1],
+                english: s[2],
+                nameLetters: nameLetters,
+                englishLetters: s[2] === s[1] ? nameLetters : Match.letters(s[2]),
+            }
+        })
         // Alphabetical place, to order equal scores without a slow
         // localeCompare per comparison on each keystroke.
         for (const list of [root.apps, root.settings])
@@ -191,11 +194,7 @@ FocusScope {
                 named.push({ entry: entry, score: score })
                 continue
             }
-            if (!entry.allAbout.includes(query))
-                continue
-            let about = 0
-            for (let j = 0; j < entry.about.length; j++)
-                about = Math.max(about, Match.exact(query, entry.about[j]))
+            const about = Match.exactLine(query, entry.about)
             if (about > 0)
                 described.push({ entry: entry, score: about })
         }
@@ -277,11 +276,12 @@ FocusScope {
     // or removed the rows move, and an entry's stored row then named another
     // app (Courier's started LibreOffice Writer).
     function rowOf(entry) {
-        const id = row => String(source.items.get(row).model.favoriteId || "")
-        if (entry.row < source.items.count && id(entry.row) === entry.favoriteId)
+        const model = root.appsModel
+        const isEntry = row => model.data(model.index(row, 0), favoriteIdRole) === entry.favoriteId
+        if (isEntry(entry.row))
             return entry.row
-        for (let i = 0; i < source.items.count; i++) {
-            if (id(i) === entry.favoriteId)
+        for (let i = 0; i < model.count; i++) {
+            if (isEntry(i))
                 return i
         }
         return -1
@@ -311,8 +311,9 @@ FocusScope {
             const row = root.rowOf(entry)
             if (row < 0)
                 return null
-            const m = source.items.get(row).model
-            return m.hasActionList ? m.actionList : null
+            const model = root.appsModel
+            const app = model.index(row, 0)
+            return model.data(app, root.hasActionListRole) ? model.data(app, root.actionListRole) : null
         }
         function decorationFor(index) {
             const entry = root.shown[index]

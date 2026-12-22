@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs"
 import assert from "node:assert/strict"
 
 const source = readFileSync(new URL("../package/contents/ui/Components/scripts/match.js", import.meta.url), "utf8")
-const M = new Function(source.replace(".pragma library", "") + "; return { fold, exact, fuzzy, letters, possible }")()
+const M = new Function(source.replace(".pragma library", "") + "; return { fold, exact, fuzzy, letters, possible, exactLine }")()
 const f = (q, t) => M.fuzzy(M.fold(q), M.fold(t))
 
 assert.equal(M.fold("Łącz Się"), "lacz sie")
@@ -43,4 +43,11 @@ for (let i = 0; i < 200000; i++) {
     }
 }
 assert.ok(skipped > 50000)
+
+for (let i = 0; i < 50000; i++) {
+    const texts = Array.from({ length: random(4) }, () => word(1 + random(8), "ab "))
+    const query = word(1 + random(4), "ab ")
+    assert.equal(M.exactLine(query, ["", ...texts, ""].join("\n")), Math.max(0, ...texts.map(text => M.exact(query, text))),
+        `${query} in ${texts}`)
+}
 console.log("match: ok")

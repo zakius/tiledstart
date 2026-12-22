@@ -5,17 +5,14 @@
  */
 
 import QtQuick
-import QtQuick.Controls as Controls
 import QtQuick.Layouts
 import Qt.labs.qmlmodels
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents
-//import 'scripts/util.js' as Util
 
 FocusScope {
     id: root
 
-    property bool small: false
     clip: true
 
     activeFocusOnTab: true
@@ -28,7 +25,6 @@ FocusScope {
     signal toggle
     // Arrow presses past the first or last row, for a view stacked with others.
     signal exitUp
-    signal exitDown
     signal exitRight
     // Less than a screen of rows is left below, for a model that grows.
     signal nearEnd
@@ -51,9 +47,7 @@ FocusScope {
 
         Keys.onDownPressed: event => {
             const next = root.selectable(currentIndex + 1, 1)
-            if (next < 0)
-                root.exitDown()
-            else
+            if (next >= 0)
                 currentIndex = next
         }
         Keys.onRightPressed: root.exitRight()
@@ -81,7 +75,6 @@ FocusScope {
         }
         delegate: AppDelegate{
             itemController: root
-            small: root.small
             onToggle: {
                 root.toggle()
             }
@@ -202,11 +195,6 @@ FocusScope {
 
     function focusFirst() {
         list.currentIndex = selectable(0, 1)
-        list.forceActiveFocus()
-    }
-
-    function focusLast() {
-        list.currentIndex = Math.max(0, selectable(list.count - 1, -1))
         list.forceActiveFocus()
     }
 }

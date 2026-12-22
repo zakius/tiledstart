@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 # Prints what search needs from the installed .desktop files, as JSON:
-#   apps:     {storage id: [English name, generic name, comment, keywords, icon file]},
-#             without hidden entries other than settings pages
-#   settings: [[storage id, name, English name, icon file, command]]
+#   apps:     {storage id: [English name, other texts, icon file]}, without
+#             hidden entries other than settings pages. The other texts are the
+#             generic name, comment and keywords, each between line breaks.
+#   settings: [[name, folded name, English name, icon file, command]]
 #   icons:    {icon name: icon file}, for the apps' icon names, which tiles
 #             use, and for the icon names given as arguments, which the menu's
 #             own buttons use
@@ -66,8 +67,9 @@ if output:
     print(output)
     sys.exit()
 
-# Only a full run needs this.
+# Only a full run needs these.
 import hashlib
+import unicodedata
 
 # Every path is stamped before it is read, so that a change made meanwhile
 # shows in the next run.
@@ -102,6 +104,14 @@ def localized(entry, key):
         if f"{key}[{locale}]" in entry:
             return entry[f"{key}[{locale}]"]
     return entry.get(key, "")
+
+
+# As fold() in match.js.
+def fold(text):
+    text = text.lower()
+    if text.isascii():
+        return text
+    return "".join(c for c in unicodedata.normalize("NFD", text) if not "\u0300" <= c <= "\u036f").replace("ł", "l")
 
 
 paths = {}
@@ -263,16 +273,20 @@ apps = {}
 settings = []
 icons = {}
 for storage_id, entry in entries.items():
-    keywords = " ".join([localized(entry, "Keywords"), entry.get("Keywords", "")]).replace(";", " ")
+    texts = [localized(entry, "GenericName"), localized(entry, "Comment")]
+    texts += [text.replace(";", " ").strip() for text in (localized(entry, "Keywords"), entry.get("Keywords", ""))]
+    texts = dict.fromkeys(fold(text) for text in texts if text)  # without duplicates, in order
+    english = fold(entry.get("Name", ""))
     icon = icon_file(entry.get("Icon", ""))
     if icon:
         icons[entry["Icon"]] = icon
     else:
         icon = generic_icon
     icon = small_copy(icon)
-    apps[storage_id] = [entry.get("Name", ""), localized(entry, "GenericName"), localized(entry, "Comment"), keywords, icon]
+    apps[storage_id] = [english, "\n".join(["", *texts, ""]), icon]
     if storage_id.startswith("kcm_") and entry.get("Exec", "").startswith("systemsettings "):
-        settings.append([storage_id, localized(entry, "Name"), entry.get("Name", ""), icon, entry["Exec"]])
+        name = localized(entry, "Name")
+        settings.append([name, fold(name), english, icon, entry["Exec"]])
 
 for name in sys.argv[1:]:
     icons[name] = icon_file(name)

@@ -51,6 +51,16 @@ function exact(query, text) {
     return query.length >= 3 && first > 0 ? 70 : 0
 }
 
+// The best exact() score among several texts, given as one string with a line
+// break before, between and after them.
+function exactLine(query, lines) {
+    if (!lines.includes(query))
+        return 0
+    if (lines.includes("\n" + query))
+        return lines.includes("\n" + query + "\n") ? 100 : 90
+    return exact(query, lines)
+}
+
 // Also letters in order ("ffx" for "firefox") and, from 4 letters on, one
 // typo against the start of a word ("firfox", "fierfox").
 function fuzzy(query, text) {

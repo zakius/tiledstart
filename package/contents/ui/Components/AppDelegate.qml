@@ -6,13 +6,11 @@
 
 import QtQuick
 import org.kde.kirigami as Kirigami
-import org.kde.plasma.components as PlasmaComponents
 Item {
     id: root
     property alias mouse: mouseArea
 
     required property variant model
-    property bool small: false
     required property variant itemController
     // The row in itemController.sourceModel; search results carry it as a role.
     readonly property int sourceRow: model.row !== undefined ? model.row : model.index
@@ -40,7 +38,7 @@ Item {
             visible: !root.heading
             x: content.spacing
             anchors.verticalCenter: parent.verticalCenter
-            size: root.small ? Kirigami.Units.gridUnit : Kirigami.Units.gridUnit * 2
+            size: Kirigami.Units.gridUnit * 2
             // Search rows carry the file; app list rows look it up.
             file: root.model.iconFile !== undefined ? root.model.iconFile
                 : root.itemController.iconFiles[String(root.model.favoriteId || "").replace("applications:", "")] || ""
