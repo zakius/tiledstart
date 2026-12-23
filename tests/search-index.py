@@ -36,7 +36,7 @@ with tempfile.TemporaryDirectory() as folder:
     shared, generic = str(icons / "shared.png"), str(icons / "application-x-executable.png")
 
     first = index("extra", "none")
-    assert set(first["apps"]) == {"a.desktop", "b.desktop", "unknown.desktop", "kcm_x.desktop"}
+    assert set(first["apps"]) == {"a.desktop", "b.desktop", "unknown.desktop"}
     assert first["apps"]["a.desktop"] == ["a", "\nopis\nx y\n", shared]
     assert first["apps"]["b.desktop"][:2] == ["b", "\nlacz swieta\n"]
     assert first["apps"]["unknown.desktop"][2] == generic

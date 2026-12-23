@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: LGPL-2.1-or-later
 # Prints what search needs from the installed .desktop files, as JSON:
 #   apps:     {storage id: [English name, other texts, icon file]}, without
-#             hidden entries other than settings pages. The other texts are the
-#             generic name, comment and keywords, each between line breaks.
+#             hidden entries. The other texts are the generic name, comment and
+#             keywords, each between line breaks.
 #   settings: [[name, folded name, English name, icon file, command]]
 #   icons:    {icon name: icon file}, for the apps' icon names, which tiles
 #             use, and for the icon names given as arguments, which the menu's
@@ -126,7 +126,7 @@ for base in reversed(dirs):  # earlier dirs win, so they are read last
                 path = os.path.join(folder, file)
                 paths[os.path.relpath(path, root).replace("/", "-")] = path
 
-# The menu lists no hidden entries. Settings pages are all marked hidden.
+# Settings pages are all marked hidden.
 entries = {}
 for storage_id, path in sorted(paths.items()):
     stamp(path)
@@ -134,8 +134,8 @@ for storage_id, path in sorted(paths.items()):
         entry = read_entry(path)
     except OSError:
         continue
-    hidden = "true" in (entry.get("NoDisplay"), entry.get("Hidden"))
-    if not hidden or storage_id.startswith("kcm_"):
+    entry["hidden"] = "true" in (entry.get("NoDisplay"), entry.get("Hidden"))
+    if not entry["hidden"] or storage_id.startswith("kcm_"):
         entries[storage_id] = entry
 
 
@@ -273,9 +273,6 @@ apps = {}
 settings = []
 icons = {}
 for storage_id, entry in entries.items():
-    texts = [localized(entry, "GenericName"), localized(entry, "Comment")]
-    texts += [text.replace(";", " ").strip() for text in (localized(entry, "Keywords"), entry.get("Keywords", ""))]
-    texts = dict.fromkeys(fold(text) for text in texts if text)  # without duplicates, in order
     english = fold(entry.get("Name", ""))
     icon = icon_file(entry.get("Icon", ""))
     if icon:
@@ -283,7 +280,11 @@ for storage_id, entry in entries.items():
     else:
         icon = generic_icon
     icon = small_copy(icon)
-    apps[storage_id] = [english, "\n".join(["", *texts, ""]), icon]
+    if not entry["hidden"]:
+        texts = [localized(entry, "GenericName"), localized(entry, "Comment")]
+        texts += [text.replace(";", " ").strip() for text in (localized(entry, "Keywords"), entry.get("Keywords", ""))]
+        texts = dict.fromkeys(fold(text) for text in texts if text)  # without duplicates, in order
+        apps[storage_id] = [english, "\n".join(["", *texts, ""]), icon]
     if storage_id.startswith("kcm_") and entry.get("Exec", "").startswith("systemsettings "):
         name = localized(entry, "Name")
         settings.append([name, fold(name), english, icon, entry["Exec"]])

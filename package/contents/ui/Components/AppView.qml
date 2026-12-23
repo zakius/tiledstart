@@ -67,6 +67,7 @@ FocusScope {
         highlightMoveDuration: 0
         highlightResizeDuration: 0
         reuseItems: true
+        cacheBuffer: 0 // Rows are cheap to make as they scroll in.
         // Deferred, so the model doesn't grow in the middle of a move.
         onContentYChanged: {
             if (contentY - originY + 2 * height > contentHeight)
@@ -139,11 +140,9 @@ FocusScope {
     // Reads sourceModel: the list's model can still be null when a tile launches.
     function runApp(url) {
         const model = root.sourceModel
-        for (var i = 0; i < model.count; i++) {
-            var modelIndex = model.index(i, 0)
-            var favoriteId = model.data(modelIndex, Qt.UserRole + 3)
-            if (favoriteId.startsWith("applications:")) favoriteId = favoriteId.replace("applications:", "")
-            if (favoriteId == url) {
+        for (let i = 0; i < model.count; i++) {
+            const favoriteId = model.data(model.index(i, 0), Qt.UserRole + 3)
+            if (favoriteId.replace("applications:", "") === url) {
                 model.trigger(i, "", null)
                 return true
             }
