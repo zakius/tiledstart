@@ -14,38 +14,14 @@ import org.kde.kirigami as Kirigami
 Item {
     id: root
 
-    property bool shouldHaveLabel: plasmoid.configuration.label != ""
+    readonly property bool shouldHaveLabel: plasmoid.configuration.label != ""
     required property bool inPanel
     required property bool vertical
 
-    readonly property var sizing: {
-        let impWidth = buttonIcon.implicitWidth;
-        if (shouldHaveLabel) {
-            impWidth += buttonLabel.contentWidth + buttonLabel.Layout.leftMargin + buttonLabel.Layout.rightMargin;
-        }
-
-        // at least square, but can be wider/taller
-        if (inPanel) {
-            if (vertical) {
-                return {
-                    preferredWidth: buttonIcon.implicitWidth,
-                };
-            } else { // horizontal
-                return {
-                    preferredWidth: impWidth,
-                };
-            }
-        } else {
-            return {
-                preferredWidth: impWidth,
-            };
-        }
-    }
-
-    Layout.minimumWidth: sizing.preferredWidth
+    Layout.minimumWidth: buttonIcon.implicitWidth
+        + (shouldHaveLabel && !(inPanel && vertical) ? buttonLabel.contentWidth + 2 * Kirigami.Units.smallSpacing : 0)
 
     RowLayout{
-        id: rootLayout
         anchors.fill: parent
 
         Kirigami.Icon {
@@ -57,11 +33,10 @@ Item {
             Layout.alignment: root.shouldHaveLabel ? Qt.AlignVCenter | Qt.AlignHCenter : Qt.AlignVCenter | Qt.AlignLeft
             source: plasmoid.configuration.icon
             active: mouseArea.containsMouse
-            smooth: true
         }
         Label {
             id: buttonLabel
-            visible: plasmoid.configuration.label != ""
+            visible: root.shouldHaveLabel
 
             Layout.margins: Kirigami.Units.smallSpacing
             verticalAlignment: Qt.AlignVCenter
@@ -123,15 +98,11 @@ Item {
         activeFocusOnTab: true
         hoverEnabled: !dashWindow.visible
 
-        onClicked: {
-            dashWindow.toggleWindow();
-        }
+        onClicked: dashWindow.toggleWindow()
     }
 
     Connections {
         target: Plasmoid
-        enabled: dashWindow !== null
-
         function onActivated(): void {
             dashWindow.toggleWindow();
         }

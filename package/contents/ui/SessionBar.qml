@@ -48,7 +48,7 @@ Item {
         spacing: Kirigami.Units.mediumSpacing
 
         Rectangle {
-            visible:plasmoid.configuration.displayUserInfo
+            visible: plasmoid.configuration.displayUserInfo
 
             activeFocusOnTab: true
 
@@ -119,8 +119,7 @@ Item {
             Keys.onReturnPressed: root.openAccountSettings()
         }
         ToolbarButton {
-            id: lockIcon
-            visible:plasmoid.configuration.showLockButton
+            visible: plasmoid.configuration.showLockButton
             source: "lock"
             iconPaths: root.iconPaths
             hint: "Lock Screen"
@@ -130,8 +129,7 @@ Item {
             }
         }
         ToolbarButton {
-            id: shutdownIcon
-            visible:plasmoid.configuration.showLogoutButton
+            visible: plasmoid.configuration.showLogoutButton
             hint: "Shutdown / Restart"
             source: "system-shutdown"
             iconPaths: root.iconPaths

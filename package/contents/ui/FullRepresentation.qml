@@ -334,6 +334,7 @@ Kicker.DashboardWindow {
                     property var pickableApps: searchView.apps
                     property var pickableSettings: searchView.settings
                     iconPaths: searchView.iconPaths
+                    iconsDigest: searchView.extras.digest
 
                     onToggled: root.toggleWindow()
                     onExitLeft: {

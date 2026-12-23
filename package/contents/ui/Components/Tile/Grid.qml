@@ -21,7 +21,6 @@ pragma ComponentBehavior: Bound
 Item {
     id: root
     anchors.fill: parent
-    property bool invisibleScrollbars: false
 
     property int minRows: 0
     property int minColumns: 0
@@ -75,14 +74,6 @@ Item {
             }
             width: parent.width * 0.25 - Kirigami.Units.largeSpacing * 2
 
-            onVisibleChanged: {
-                if (visible) {
-                    scaleOut.restart();
-                } else {
-                    scaleAnim.restart();
-                }
-            }
-
             onCloseClicked: root.closeEditor()
         }
     }
@@ -103,29 +94,15 @@ Item {
 
         transformOrigin: Item.Right
 
-        ScaleAnimator {
-            id: scaleAnim
-            from: 0.75
-            to: 1
-            duration: 100
-            target: gridContainer
-            running: false
+        // Small beside the editor.
+        scale: root.editMode ? 0.75 : 1
+        Behavior on scale {
+            ScaleAnimator { duration: 100 }
         }
-
-        ScaleAnimator {
-            id: scaleOut
-            from: 1
-            to: 0.75
-            duration: 100
-            target: gridContainer
-            running: false
-        }
-
-
 
         Loader {
             id: scrollBar
-            active: !root.invisibleScrollbars && scroll.contentHeight > scroll.height
+            active: scroll.contentHeight > scroll.height
             sourceComponent: ScrollBar {
                 parent: scroll
             }
@@ -146,7 +123,7 @@ Item {
 
             Loader {
                 id: horizontalBar
-                active: !root.invisibleScrollbars && scroll.contentWidth > scroll.width
+                active: scroll.contentWidth > scroll.width
                 sourceComponent: ScrollBar { parent: scroll }
             }
 
@@ -606,12 +583,34 @@ Item {
     // name. Each icon is read once, however many tiles show it, and its
     // ImageColors is dropped then, as it holds the icon and its color clusters.
     property var iconColors: ({})
+    // Kept in the configuration, as reading them takes about as long per icon
+    // as opening the menu. They hold for as long as the search index's digest
+    // and the text color, which symbolic icons take, stay the same.
+    property string iconsDigest
+    readonly property string iconsKey: iconsDigest && iconsDigest + Kirigami.Theme.textColor
+    property var savedColors: JSON.parse(plasmoid.configuration.iconColors)
 
     function readIconColors(icon) {
         if (icon in iconColors)
             return
-        iconColors[icon] = undefined
-        colorReader.createObject(root, { icon: icon })
+        iconColors[icon] = savedColors.colors[icon]
+        if (iconColors[icon])
+            Qt.callLater(iconColorsChanged)
+        else
+            colorReader.createObject(root, { icon: icon })
+    }
+
+    onIconsKeyChanged: {
+        if (savedColors.key && savedColors.key !== iconsKey)
+            for (const icon in iconColors)
+                colorReader.createObject(root, { icon: icon })
+        savedColors.key = iconsKey
+        saveIconColors()
+    }
+
+    function saveIconColors() {
+        if (iconsKey)
+            plasmoid.configuration.iconColors = JSON.stringify({ key: iconsKey, colors: iconColors })
     }
 
     Component {
@@ -626,6 +625,7 @@ Item {
                 root.iconColors[icon] = { background: String(background), foreground: String(foreground) }
                 // One signal for the icons read in one go.
                 Qt.callLater(root.iconColorsChanged)
+                Qt.callLater(root.saveIconColors)
                 destroy()
             }
         }

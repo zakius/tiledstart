@@ -1,10 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Modified by zakius for Tiled Start, 2026-12-11. -->
-<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
-      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0
-      http://www.kde.org/standards/kcfg/1.0/kcfg.xsd" >
-  <kcfgfile name="" />
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0">
 
   <group name="General">
     <entry name="icon" type="String">
@@ -12,8 +8,6 @@
       <default>start-here-kde-symbolic</default>
     </entry>
     <entry name="label" type="String">
-      <label>Text label</label>
-      <default></default>
     </entry>
     <entry name="cellSize" type="Int">
       <default>10</default>
@@ -21,6 +15,11 @@
 
     <entry name="tiles" type="String">
       <default>[{"metadata":{"name":"Dolphin","icon":"org.kde.dolphin","actionType":0,"action":"org.kde.dolphin.desktop"},"plugin":"icon","tileWidth":2,"tileHeight":2,"column":0,"row":0},{"metadata":{"name":"Discover","icon":"plasmadiscover","actionType":0,"action":"org.kde.discover.desktop"},"plugin":"icon","tileWidth":2,"tileHeight":2,"column":2,"row":0},{"metadata":{"name":"Gwenview","icon":"org.kde.gwenview","actionType":0,"action":"org.kde.gwenview.desktop"},"plugin":"icon","tileWidth":2,"tileHeight":2,"column":6,"row":0},{"metadata":{"name":"KWrite","icon":"kwrite","actionType":0,"action":"org.kde.kwrite.desktop"},"plugin":"icon","tileWidth":2,"tileHeight":2,"column":4,"row":0}]</default>
+    </entry>
+
+    <!-- The icons' colors for the tiles, see iconColors in Grid.qml. -->
+    <entry name="iconColors" type="String">
+      <default>{"colors":{}}</default>
     </entry>
 
     <entry name="firstRun" type="Bool">
