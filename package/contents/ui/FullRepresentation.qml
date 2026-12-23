@@ -196,7 +196,9 @@ Kicker.DashboardWindow {
             anchors.fill: parent
             visible: plasmoid.configuration.firstRun
             active: plasmoid.configuration.firstRun
-            sourceComponent: Guide { launcher: appsView }
+            // Not by its type, which would load it at every start.
+            onActiveChanged: if (active) setSource("Components/Guide.qml", { launcher: appsView })
+            Component.onCompleted: activeChanged()
         }
 
         ColumnLayout{

@@ -6,7 +6,6 @@
 
 import QtQuick
 import QtQuick.Layouts
-import Qt.labs.qmlmodels
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents
 
@@ -121,39 +120,19 @@ FocusScope {
             }
 
             PlasmaComponents.MenuSeparator {}
-
-            Repeater {
-                model: {
-                    const item = contextMenu.item
-                    if (!item)
-                        return null
-                    if (root.sourceModel.actionsFor)
-                        return root.sourceModel.actionsFor(item.sourceRow())
-                    return item.model.hasActionList ? item.model.actionList : null
-                }
-
-                // Each entry is the menu item itself, not a Loader: the menu
-                // sizes itself to its entries' widths, and a Loader it has
-                // resized stops passing its entry's width on.
-                delegate: DelegateChooser {
-                    role: "type"
-                    DelegateChoice {
-                        roleValue: "separator"
-                        PlasmaComponents.MenuSeparator {}
-                    }
-                    DelegateChoice {
-                        SquareMenuItem {
-                            required property var modelData
-                            text: modelData.text
-                            icon.name: modelData.icon
-                            onTriggered: {
-                                root.sourceModel.trigger(contextMenu.item.sourceRow(), modelData.actionId, modelData.actionArgument);
-                                contextMenu.close();
-                            }
-                        }
-                    }
-                }
-            }
+        }
+    }
+    Component {
+        id: separatorComponent
+        PlasmaComponents.MenuSeparator {}
+    }
+    Component {
+        id: actionComponent
+        SquareMenuItem {
+            required property var entry
+            text: entry.text
+            icon.name: entry.icon
+            onTriggered: root.sourceModel.trigger(root.openMenu.item.sourceRow(), entry.actionId, entry.actionArgument)
         }
     }
 
@@ -181,6 +160,11 @@ FocusScope {
         if (openMenu)
             openMenu.destroy()
         openMenu = contextMenuComponent.createObject(root, { item: item })
+        const actions = sourceModel.actionsFor ? sourceModel.actionsFor(item.sourceRow())
+            : item.model.hasActionList ? item.model.actionList : []
+        for (const entry of actions || [])
+            openMenu.addItem(entry.type === "separator" ? separatorComponent.createObject(openMenu.contentItem)
+                : actionComponent.createObject(openMenu.contentItem, { entry: entry }))
         openMenu.popup()
     }
 

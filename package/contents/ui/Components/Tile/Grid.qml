@@ -43,11 +43,9 @@ Item {
     property real paneWidth: 0
     // Icon name to icon file, from the search index, so tiles load icons off the main thread.
     property var iconPaths: ({})
-    // The editor, the tile selector and the error dialog are made on first
-    // use: until then they only held memory.
-    property Editor sidebar: null
     // Made from their files on first use: naming their types here would
-    // load QtQuick.Dialogs and kquickcontrolsaddons at startup.
+    // load them, and what they import, at startup.
+    property var sidebar: null
     property var tileSelector: null
     property var errorDialog: null
     readonly property bool editMode: sidebar !== null && sidebar.visible
@@ -61,21 +59,6 @@ Item {
 
     Component.onCompleted: {
         getTiles()
-    }
-
-    Component {
-        id: sidebarComponent
-        Editor {
-            anchors {
-                top: parent.top
-                left: parent.left
-                bottom: parent.bottom
-                margins: Kirigami.Units.largeSpacing
-            }
-            width: parent.width * 0.25 - Kirigami.Units.largeSpacing * 2
-
-            onCloseClicked: root.closeEditor()
-        }
     }
 
     // Tile view
@@ -742,7 +725,7 @@ Item {
     function openEditor(widget = null, data = {}) {
         root.showGrid()
         if (!sidebar)
-            sidebar = sidebarComponent.createObject(root)
+            sidebar = Qt.createComponent("Editor.qml").createObject(root, { controller: root })
         if (sidebar.currentPage)
             sidebar.currentPage.destroy();
         // Shown first: a page made while hidden computes its theme colors
