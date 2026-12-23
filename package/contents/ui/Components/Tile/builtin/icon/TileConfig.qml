@@ -6,6 +6,7 @@
 
 import QtQuick
 import org.kde.kirigamiaddons.formcard as FormCard
+import ".." as Shared
 import "../../../" as Utils
 import QtQuick.Dialogs as Dialogs
 import QtCore
@@ -15,153 +16,99 @@ FormCard.FormCardPage {
     anchors.fill: parent
     required property variant config
 
-    FormCard.FormHeader {
-        title: i18n("General")
-    }
+    FormCard.FormHeader { title: i18n("General") }
     FormCard.FormCard {
         FormCard.FormTextFieldDelegate {
-            id: tet
             label: i18n("Name")
             placeholderText: i18n("Name to display on tile")
             text: config.name
-            onTextChanged: {
-                config.name = text
-            }
+            onTextChanged: config.name = text
         }
-        FormCard.FormSpinBoxDelegate {
+        Shared.TileConfig.NumberField {
             label: i18n("Width")
-            value: config.width
-            from: 1
-            to: 100
-            stepSize: 1
-            onValueChanged: {
-                config.width = value
-            }
+            key: "width"
         }
-        FormCard.FormSpinBoxDelegate {
+        Shared.TileConfig.NumberField {
             label: i18n("Height")
-            value: config.height
-            from: 1
-            to: 100
-            stepSize: 1
-            onValueChanged: {
-                config.height = value
-            }
+            key: "height"
         }
     }
 
-    FormCard.FormHeader {
-        title: i18n("Appearance")
-    }
+    FormCard.FormHeader { title: i18n("Appearance") }
     FormCard.FormCard {
         FormCard.FormComboBoxDelegate {
             text: i18n("Text Align")
             model: [i18n("Left"), i18n("Center"), i18n("Right")]
             currentIndex: config.alignment
-            onCurrentIndexChanged: {
-                config.alignment = currentIndex
-            }
+            onCurrentIndexChanged: config.alignment = currentIndex
         }
 
-        FormCard.FormSwitchDelegate {
+        Shared.TileConfig.SwitchField {
             text: i18n("Show icon")
-            checked: config.showIcon
-            onCheckedChanged: {
-                config.showIcon = checked
-            }
+            key: "showIcon"
         }
 
         FormCard.FormComboBoxDelegate {
             text: i18n("Icon size")
             model: [i18n("Small"), i18n("Medium"), i18n("Large")]
             currentIndex: config.iconSize
-            onCurrentIndexChanged: {
-                config.iconSize = currentIndex
-            }
+            onCurrentIndexChanged: config.iconSize = currentIndex
         }
 
-        FormCard.FormSwitchDelegate {
+        Shared.TileConfig.SwitchField {
             text: i18n("Show name")
-            checked: config.showLabel
-            onCheckedChanged: {
-                config.showLabel = checked
-            }
+            key: "showLabel"
         }
 
-        FormCard.FormSwitchDelegate {
+        Shared.TileConfig.SwitchField {
             id: customBack
             text: i18n("Custom background")
-            checked: config.useCustomBack
-            onCheckedChanged: {
-                config.useCustomBack = checked
-            }
+            key: "useCustomBack"
         }
-        FormCard.FormColorDelegate {
+        Shared.TileConfig.ColorField {
             enabled: customBack.checked
             text: i18n("Background Color")
-            color: config.backColor
-            onColorChanged: {
-                config.backColor = color.toString()
-            }
+            key: "backColor"
         }
-        FormCard.FormSwitchDelegate {
+        Shared.TileConfig.SwitchField {
             id: customFront
             text: i18n("Custom text color")
-            checked: config.useCustomFront
-            onCheckedChanged: {
-                config.useCustomFront = checked
-            }
+            key: "useCustomFront"
         }
-        FormCard.FormColorDelegate {
+        Shared.TileConfig.ColorField {
             enabled: customFront.checked
             text: i18n("Text Color")
-            color: config.frontColor
-            onColorChanged: {
-                config.frontColor = color.toString()
-            }
+            key: "frontColor"
         }
         Utils.FormIconDelegate {
             text: i18n("Icon")
             iconName: config.icon
-            onIconNameChanged: {
-                config.icon = iconName
-            }
+            onIconNameChanged: config.icon = iconName
         }
     }
-    FormCard.FormHeader {
-        title: i18n("Actions")
-    }
+    FormCard.FormHeader { title: i18n("Actions") }
     FormCard.FormCard {
         FormCard.FormComboBoxDelegate {
             id: actType
             text: i18n("Action Type")
             model: [i18n("Desktop File"), i18n("Command Line")]
             currentIndex: config.actionType
-            onCurrentIndexChanged: {
-                config.actionType = currentIndex
-            }
+            onCurrentIndexChanged: config.actionType = currentIndex
         }
         FormCard.FormTextFieldDelegate {
             label: (actType.currentIndex == 0) ? i18n("File Path") : i18n("%1 Command", actType.currentText)
             text: config.action
-            onTextChanged: {
-                config.action = text
-            }
+            onTextChanged: config.action = text
         }
     }
 
-    FormCard.FormHeader {
-        title: i18n("Background Image")
-    }
+    FormCard.FormHeader { title: i18n("Background Image") }
 
     FormCard.FormCard {
-        FormCard.FormSwitchDelegate {
+        Shared.TileConfig.SwitchField {
             id: imageBack
             text: i18n("Background Image")
-            checked: config.useBackgroundImage
-            onCheckedChanged: {
-                config.useBackgroundImage = checked
-            }
+            key: "useBackgroundImage"
         }
         FormCard.FormTextFieldDelegate {
             id: imagePath
@@ -169,12 +116,9 @@ FormCard.FormCardPage {
             label: "Image Path"
             placeholderText: "Path to the image"
             text: config.backgroundImage
-            onTextChanged: {
-                config.backgroundImage = text
-            }
+            onTextChanged: config.backgroundImage = text
         }
         FormCard.FormButtonDelegate {
-            id: imageSelector
             enabled: imageBack.checked
             text: "Select Image"
             onClicked: imageDialog.open()
@@ -182,18 +126,14 @@ FormCard.FormCardPage {
         Dialogs.FileDialog {
             id: imageDialog
             currentFolder: StandardPaths.standardLocations(StandardPaths.PicturesLocation)[0]
-            onAccepted: {
-                imagePath.text = selectedFile.toString()
-            }
+            onAccepted: imagePath.text = selectedFile.toString()
         }
         FormCard.FormComboBoxDelegate {
             text: "Background Scaling Mode"
             enabled: imageBack.checked
             model:["Stretch", "Crop and Fit", "Fit Inside", "No scaling"]
             currentIndex: config.imageMode
-            onCurrentIndexChanged: {
-                config.imageMode = currentIndex
-            }
+            onCurrentIndexChanged: config.imageMode = currentIndex
         }
     }
 }

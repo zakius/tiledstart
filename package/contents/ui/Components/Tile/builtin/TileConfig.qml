@@ -12,79 +12,69 @@ FormCard.FormCardPage {
     id: root
     anchors.fill: parent
     required property variant config
-    // The tile's switch, named by the defaults in its tile.json.
+    // The tile's switch, named by the defaults in tiles.json.
     readonly property string option: ["showLabel", "showIcon", "backCover"].find(key => key in config)
 
-    FormCard.FormHeader {
-        title: i18n("General")
+    // The fields of every editor. key names what they edit in the config of
+    // the page they are in.
+    component NumberField: FormCard.FormSpinBoxDelegate {
+        required property string key
+        value: config[key]
+        from: 1
+        to: 100
+        onValueChanged: config[key] = value
     }
+    component SwitchField: FormCard.FormSwitchDelegate {
+        required property string key
+        checked: config[key]
+        onCheckedChanged: config[key] = checked
+    }
+    component ColorField: FormCard.FormColorDelegate {
+        required property string key
+        color: config[key]
+        // Not for the same color by another name, such as a default "white".
+        onColorChanged: if (!Qt.colorEqual(color, config[key])) config[key] = color.toString()
+    }
+
+    FormCard.FormHeader { title: i18n("General") }
     FormCard.FormCard {
-        FormCard.FormSpinBoxDelegate {
+        NumberField {
             label: i18n("Width")
-            value: config.width
-            from: 1
-            to: 100
-            stepSize: 1
-            onValueChanged: {
-                config.width = value
-            }
+            key: "width"
         }
-        FormCard.FormSpinBoxDelegate {
+        NumberField {
             label: i18n("Height")
-            value: config.height
-            from: 1
-            to: 100
-            stepSize: 1
-            onValueChanged: {
-                config.height = value
-            }
+            key: "height"
         }
     }
 
-    FormCard.FormHeader {
-        title: i18n("Appearance")
-    }
+    FormCard.FormHeader { title: i18n("Appearance") }
     FormCard.FormCard {
-        FormCard.FormSwitchDelegate {
+        SwitchField {
             text: root.option === "showLabel" ? i18n("Show Label") : root.option === "showIcon" ? i18n("Show icon")
                 : i18n("Use Album Cover as background")
-            checked: config[root.option]
-            onCheckedChanged: {
-                config[root.option] = checked
-            }
+            key: root.option
         }
 
-        FormCard.FormSwitchDelegate {
+        SwitchField {
             id: customBack
             text: i18n("Custom background")
-            checked: config.useCustomBack
-            onCheckedChanged: {
-                config.useCustomBack = checked
-            }
+            key: "useCustomBack"
         }
-        FormCard.FormColorDelegate {
+        ColorField {
             enabled: customBack.checked
             text: i18n("Background Color")
-            color: config.backColor
-            onColorChanged: {
-                config.backColor = color.toString()
-            }
+            key: "backColor"
         }
-        FormCard.FormSwitchDelegate {
+        SwitchField {
             id: customFront
             text: i18n("Custom icon color")
-            checked: config.useCustomFront
-            onCheckedChanged: {
-                config.useCustomFront = checked
-            }
+            key: "useCustomFront"
         }
-        FormCard.FormColorDelegate {
+        ColorField {
             enabled: customFront.checked
             text: i18n("Icon Color")
-            color: config.frontColor
-            onColorChanged: {
-                config.frontColor = color.toString()
-            }
+            key: "frontColor"
         }
     }
 }

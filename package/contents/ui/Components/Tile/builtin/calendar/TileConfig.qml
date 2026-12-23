@@ -5,84 +5,51 @@
 
 import QtQuick
 import org.kde.kirigamiaddons.formcard as FormCard
+import ".." as Shared
 
 FormCard.FormCardPage {
     id: root
     anchors.fill: parent
     required property variant config
 
-    FormCard.FormHeader {
-        title: "General"
-    }
+    FormCard.FormHeader { title: "General" }
     FormCard.FormCard {
-        FormCard.FormSpinBoxDelegate {
+        Shared.TileConfig.NumberField {
             label: "Width"
-            value: config.width
-            from: 1
-            to: 100
-            stepSize: 1
-            onValueChanged: {
-                config.width = value
-            }
+            key: "width"
         }
-        FormCard.FormSpinBoxDelegate {
+        Shared.TileConfig.NumberField {
             label: "Height"
-            value: config.height
-            from: 1
-            to: 100
-            stepSize: 1
-            onValueChanged: {
-                config.height = value
-            }
+            key: "height"
         }
-        FormCard.FormSwitchDelegate {
+        Shared.TileConfig.SwitchField {
             text: "Show week number"
-            checked: config.showWeeks
-            onCheckedChanged: {
-                config.showWeeks = checked
-            }
+            key: "showWeeks"
         }
     }
 
-    FormCard.FormHeader {
-        title: "Appearance"
-    }
+    FormCard.FormHeader { title: "Appearance" }
 
     FormCard.FormCard {
-        FormCard.FormSwitchDelegate {
-            id: showBackground
+        Shared.TileConfig.SwitchField {
             text: "Show Background"
-            checked: config.showBackground
-            onCheckedChanged: {
-                config.showBackground = checked
-            }
+            key: "showBackground"
         }
-        FormCard.FormSpinBoxDelegate {
+        Shared.TileConfig.NumberField {
             label: "Border width"
-            value: config.borderWidth
-            stepSize: 1
             from: 0
-            to: 100
-            onValueChanged: {
-                config.borderWidth = value
-            }
+            key: "borderWidth"
         }
-        FormCard.FormSwitchDelegate {
+        Shared.TileConfig.SwitchField {
             id: customBorderColor
             text: "Use custom colors"
-            checked: config.useCustomBorder
-            onCheckedChanged: {
-                config.useCustomBorder = checked
-            }
+            key: "useCustomBorder"
         }
 
-        FormCard.FormColorDelegate {
+        Shared.TileConfig.ColorField {
             text: "Text and Border color"
             enabled: customBorderColor.checked
-            color: config.borderColor
-            onColorChanged: {
-                config.borderColor = color.toString()
-            }
+            key: "borderColor"
         }
     }
 }

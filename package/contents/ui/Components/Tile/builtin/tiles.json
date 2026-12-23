@@ -1,0 +1,232 @@
+{
+  "bluetooth": {
+    "name": "Bluetooth",
+    "plugin": "bluetooth",
+    "description": "Toggle Bluetooth On or Off",
+    "icon": "network-bluetooth",
+    "main": "BluetoothTile.qml",
+    "config": "../TileConfig.qml",
+    "preferredWidth": 2,
+    "preferredHeight": 2,
+    "defaults": {
+      "useCustomBack": false,
+      "useCustomFront": false,
+      "backColor": "white",
+      "frontColor": "black",
+      "showLabel": true
+    }
+  },
+  "brightness": {
+    "name": "Brightness Slider",
+    "plugin": "brightness",
+    "description": "Adjust system brightness",
+    "icon": "brightness-high-symbolic",
+    "main": "BrightnessTile.qml",
+    "config": "../TileConfig.qml",
+    "preferredWidth": 5,
+    "preferredHeight": 1,
+    "defaults": {
+      "useCustomBack": false,
+      "useCustomFront": false,
+      "backColor": "white",
+      "frontColor": "black",
+      "showIcon": true
+    }
+  },
+  "caffeine": {
+    "name": "Caffeine",
+    "plugin": "caffeine",
+    "description": "Prevents automatic screen locking",
+    "icon": "system-lock-screen-symbolic",
+    "main": "CaffeineTile.qml",
+    "config": "../TileConfig.qml",
+    "preferredWidth": 2,
+    "preferredHeight": 2,
+    "defaults": {
+      "useCustomBack": false,
+      "useCustomFront": false,
+      "backColor": "white",
+      "frontColor": "black",
+      "showLabel": true
+    }
+  },
+  "calendar": {
+    "name": "Calendar",
+    "plugin": "com.github.kavinunethsara.calendar",
+    "description": "Display's a calendar",
+    "icon": "view-calendar",
+    "main": "Tile.qml",
+    "config": "TileConfig.qml",
+    "preferredWidth": 6,
+    "preferredHeight": 7,
+    "defaults": {
+      "showBackground": true,
+      "showWeeks": false,
+      "useCustomBorder": false,
+      "borderWidth": 0,
+      "borderColor": "black"
+    }
+  },
+  "category": {
+    "name": "Category",
+    "plugin": "category",
+    "description": "A Label to use for Categorisation",
+    "icon": "object-group-symbolic",
+    "main": "CategoryTile.qml",
+    "config": "TileConfig.qml",
+    "preferredWidth": 4,
+    "preferredHeight": 1,
+    "defaults": {
+      "name": "Category",
+      "alignment": 1,
+      "grouping": true,
+      "icon": ""
+    }
+  },
+  "clock": {
+    "name": "Clock",
+    "plugin": "clock",
+    "description": "Show local time with an optional date",
+    "icon": "clock",
+    "main": "ClockTile.qml",
+    "config": "TileConfig.qml",
+    "preferredWidth": 4,
+    "preferredHeight": 2,
+    "defaults": {
+      "use24Hour": true,
+      "showSeconds": false,
+      "showDate": false,
+      "showBackground": false
+    }
+  },
+  "donotdisturb": {
+    "name": "Do Not Disturb",
+    "plugin": "donotdisturb",
+    "description": "Prevents notifications and notification sounds",
+    "icon": "notifications-disabled",
+    "main": "DndTile.qml",
+    "config": "../TileConfig.qml",
+    "preferredWidth": 2,
+    "preferredHeight": 2,
+    "defaults": {
+      "useCustomBack": false,
+      "useCustomFront": false,
+      "backColor": "white",
+      "frontColor": "black",
+      "showLabel": false
+    }
+  },
+  "icon": {
+    "name": "Command",
+    "plugin": "icon",
+    "description": "Runs any command",
+    "icon": "application-x-executable",
+    "main": "IconTile.qml",
+    "config": "TileConfig.qml",
+    "preferredWidth": 2,
+    "preferredHeight": 2,
+    "defaults": {
+      "name": "Command",
+      "alignment": 1,
+      "icon": "empty",
+      "useCustomBack": false,
+      "useCustomFront": false,
+      "backColor": "white",
+      "frontColor": "black",
+      "showIcon": true,
+      "imageMode": 1,
+      "useBackgroundImage": false,
+      "backgroundImage": "/usr/share/wallpapers/Next/contents/images/1024x768.png",
+      "actionType": 1,
+      "action": "",
+      "showLabel": true,
+      "iconSize": 1
+    }
+  },
+  "image": {
+    "name": "Image",
+    "plugin": "image",
+    "description": "Display an image.",
+    "icon": "image-x-generic",
+    "main": "ImageTile.qml",
+    "config": "TileConfig.qml",
+    "preferredWidth": 5,
+    "preferredHeight": 3,
+    "defaults": {
+      "name": "",
+      "image": "/usr/share/wallpapers/Next/contents/images/1280x800.png",
+      "useCustomFront": false,
+      "frontColor": "black",
+      "mode": 1
+    }
+  },
+  "mediaplayer": {
+    "name": "Media Control",
+    "plugin": "mediactrl",
+    "description": "Control media playback",
+    "icon": "multimedia-player-symbolic",
+    "main": "PlayerTile.qml",
+    "config": "../TileConfig.qml",
+    "preferredWidth": 5,
+    "preferredHeight": 2,
+    "defaults": {
+      "backCover": true,
+      "useCustomBack": false,
+      "useCustomFront": false,
+      "backColor": "white",
+      "frontColor": "black"
+    }
+  },
+  "network": {
+    "name": "Networks",
+    "plugin": "network",
+    "description": "Manage Wireless and Wired connections",
+    "icon": "network-wireless",
+    "main": "NetworkTile.qml",
+    "expandedView": "NetworkView.qml",
+    "config": "../TileConfig.qml",
+    "preferredWidth": 2,
+    "preferredHeight": 2,
+    "defaults": {
+      "useCustomBack": false,
+      "useCustomFront": false,
+      "backColor": "white",
+      "frontColor": "black",
+      "showLabel": true
+    }
+  },
+  "nightlight": {
+    "name": "Nightlight",
+    "plugin": "nightlight",
+    "description": "Reduce blue light from your screen",
+    "icon": "redshift-status-on",
+    "main": "NightlightTile.qml",
+    "config": "../TileConfig.qml",
+    "preferredWidth": 2,
+    "preferredHeight": 2,
+    "defaults": {
+      "useCustomBack": false,
+      "useCustomFront": false,
+      "backColor": "white",
+      "frontColor": "black",
+      "showLabel": true
+    }
+  },
+  "volume": {
+    "name": "Volume Slider",
+    "plugin": "volume",
+    "description": "Adjust system media volume",
+    "icon": "multimedia-volume-control",
+    "main": "VolumeTile.qml",
+    "config": "../TileConfig.qml",
+    "preferredWidth": 5,
+    "preferredHeight": 1,
+    "defaults": {
+      "useCustomBack": false,
+      "useCustomFront": false,
+      "backColor": "white",
+      "frontColor": "black",
+      "showIcon": true
+    }
+  }
+}

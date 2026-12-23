@@ -28,12 +28,11 @@ AbstractToggle {
     // PowerManagementControl. The one that loads tells, where the version
     // would have to be polled from ksystemstats.
     Component.onCompleted: {
-        for (const file of ["PowerManagementAPI.qml", "InhibitionAPI.qml"]) {
-            const api = Qt.createComponent(file)
-            if (api.status === Component.Ready) {
-                inhibitor = api.createObject(root)
+        for (const type of ["PowerManagementControl", "InhibitionControl"]) {
+            try {
+                inhibitor = Qt.createQmlObject(`import org.kde.plasma.private.batterymonitor; ${type} {}`, root)
                 return
-            }
+            } catch (e) {}
         }
         console.error("Caffeine tile: no known power management type in this Plasma version")
     }
