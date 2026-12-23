@@ -81,13 +81,22 @@ FocusScope {
         }
     }
 
+    // One for the list, as one per row would be a third of each row's items.
     MouseArea {
         anchors.fill: parent
-        propagateComposedEvents: true
         hoverEnabled: true
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        onClicked: mouse => {
+            const row = list.itemAt(mouse.x + list.contentX, mouse.y + list.contentY)
+            if (!row || row.heading)
+                return
+            if (mouse.button === Qt.RightButton)
+                root.showContextMenu(row)
+            else
+                row.trigger()
+        }
         onPositionChanged: function(mouse) {
-            let pos = list.contentItem.mapFromItem(root, mouse.x, mouse.y)
-            const index = list.indexAt(pos.x, pos.y)
+            const index = list.indexAt(mouse.x + list.contentX, mouse.y + list.contentY)
             if (index === list.currentIndex && list.activeFocus)
                 return
             if (index >= 0 && !root.skip(index)) {

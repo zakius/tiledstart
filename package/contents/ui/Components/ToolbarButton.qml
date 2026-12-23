@@ -21,9 +21,8 @@ Item {
 
     AppIcon {
         id: icon
-        anchors.fill: parent
-        anchors.margins: Kirigami.Units.largeSpacing
-        size: Math.round(width)
+        anchors.centerIn: parent
+        size: Kirigami.Units.gridUnit * 1.5
         file: root.iconPaths[root.source] || ""
         fallback: root.source
         z: 1

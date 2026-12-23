@@ -8,8 +8,6 @@ import QtQuick
 import org.kde.kirigami as Kirigami
 Item {
     id: root
-    property alias mouse: mouseArea
-
     required property variant model
     required property variant itemController
     // The row in itemController.sourceModel; search results carry it as a role.
@@ -21,65 +19,42 @@ Item {
         : root.itemController.sourceModel.decorationFor ? root.itemController.sourceModel.decorationFor(root.sourceRow) : ""
     signal toggle
 
+    readonly property real spacing: Kirigami.Units.largeSpacing
     width: root.itemController.width
-    height: heading ? label.implicitHeight + content.spacing : content.implicitHeight
-
     // Placed by hand rather than by a RowLayout, which lays the row out
     // again in an extra pass whenever a search changes its text.
-    Item {
-        id: content
-        readonly property real spacing: Kirigami.Units.largeSpacing
+    height: heading ? label.implicitHeight + spacing : Math.max(icon.size, label.implicitHeight) + 2 * spacing
+
+    AppIcon {
+        id: icon
+        visible: !root.heading
+        x: root.spacing
         anchors.verticalCenter: parent.verticalCenter
-        width: parent.width
-        implicitHeight: Math.max(icon.size, label.implicitHeight) + 2 * spacing
-
-        AppIcon {
-            id: icon
-            visible: !root.heading
-            x: content.spacing
-            anchors.verticalCenter: parent.verticalCenter
-            size: Kirigami.Units.gridUnit * 2
-            // Search rows carry the file; app list rows look it up.
-            file: root.model.iconFile !== undefined ? root.model.iconFile
-                : root.itemController.iconFiles[String(root.model.favoriteId || "").replace("applications:", "")] || ""
-            fallback: root.decoration
-        }
-        // Text, not PlasmaComponents.Label, with color and font size from the
-        // controller: a Label, like any use of the Kirigami theme here,
-        // attaches a theme object to each row, and every one recomputed its
-        // colors when the menu first showed.
-        Text {
-            id: label
-            color: root.itemController.textColor
-            x: root.heading ? content.spacing : icon.x + icon.size + 3 * content.spacing
-            anchors.verticalCenter: parent.verticalCenter
-            // The free width, not min(implicitWidth, ...): reading
-            // implicitWidth laid the text out a second time on each new
-            // text. Left aligned, the wider box draws the same.
-            width: content.width - x - content.spacing
-            text: root.model.display
-            // App names are not markup; this also skips the rich text check.
-            textFormat: Text.PlainText
-            elide: Qt.ElideRight
-            font.weight: root.heading ? Font.DemiBold : Font.Normal
-            font.pointSize: root.itemController.fontPointSize * (root.heading ? 0.9 : 1)
-            opacity: root.heading ? 0.8 : 1
-        }
+        // Search rows carry the file; app list rows look it up.
+        file: root.model.iconFile !== undefined ? root.model.iconFile
+            : root.itemController.iconFiles[String(root.model.favoriteId || "").replace("applications:", "")] || ""
+        fallback: root.decoration
     }
-
-    MouseArea{
-        id: mouseArea
-        anchors.fill: parent
-        acceptedButtons: Qt.RightButton | Qt.LeftButton
-        onClicked: function (mouse) {
-            if (root.heading) {
-                return
-            } else if (mouse.button == Qt.RightButton) {
-                root.itemController.showContextMenu(root)
-            } else {
-                root.trigger()
-            }
-        }
+    // Text, not PlasmaComponents.Label, with color and font size from the
+    // controller: a Label, like any use of the Kirigami theme here,
+    // attaches a theme object to each row, and every one recomputed its
+    // colors when the menu first showed.
+    Text {
+        id: label
+        color: root.itemController.textColor
+        x: root.heading ? root.spacing : icon.x + icon.size + 3 * root.spacing
+        anchors.verticalCenter: parent.verticalCenter
+        // The free width, not min(implicitWidth, ...): reading
+        // implicitWidth laid the text out a second time on each new
+        // text. Left aligned, the wider box draws the same.
+        width: root.width - x - root.spacing
+        text: root.model.display
+        // App names are not markup; this also skips the rich text check.
+        textFormat: Text.PlainText
+        elide: Qt.ElideRight
+        font.weight: root.heading ? Font.DemiBold : Font.Normal
+        font.pointSize: root.itemController.fontPointSize * (root.heading ? 0.9 : 1)
+        opacity: root.heading ? 0.8 : 1
     }
 
     Keys.onPressed: event => {

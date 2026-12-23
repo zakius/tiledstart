@@ -35,7 +35,6 @@ Page {
     Layout.alignment: Qt.AlignHCenter
     Components.AppDelegate {
       z: 1
-      id: del
       itemController: root
       model: {
         return {
@@ -45,11 +44,17 @@ Page {
         }
       }
 
-      mouse.hoverEnabled: true
+      MouseArea {
+        id: mouseArea
+        anchors.fill: parent
+        hoverEnabled: true
+        acceptedButtons: Qt.RightButton
+        onClicked: root.showContextMenu()
+      }
 
       Rectangle {
         anchors.fill: parent
-        visible: del.mouse.containsMouse
+        visible: mouseArea.containsMouse
         color: Kirigami.Theme.highlightColor
         opacity: 0.75
         z: -1

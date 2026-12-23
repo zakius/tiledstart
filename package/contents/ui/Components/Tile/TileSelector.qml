@@ -213,6 +213,8 @@ Kirigami.Dialog {
                     // icon theme for it, about 15 million instructions a row.
                     Components.AppIcon {
                         size: Kirigami.Units.iconSizes.medium
+                        Layout.preferredWidth: size
+                        Layout.preferredHeight: size
                         file: del.modelData.iconFile
                         fallback: del.modelData.icon
                     }
