@@ -171,26 +171,20 @@ RowLayout {
         }
 
         PlasmaComponents3.ToolTip {
-            id: tooltip
+            text: hotspotButton.checked ? i18n("Disable Hotspot") : i18n("Create Hotspot")
         }
 
+        // Since Plasma 6.5. Before, signals tell.
+        readonly property bool active: handler.hotspotActive ?? false
+        onActiveChanged: checked = active
         Connections {
             target: handler
-            function onHotspotCreated() {
-                hotspotButton.checked = true
-                tooltip.text = i18n("Disable Hotspot")
-            }
-
-            function onHotspotDisabled() {
-                hotspotButton.checked = false
-                tooltip.text = i18n("Create Hotspot")
-            }
+            ignoreUnknownSignals: true
+            function onHotspotCreated() { hotspotButton.checked = true }
+            function onHotspotDisabled() { hotspotButton.checked = false }
         }
 
-        Component.onCompleted: {
-            checked = PlasmaNM.Configuration.hotspotConnectionPath
-            tooltip.text = PlasmaNM.Configuration.hotspotConnectionPath ? i18n("Disable Hotspot") : i18n("Create Hotspot")
-        }
+        Component.onCompleted: checked = PlasmaNM.Configuration.hotspotConnectionPath
     }
 
     PlasmaExtras.SearchField {

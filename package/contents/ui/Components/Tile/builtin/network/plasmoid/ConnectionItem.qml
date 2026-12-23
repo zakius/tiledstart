@@ -124,8 +124,10 @@ PlasmaExtras.ExpandableListItem {
                     }
                 }
 
-                onVisibleChanged: {
-                    if (!visible) {
+                // Not visible, which is also false while the row is collapsed.
+                readonly property bool shown: showSpeed
+                onShownChanged: {
+                    if (!shown) {
                         currentIndex = 1;
                     }
                 }
@@ -153,10 +155,10 @@ PlasmaExtras.ExpandableListItem {
                 width: parent.width
                 visible: detailsTabBar.currentIndex === 1
 
-                activeFocusOnTab: details.length > 0
-                details: ConnectionDetails
+                activeFocusOnTab: true
+                details: model.ConnectionDetailsModel ?? model.ConnectionDetails
 
-                Accessible.description: details.join(" ")
+                Accessible.description: details.join ? details.join(" ") : details.accessibilityDescription()
 
                 Loader {
                     anchors.fill: parent

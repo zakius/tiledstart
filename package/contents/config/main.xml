@@ -70,6 +70,9 @@
     <entry name="keepPanelVisible" type="Bool">
       <default>true</default>
     </entry>
+    <entry name="currentDetailsTab" type="String">
+      <default>speed</default>
+    </entry>
   </group>
 
 </kcfg>
