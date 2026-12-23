@@ -13,7 +13,6 @@ import org.kde.plasma.private.kicker as Kicker
 
 import './Components'
 import './Components/Tile' as Tile
-import './Components/Tutorial' as Tutorial
 
 Kicker.DashboardWindow {
     id: root
@@ -197,7 +196,7 @@ Kicker.DashboardWindow {
             anchors.fill: parent
             visible: plasmoid.configuration.firstRun
             active: plasmoid.configuration.firstRun
-            sourceComponent: Tutorial.Guide { launcher: appsView }
+            sourceComponent: Guide { launcher: appsView }
         }
 
         ColumnLayout{
