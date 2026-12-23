@@ -296,7 +296,7 @@ Kicker.DashboardWindow {
                                 anchors.fill: parent
                                 model: root.appListShown || root.appsReady ? searchView.appsModel : null
                                 sourceModel: searchView.appsModel
-                                iconFiles: searchView.iconFiles
+                                apps: searchView.apps
                                 onAddTile: (app, icon) => tileView.addLauncher(app, icon)
                                 onToggle: root.toggleWindow()
                                 onExitUp: searchField.forceActiveFocus()

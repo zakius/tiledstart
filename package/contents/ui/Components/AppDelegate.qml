@@ -33,8 +33,7 @@ Item {
         x: root.spacing
         y: Math.round((root.height - height) / 2)
         // Search rows carry the file; app list rows look it up.
-        file: root.model.iconFile !== undefined ? root.model.iconFile
-            : root.itemController.iconFiles[String(root.model.favoriteId || "").replace("applications:", "")] || ""
+        file: root.model.iconFile ?? (root.itemController.apps[root.model.index]?.iconFile || "")
         fallback: file ? "" : root.decoration()
     }
     // Text, not PlasmaComponents.Label, with color and font size from the

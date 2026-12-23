@@ -36,8 +36,8 @@ FocusScope {
     // Read once here for all rows, see AppDelegate.
     readonly property color textColor: Kirigami.Theme.textColor
     readonly property real fontPointSize: Kirigami.Theme.defaultFont.pointSize
-    // Storage id to icon file, from SearchView.
-    property var iconFiles: ({})
+    // SearchView's entries of the model's rows, for their icon files.
+    property var apps: []
     // Rows that take no focus, such as group headings: index => bool.
     property var skip: index => false
     ListView {

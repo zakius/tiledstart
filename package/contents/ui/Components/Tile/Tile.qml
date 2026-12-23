@@ -51,7 +51,7 @@ Item {
         root.config = Utils.tileData(root, tileInfo.defaults)
 
         // For backward compatibility with API 0.9
-        root.tileData = JSON.parse(root.model.metadata)
+        root.tileData = root.config.metadata
 
         const builtin = tileInfo.path.startsWith(Qt.resolvedUrl("builtin/").toString().replace("file://", ""))
         const tileContent = Qt.createComponent(tileInfo.path + "/" +tileInfo.main)
@@ -98,23 +98,10 @@ Item {
 
 
         onClicked: function (mouse) {
-            // If we are in the same place, acctivate the tile
-            if (mouse.button != Qt.RightButton) {
-                if (root.controller.editMode){
-                    root.openEditor();
-                    return
-                }
-                if (root.internalTile?.activate) {
-                    const activated = root.internalTile.activate(mouse)
-                    if (activated !== false && root.toggleOnActivate)
-                        controller.toggled()
-                }
-                return;
-            }
-            if (mouse.button == Qt.RightButton) {
-                root.showContextMenu(root.index);
-                mouse.accepted = true;
-            }
+            if (mouse.button === Qt.RightButton)
+                root.showContextMenu(root.index)
+            else
+                root.activate(mouse)
         }
 
         onReleased: function(mouse) {
@@ -151,30 +138,13 @@ Item {
         }
     }
 
-    // Arrow presses don't reach the grid past its ScrollView.
-    Keys.onPressed: event => {
-        event.accepted = controller.focusTileInDirection(root, event.key)
-        if (!event.accepted && event.key === Qt.Key_Left) {
-            controller.exitLeft()
-            event.accepted = true
-        }
+    // For a click or Return.
+    function activate(mouse) {
+        if (controller.editMode)
+            openEditor()
+        else if (internalTile?.activate && internalTile.activate(mouse) !== false && toggleOnActivate)
+            controller.toggled()
     }
-
-    Keys.onReturnPressed: {
-        if (root.controller.editMode){
-            root.openEditor();
-            return
-        }
-        if (root.internalTile?.activate) {
-            const activated = root.internalTile.activate({
-                button: Qt.LeftButton
-            })
-            if (activated !== false && root.toggleOnActivate)
-                controller.toggled()
-        }
-    }
-
-    Keys.onMenuPressed: root.showContextMenu(root.index);
 
     function showContextMenu(index: int) {
         root.controller.showTileMenu(root, index)

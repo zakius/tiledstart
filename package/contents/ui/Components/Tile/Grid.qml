@@ -205,6 +205,26 @@ Item {
             Item {
                 id: tileBody
                 anchors.fill:grid
+                // Here, as handlers on the tiles would attach an object to
+                // each. Beyond, the Flickable takes the arrows.
+                function keyTile() {
+                    let item = Window.activeFocusItem
+                    while (item.parent !== tileBody)
+                        item = item.parent
+                    return item
+                }
+                Keys.onPressed: event => {
+                    event.accepted = root.focusTileInDirection(keyTile(), event.key)
+                    if (!event.accepted && event.key === Qt.Key_Left) {
+                        root.exitLeft()
+                        event.accepted = true
+                    }
+                }
+                Keys.onReturnPressed: keyTile().activate({ button: Qt.LeftButton })
+                Keys.onMenuPressed: {
+                    const tile = keyTile()
+                    tile.showContextMenu(tile.index)
+                }
                 Repeater {
                     id: tileRepeater
                     model: root.itemModel

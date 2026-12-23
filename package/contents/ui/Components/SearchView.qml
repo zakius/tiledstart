@@ -32,8 +32,6 @@ FocusScope {
     // One entry per app row and per settings page, with folded texts.
     property var apps: []
     property var settings: []
-    // Storage id to icon file, for the app list too.
-    property var iconFiles: ({})
     // Icon name to icon file, for the tiles.
     property var iconPaths: ({})
     property string shownQuery
@@ -96,7 +94,6 @@ FocusScope {
 
     function rebuild() {
         const apps = []
-        const files = {}
         const extras = root.extras
         const model = root.appsModel
         const count = model ? model.count : 0
@@ -109,7 +106,6 @@ FocusScope {
             const name = Match.fold(display)
             const nameLetters = Match.letters(name)
             const description = Match.fold(model.data(index, descriptionRole)) + "\n"
-            files[id] = extra[2]
             apps.push({
                 row: i,
                 display: display,
@@ -124,7 +120,6 @@ FocusScope {
             })
         }
         root.apps = apps
-        root.iconFiles = files
         root.settings = extras.settings.map((s, i) => {
             const nameLetters = Match.letters(s[1])
             return {
@@ -408,22 +403,22 @@ FocusScope {
     // array would remake every image each time the entries are rebuilt.
     readonly property string preloadFiles: !preloadIcons ? "" : [...new Set(root.apps.map(app => app.iconFile)
         .concat(root.showSettings ? root.settings.map(s => s.iconFile) : []))].filter(f => f).join("\n")
-    // An asynchronous Loader spreads making the images over several frames.
-    Loader {
-        active: root.preloadFiles !== ""
-        asynchronous: true
+    // Made one by one: as a Repeater's delegates, with bindings, the images
+    // took more memory than most of the icons they hold.
+    onPreloadFilesChanged: {
+        for (const image of preloaded.children)
+            image.destroy()
+        const size = Kirigami.Units.gridUnit * 2
+        for (const file of preloadFiles ? preloadFiles.split("\n") : [])
+            preloadedImage.createObject(preloaded, { sourceSize: Qt.size(size, size), source: "file://" + file })
+    }
+    Item {
+        id: preloaded
         visible: false
-        sourceComponent: Item {
-            Repeater {
-                model: root.preloadFiles.split("\n")
-                delegate: Image {
-                    required property string modelData
-                    asynchronous: true
-                    source: "file://" + modelData
-                    sourceSize: Qt.size(Kirigami.Units.gridUnit * 2, Kirigami.Units.gridUnit * 2)
-                }
-            }
-        }
+    }
+    Component {
+        id: preloadedImage
+        Image { asynchronous: true }
     }
 
     Text {

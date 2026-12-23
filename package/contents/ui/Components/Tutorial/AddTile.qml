@@ -13,7 +13,7 @@ Page {
   // For AppDelegate, whose itemController this page is.
   readonly property color textColor: Kirigami.Theme.textColor
   readonly property real fontPointSize: Kirigami.Theme.defaultFont.pointSize
-  readonly property var iconFiles: ({})
+  readonly property var apps: []
 
   Kirigami.Heading {
     Layout.fillWidth: true
