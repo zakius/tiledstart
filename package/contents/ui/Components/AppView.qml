@@ -5,17 +5,13 @@
  */
 
 import QtQuick
-import QtQuick.Controls as Controls
 import QtQuick.Layouts
-import Qt.labs.qmlmodels
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents
-//import 'scripts/util.js' as Util
 
 FocusScope {
     id: root
 
-    property bool small: false
     clip: true
 
     activeFocusOnTab: true
@@ -24,11 +20,10 @@ FocusScope {
     Layout.fillHeight: true
     Layout.margins: Kirigami.Units.largeSpacing
 
-    signal addTile(metadata: variant)
+    signal addTile(app: variant, icon: variant)
     signal toggle
     // Arrow presses past the first or last row, for a view stacked with others.
     signal exitUp
-    signal exitDown
     signal exitRight
     // Less than a screen of rows is left below, for a model that grows.
     signal nearEnd
@@ -40,8 +35,8 @@ FocusScope {
     // Read once here for all rows, see AppDelegate.
     readonly property color textColor: Kirigami.Theme.textColor
     readonly property real fontPointSize: Kirigami.Theme.defaultFont.pointSize
-    // Storage id to icon file, from SearchView.
-    property var iconFiles: ({})
+    // SearchView's entries of the model's rows, for their icon files.
+    property var apps: []
     // Rows that take no focus, such as group headings: index => bool.
     property var skip: index => false
     ListView {
@@ -51,9 +46,7 @@ FocusScope {
 
         Keys.onDownPressed: event => {
             const next = root.selectable(currentIndex + 1, 1)
-            if (next < 0)
-                root.exitDown()
-            else
+            if (next >= 0)
                 currentIndex = next
         }
         Keys.onRightPressed: root.exitRight()
@@ -68,33 +61,40 @@ FocusScope {
 
         highlight: Rectangle {
             visible: list.activeFocus
-            color: Kirigami.Theme.highlightColor
+            color: root.Kirigami.Theme.highlightColor
             opacity: 0.7
         }
         highlightMoveDuration: 0
         highlightResizeDuration: 0
         reuseItems: true
+        cacheBuffer: 0 // Rows are cheap to make as they scroll in.
         // Deferred, so the model doesn't grow in the middle of a move.
         onContentYChanged: {
             if (contentY - originY + 2 * height > contentHeight)
                 Qt.callLater(root.nearEnd)
         }
-        delegate: AppDelegate{
+        delegate: AppDelegate {
             itemController: root
-            small: root.small
-            onToggle: {
-                root.toggle()
-            }
         }
+        // Here, as handlers on the rows would attach an object to each.
+        Keys.onReturnPressed: root.trigger(currentItem)
+        Keys.onEnterPressed: root.trigger(currentItem)
     }
 
+    // One for the list, as one per row would be a third of each row's items.
     MouseArea {
         anchors.fill: parent
-        propagateComposedEvents: true
         hoverEnabled: true
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        onClicked: mouse => {
+            const row = list.itemAt(mouse.x + list.contentX, mouse.y + list.contentY)
+            if (mouse.button !== Qt.RightButton)
+                root.trigger(row)
+            else if (row && !row.heading)
+                root.showContextMenu(row)
+        }
         onPositionChanged: function(mouse) {
-            let pos = list.contentItem.mapFromItem(root, mouse.x, mouse.y)
-            const index = list.indexAt(pos.x, pos.y)
+            const index = list.indexAt(mouse.x + list.contentX, mouse.y + list.contentY)
             if (index === list.currentIndex && list.activeFocus)
                 return
             if (index >= 0 && !root.skip(index)) {
@@ -105,7 +105,7 @@ FocusScope {
     }
 
     // Made on each right-click, not kept per list: idle, it only held memory.
-    property PlasmaComponents.Menu openMenu: null
+    property SquareMenu openMenu: null
 
     Component {
         id: contextMenuComponent
@@ -117,68 +117,32 @@ FocusScope {
             SquareMenuItem{
                 text: "Add to Tiles"
                 icon.name: "emblem-favorite-symbolic"
-                onClicked: {
-                    var metadata = {
-                        name: contextMenu.item.model.display,
-                        // Settings pages have no icon name, only the file.
-                        icon: contextMenu.item.decoration || contextMenu.item.model.iconFile || "",
-                        useCustomBack: false,
-                        useCustomFront: false,
-                        backColor: Kirigami.Theme.backgroundColor.toString(),
-                        frontColor: Kirigami.Theme.textColor.toString(),
-                        // Settings pages from search carry a command instead.
-                        actionType: contextMenu.item.model.command ? 1 : 0,
-                        action: contextMenu.item.model.command || contextMenu.item.model.favoriteId.replace("applications:", "")
-                    }
-                    root.addTile(metadata);
-                }
+                onClicked: root.addTile(contextMenu.item.model, contextMenu.item.decoration())
             }
 
             PlasmaComponents.MenuSeparator {}
-
-            Repeater {
-                model: {
-                    const item = contextMenu.item
-                    if (!item)
-                        return null
-                    if (root.sourceModel.actionsFor)
-                        return root.sourceModel.actionsFor(item.sourceRow)
-                    return item.model.hasActionList ? item.model.actionList : null
-                }
-
-                // Each entry is the menu item itself, not a Loader: the menu
-                // sizes itself to its entries' widths, and a Loader it has
-                // resized stops passing its entry's width on.
-                delegate: DelegateChooser {
-                    role: "type"
-                    DelegateChoice {
-                        roleValue: "separator"
-                        PlasmaComponents.MenuSeparator {}
-                    }
-                    DelegateChoice {
-                        SquareMenuItem {
-                            required property var modelData
-                            text: modelData.text
-                            icon.name: modelData.icon
-                            onTriggered: {
-                                root.sourceModel.trigger(contextMenu.item.sourceRow, modelData.actionId, modelData.actionArgument);
-                                contextMenu.close();
-                            }
-                        }
-                    }
-                }
-            }
+        }
+    }
+    Component {
+        id: separatorComponent
+        PlasmaComponents.MenuSeparator {}
+    }
+    Component {
+        id: actionComponent
+        SquareMenuItem {
+            required property var entry
+            text: entry.text
+            icon.name: entry.icon
+            onTriggered: root.sourceModel.trigger(root.openMenu.item.sourceRow(), entry.actionId, entry.actionArgument)
         }
     }
 
     // Reads sourceModel: the list's model can still be null when a tile launches.
     function runApp(url) {
         const model = root.sourceModel
-        for (var i = 0; i < model.count; i++) {
-            var modelIndex = model.index(i, 0)
-            var favoriteId = model.data(modelIndex, Qt.UserRole + 3)
-            if (favoriteId.startsWith("applications:")) favoriteId = favoriteId.replace("applications:", "")
-            if (favoriteId == url) {
+        for (let i = 0; i < model.count; i++) {
+            const favoriteId = model.data(model.index(i, 0), Qt.UserRole + 3)
+            if (favoriteId.replace("applications:", "") === url) {
                 model.trigger(i, "", null)
                 return true
             }
@@ -186,10 +150,20 @@ FocusScope {
         return false
     }
 
+    function trigger(row) {
+        if (row && !row.heading && sourceModel.trigger(row.sourceRow(), "", null) !== false)
+            toggle()
+    }
+
     function showContextMenu(item: Item) {
         if (openMenu)
             openMenu.destroy()
         openMenu = contextMenuComponent.createObject(root, { item: item })
+        const actions = sourceModel.actionsFor ? sourceModel.actionsFor(item.sourceRow())
+            : item.model.hasActionList ? item.model.actionList : []
+        for (const entry of actions || [])
+            openMenu.addItem(entry.type === "separator" ? separatorComponent.createObject(openMenu.contentItem)
+                : actionComponent.createObject(openMenu.contentItem, { entry: entry }))
         openMenu.popup()
     }
 
@@ -202,11 +176,6 @@ FocusScope {
 
     function focusFirst() {
         list.currentIndex = selectable(0, 1)
-        list.forceActiveFocus()
-    }
-
-    function focusLast() {
-        list.currentIndex = Math.max(0, selectable(list.count - 1, -1))
         list.forceActiveFocus()
     }
 }

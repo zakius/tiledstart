@@ -5,26 +5,29 @@
 */
 
 import QtQuick 2.2
-import QtQuick.Layouts 1.15
-
 import org.kde.kquickcontrolsaddons 2.0 as KQuickControlsAddons
 import org.kde.kirigami 2.20 as Kirigami
 import org.kde.plasma.extras 2.0 as PlasmaExtras
 import org.kde.plasma.components 3.0 as PlasmaComponents3
 
 MouseArea {
-    height: detailsGrid.implicitHeight
+    id: root
 
+    height: rows.implicitHeight
+
+    // A ConnectionDetailsModel, or before Plasma 6.6 a list with each label
+    // followed by its value.
     property var details: []
 
     acceptedButtons: Qt.RightButton
 
     onPressed: mouse => {
-        const item = detailsGrid.childAt(mouse.x, mouse.y);
-        if (!item || !item.isContent) {
-            return;
+        const row = rows.childAt(mouse.x, mouse.y);
+        if (row?.detail.detailValue && mouse.x > width / 2) {
+            contextMenu.text = row.detail.detailValue;
+            contextMenu.visualParent = root;
+            contextMenu.open(mouse.x, mouse.y);
         }
-        contextMenu.show(this, item.text, mouse.x, mouse.y);
     }
 
     KQuickControlsAddons.Clipboard {
@@ -35,42 +38,48 @@ MouseArea {
         id: contextMenu
         property string text
 
-        function show(item, text, x, y) {
-            contextMenu.text = text
-            visualParent = item
-            open(x, y)
-        }
-
         PlasmaExtras.MenuItem {
             text: i18n("Copy")
             icon: "edit-copy"
-            enabled: contextMenu.text !== ""
             onClicked: clipboard.content = contextMenu.text
         }
     }
 
-    GridLayout {
-        id: detailsGrid
+    Column {
+        id: rows
         width: parent.width
-        columns: 2
-        rowSpacing: Kirigami.Units.smallSpacing / 4
+        spacing: Kirigami.Units.smallSpacing / 4
 
         Repeater {
-            id: repeater
+            model: root.details.length === undefined ? root.details : root.details.length / 2
 
-            model: details.length
+            Item {
+                id: row
+                readonly property var detail: root.details.length === undefined ? model
+                    : { detailLabel: root.details[2 * index], detailValue: root.details[2 * index + 1] }
+                readonly property real half: (width - Kirigami.Units.smallSpacing) / 2
 
-            PlasmaComponents3.Label {
-                Layout.fillWidth: true
+                width: rows.width
+                height: label.implicitHeight
 
-                readonly property bool isContent: index % 2
-
-                elide: isContent ? Text.ElideRight : Text.ElideNone
-                font: Kirigami.Theme.smallFont
-                horizontalAlignment: isContent ? Text.AlignLeft : Text.AlignRight
-                text: isContent ? details[index] : `${details[index]}:`
-                textFormat: Text.PlainText
-                opacity: isContent ? 1 : 0.6
+                PlasmaComponents3.Label {
+                    id: label
+                    width: row.detail.isSection ? row.width : row.half
+                    elide: Text.ElideMiddle
+                    font: Kirigami.Theme.smallFont
+                    horizontalAlignment: row.detail.isSection ? Text.AlignHCenter : Text.AlignRight
+                    text: row.detail.isSection ? row.detail.sectionTitle : `${row.detail.detailLabel}:`
+                    textFormat: Text.PlainText
+                    opacity: 0.6
+                }
+                PlasmaComponents3.Label {
+                    x: row.width - width
+                    width: row.half
+                    elide: Text.ElideRight
+                    font: Kirigami.Theme.smallFont
+                    text: row.detail.detailValue ?? ""
+                    textFormat: Text.PlainText
+                }
             }
         }
     }

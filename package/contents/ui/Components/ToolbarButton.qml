@@ -15,15 +15,15 @@ Item {
     property string source
     property var iconPaths: ({})
     property string hint
+    property color highlightColor
     activeFocusOnTab: true
 
     signal activated
 
     AppIcon {
         id: icon
-        anchors.fill: parent
-        anchors.margins: Kirigami.Units.largeSpacing
-        size: Math.round(width)
+        anchors.centerIn: parent
+        size: Kirigami.Units.gridUnit * 1.5
         file: root.iconPaths[root.source] || ""
         fallback: root.source
         z: 1
@@ -54,7 +54,7 @@ Item {
             verticalCenter: parent.verticalCenter
         }
         height: parent.width
-        color: Kirigami.Theme.highlightColor
+        color: root.highlightColor
         opacity: mouseArea.containsMouse || root.activeFocus ? 1 : 0
     }
 }

@@ -19,12 +19,7 @@ PlasmaExtras.Representation {
     required property PlasmaNM.Handler nmHandler
     required property PlasmaNM.NetworkStatus nmStatus
 
-    Component {
-        id: networkModelComponent
-        PlasmaNM.NetworkModel {}
-    }
-
-    property PlasmaNM.NetworkModel connectionModel: null
+    readonly property PlasmaNM.NetworkModel connectionModel: PlasmaNM.NetworkModel {}
 
     PlasmaNM.AppletProxyModel {
         id: appletProxyModel
@@ -53,11 +48,6 @@ PlasmaExtras.Representation {
                     stack.pop()
                 }
             }
-
-            Loader {
-                sourceComponent: stack.currentItem?.headerItems
-                visible: !!item
-            }
         }
     }
 
@@ -69,16 +59,7 @@ PlasmaExtras.Representation {
                 return;
             }
 
-            const showQRComponent = Qt.createComponent("ShareNetworkQrCodePage.qml");
-            if (showQRComponent.status === Component.Error) {
-                console.warn("Cannot create QR code component:", showQRComponent.errorString());
-                return;
-            }
-
-            stack.push(showQRComponent, {
-                content: data,
-                ssid
-            });
+            stack.push(Qt.createComponent("ShareNetworkQrCodePage.qml"), { content: data, ssid });
         }
     }
 
@@ -108,14 +89,5 @@ PlasmaExtras.Representation {
         }
     }
 
-    Component.onCompleted: {
-        if (full.connectionModel) {
-            full.connectionModel.destroy();
-            full.connectionModel = null;
-        }
-        handler.requestScan();
-        if (!full.connectionModel) {
-            full.connectionModel = networkModelComponent.createObject(full);
-        }
-    }
+    Component.onCompleted: handler.requestScan()
 }

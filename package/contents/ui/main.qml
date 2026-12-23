@@ -6,12 +6,8 @@ SPDX-License-Identifier: LGPL-2.1-or-later
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtCore
-import QtQuick.Layouts
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasmoid
-import org.kde.plasma.components as PlasmaComponents
-import org.kde.kirigami as Kirigami
 import org.kde.plasma.private.kicker as Kicker
 
 PlasmoidItem {
@@ -25,8 +21,6 @@ PlasmoidItem {
     preferredRepresentation: fullRepresentation
     compactRepresentation: null
     fullRepresentation: compactRepresentationComponent
-
-    signal reset
 
     Component {
         id: compactRepresentationComponent
@@ -52,44 +46,12 @@ PlasmoidItem {
         showRecentDocs: false
         showFavoritesPlaceholder: false
 
-        Component.onCompleted: {
-            favoritesModel.initForClient("whjjackwhite.tiledstart.favorites.instance-" + Plasmoid.id)
-
-            rootModel.refresh();
-        }
-    }
-
-    Kicker.WindowSystem {
-        id: windowSystem
-    }
-
-    Connections {
-        target: kicker
-
-        function onExpandedChanged(expanded) {
-            if (expanded) {
-                windowSystem.monitorWindowVisibility(Plasmoid.fullRepresentationItem);
-                //justOpenedTimer.start();
-            } else {
-                kicker.reset();
-            }
-        }
-    }
-
-    function enableHideOnWindowDeactivate() {
-        kicker.hideOnWindowDeactivate = true;
+        Component.onCompleted: refresh()
     }
 
     Component.onCompleted: {
         if (Plasmoid.hasOwnProperty("activationTogglesExpanded")) {
             Plasmoid.activationTogglesExpanded = false
         }
-
-        windowSystem.focusIn.connect(enableHideOnWindowDeactivate);
-        kicker.hideOnWindowDeactivate = true;
-
-        rootModel.refreshed.connect(reset);
-        if (rootModel.status == Component.Ready) rootModel.refresh();
-
     }
 }

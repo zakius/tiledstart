@@ -5,7 +5,9 @@
 
 // Lowercase without diacritics, so "lacz" finds "łącz".
 function fold(text) {
-    return String(text || "").toLowerCase().normalize("NFD")
+    const lower = String(text || "").toLowerCase()
+    // Most names are plain ASCII.
+    return !/[^\0-\x7f]/.test(lower) ? lower : lower.normalize("NFD")
         .replace(/[\u0300-\u036f]/g, "").replace(/ł/g, "l")
 }
 
@@ -26,8 +28,16 @@ function possible(query, queryLetters, textLetters) {
     return absent === 0 || (query.length >= 4 && (absent & (absent - 1)) === 0)
 }
 
-// By char code: called for most letters of every name on each keystroke,
-// where a regex test made a one-letter string per call.
+// The better score of an entry's two names, which are often the same.
+function nameScore(entry, query, queryLetters) {
+    const name = possible(query, queryLetters, entry.nameLetters) ? fuzzy(query, entry.name) : 0
+    if (name >= 100 || !entry.english || entry.english === entry.name
+            || !possible(query, queryLetters, entry.englishLetters))
+        return name
+    return Math.max(name, fuzzy(query, entry.english))
+}
+
+// By char code: a regex test made a one-letter string per call.
 function isWordStart(text, i) {
     if (i === 0)
         return true
@@ -51,6 +61,16 @@ function exact(query, text) {
     return query.length >= 3 && first > 0 ? 70 : 0
 }
 
+// The best exact() score among several texts, given as one string with a line
+// break before, between and after them.
+function exactLine(query, lines) {
+    if (!lines.includes(query))
+        return 0
+    if (lines.includes("\n" + query))
+        return lines.includes("\n" + query + "\n") ? 100 : 90
+    return exact(query, lines)
+}
+
 // Also letters in order ("ffx" for "firefox") and, from 4 letters on, one
 // typo against the start of a word ("firfox", "fierfox").
 function fuzzy(query, text) {
@@ -64,14 +84,13 @@ function fuzzy(query, text) {
         return inOrder
     if (query.length >= 4) {
         // One edit leaves one of the query's first two letters among the
-        // word's first two, so the other words are skipped without copying
-        // them out.
+        // word's first two.
         const q0 = query.charCodeAt(0), q1 = query.charCodeAt(1)
+        let t0 = 0, t1 = text.charCodeAt(0)
         for (let i = 0; i < text.length; i++) {
-            if (!isWordStart(text, i))
-                continue
-            const t0 = text.charCodeAt(i), t1 = text.charCodeAt(i + 1)
-            if (t0 !== q0 && t0 !== q1 && t1 !== q0 && t1 !== q1)
+            t0 = t1
+            t1 = text.charCodeAt(i + 1)
+            if (t0 !== q0 && t0 !== q1 && t1 !== q0 && t1 !== q1 || !isWordStart(text, i))
                 continue
             if (withinOneEdit(query, text.substr(i, query.length + 1)))
                 return 30

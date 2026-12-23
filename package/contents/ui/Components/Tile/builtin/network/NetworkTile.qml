@@ -26,7 +26,7 @@ AbstractToggle {
         mouse.accepted = false
         if (mouse.button == Qt.LeftButton)
             return root.container.expandView()
-            handler.enableWireless(!toggled)
+        handler.enableWireless(!toggled)
     }
 
     PlasmaNM.Handler {

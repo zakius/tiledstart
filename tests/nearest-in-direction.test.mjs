@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
 const ctx = {};
-vm.runInNewContext(readFileSync(new URL("../package/contents/ui/Components/scripts/util.js", import.meta.url), "utf8"), ctx);
+vm.runInNewContext(readFileSync(new URL("../package/contents/ui/Components/scripts/util.js", import.meta.url), "utf8").replace(".pragma library", ""), ctx);
 const pick = (boxes, from, dir) => ctx.nearestInDirection(boxes, boxes[from], dir);
 const tile = (x, y, w = 2, h = 2) => ({ x0: x, y0: y, x1: x + w, y1: y + h });
 const RIGHT = { x: 1, y: 0 }, LEFT = { x: -1, y: 0 }, DOWN = { x: 0, y: 1 }, UP = { x: 0, y: -1 };

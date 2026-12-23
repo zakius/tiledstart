@@ -2,66 +2,36 @@
 # SPDX-FileCopyrightText: 2024 Kavinu Nethsara <kavinunethsarakoswattage@gmail.com>
 # SPDX-License-Identifier: LGPL-2.1-or-later
 
-
-import os as os
-import sys as sys
-import json as json
+import json
+import os
+import sys
 from tileMetadata import validate
 
-def error(error):
-    print(json.dumps({'error': error}, indent=4))
+BUILTIN = sys.argv[1]
+INSTALLED = os.path.expanduser("~/.local/share/tiledscreen/tiles")
 
-def mkdir(path):
-    try:
-        os.mkdir(os.getenv("HOME", ".")+path)
-    except FileExistsError:
-        return
+# The builtin tiles share one file, an object by folder name.
+with open(os.path.join(BUILTIN, "tiles.json"), encoding="utf-8") as metafile:
+    tiles = [{**metadata, "path": os.path.join(BUILTIN, folder)} for folder, metadata in json.load(metafile).items()]
 
-def extractpath(loc):
-    return loc.path
-
-def installedtiles():
-    path = os.getenv("HOME", ".")+"/.local/share/tiledscreen/tiles"
-    locs = []
-    try:
-        locs = map(extractpath,os.scandir(path))
-    except FileNotFoundError:
-        mkdir("/.local")
-        mkdir("/.local/share")
-        mkdir("/.local/share/tiledscreen")
-        mkdir("/.local/share/tiledscreen/tiles")
-    return locs
-
-
-def gettiles():
-    folders = []
-    folders += map(extractpath,os.scandir(sys.argv[1]))
-    folders += installedtiles()
-    tiles = []
-    # Builtin folders come first. A tile installed in the shared store with
-    # the same plugin id as a builtin one (the calendar tile, from the
-    # upstream widgets) is skipped, so it isn't listed twice.
-    seen = set()
-    for folder in folders:
-        direct = {}
-        try:
-            direct = os.scandir(folder)
-        except:
+# A tile installed in the shared store with the same plugin id as a builtin
+# one (the calendar tile, from the upstream widgets) is skipped, so it isn't
+# listed twice.
+seen = {tile["plugin"] for tile in tiles}
+os.makedirs(INSTALLED, exist_ok=True)
+for folder in os.scandir(INSTALLED):
+    for name in ("metadata.json", "tile.json"):
+        path = os.path.join(folder.path, name)
+        if not os.path.exists(path):
             continue
-        for entry in direct:
-            if (entry.name == "metadata.json" or entry.name == "tile.json"):
-                try:
-                    with open(entry.path, encoding="utf-8") as metafile:
-                        metadata = json.load(metafile)
-                    validate(metadata)
-                except (OSError, ValueError, RecursionError) as exc:
-                    tiles.append({"error": f"{entry.path}: {exc}"})
-                    continue
-                if metadata.get('plugin') in seen:
-                    continue
-                seen.add(metadata.get('plugin'))
-                metadata['path'] = folder
-                tiles.append(metadata)
-    print(json.dumps(tiles))
-
-gettiles()
+        try:
+            with open(path, encoding="utf-8") as metafile:
+                metadata = json.load(metafile)
+            validate(metadata)
+        except (OSError, ValueError, RecursionError) as exc:
+            tiles.append({"error": f"{path}: {exc}"})
+            continue
+        if metadata["plugin"] not in seen:
+            seen.add(metadata["plugin"])
+            tiles.append({**metadata, "path": folder.path})
+print(json.dumps(tiles))

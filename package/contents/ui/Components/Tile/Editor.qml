@@ -12,16 +12,22 @@ import org.kde.kirigami as Kirigami
 Rectangle {
     id: sidebar
     z: 10
+    required property var controller
+    anchors {
+        top: parent.top
+        left: parent.left
+        bottom: parent.bottom
+        margins: Kirigami.Units.largeSpacing
+    }
+    width: parent.width * 0.25 - Kirigami.Units.largeSpacing * 2
 
     Kirigami.Theme.colorSet: Kirigami.Theme.Window
     Kirigami.Theme.inherit: false
 
-    color: Kirigami.Theme.backgroundColor;
+    color: Kirigami.Theme.backgroundColor
 
     property QtObject content: editor
     property var currentPage
-
-    signal closeClicked
 
     visible: false
 
@@ -30,7 +36,7 @@ Rectangle {
         anchors.margins: Kirigami.Units.smallSpacing
         Button {
             text: i18n("Close")
-            onClicked: sidebar.closeClicked()
+            onClicked: sidebar.controller.closeEditor()
         }
 
         Item {

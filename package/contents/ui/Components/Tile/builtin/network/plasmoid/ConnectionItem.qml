@@ -48,15 +48,8 @@ PlasmaExtras.ExpandableListItem {
 
         readonly property bool isDeactivated: model.ConnectionState === PlasmaNM.Enums.Deactivated
 
-        enabled: {
-            if (!connectionItem.expanded) {
-                return true;
-            }
-            if (connectionItem.customExpandedViewContent === passwordDialogComponent) {
-                return connectionItem.customExpandedViewContentItem?.passwordField.acceptableInput ?? false;
-            }
-            return true;
-        }
+        enabled: !connectionItem.expanded || connectionItem.customExpandedViewContent !== passwordDialogComponent
+            || (connectionItem.customExpandedViewContentItem?.passwordField.acceptableInput ?? false)
 
         icon.name: isDeactivated ? "network-connect" : "network-disconnect"
         text: isDeactivated ? i18n("Connect") : i18n("Disconnect")
@@ -65,19 +58,10 @@ PlasmaExtras.ExpandableListItem {
     showDefaultActionButtonWhenBusy: true
 
     Keys.onPressed: event => {
-        if (!connectionItem.expanded) {
-            event.accepted = false;
-            return;
-        }
-
-        if ((customExpandedViewContent === detailsComponent) && showSpeed) {
-            if (event.key === Qt.Key_Right) {
-                customExpandedViewContentItem.detailsTabBar.currentIndex = 1;
-                event.accepted = true;
-            } else if (event.key === Qt.Key_Left) {
-                customExpandedViewContentItem.detailsTabBar.currentIndex = 0;
-                event.accepted = true;
-            }
+        event.accepted = expanded && showSpeed && customExpandedViewContent === detailsComponent
+            && (event.key === Qt.Key_Left || event.key === Qt.Key_Right);
+        if (event.accepted) {
+            customExpandedViewContentItem.detailsTabBar.currentIndex = event.key === Qt.Key_Right ? 1 : 0;
         }
     }
 
@@ -98,6 +82,15 @@ PlasmaExtras.ExpandableListItem {
     customExpandedViewContent: detailsComponent
 
     Accessible.description: `${model.AccessibleDescription} ${subtitle}`
+
+    component FocusHighlight: Loader {
+        anchors.fill: parent
+        active: parent.activeFocus
+        z: -1
+        sourceComponent: PlasmaExtras.Highlight {
+            hovered: true
+        }
+    }
 
     Component {
         id: detailsComponent
@@ -124,19 +117,19 @@ PlasmaExtras.ExpandableListItem {
                     }
                 }
 
-                onVisibleChanged: {
-                    if (!visible) {
+                // Not visible, which is also false while the row is collapsed.
+                readonly property bool shown: showSpeed
+                onShownChanged: {
+                    if (!shown) {
                         currentIndex = 1;
                     }
                 }
 
                 PlasmaComponents3.TabButton {
-                    id: speedTabButton
                     text: i18n("Speed")
                 }
 
                 PlasmaComponents3.TabButton {
-                    id: detailsTabButton
                     text: i18n("Details")
                 }
 
@@ -148,26 +141,15 @@ PlasmaExtras.ExpandableListItem {
             }
 
             DetailsText {
-                id: detailsTextColumn
-
                 width: parent.width
                 visible: detailsTabBar.currentIndex === 1
 
-                activeFocusOnTab: details.length > 0
-                details: ConnectionDetails
+                activeFocusOnTab: true
+                details: model.ConnectionDetailsModel ?? model.ConnectionDetails
 
-                Accessible.description: details.join(" ")
+                Accessible.description: details.join ? details.join(" ") : details.accessibilityDescription()
 
-                Loader {
-                    anchors.fill: parent
-                    active: parent.activeFocus
-                    asynchronous: true
-                    z: -1
-
-                    sourceComponent: PlasmaExtras.Highlight {
-                        hovered: true
-                    }
-                }
+                FocusHighlight {}
             }
 
             FocusScope {
@@ -182,16 +164,7 @@ PlasmaExtras.ExpandableListItem {
 
                 Accessible.description: i18nc("@info:tooltip", "Current download speed is %1 kibibytes per second; current upload speed is %2 kibibytes per second", Math.round(rxSpeed / 1024), Math.round(txSpeed / 1024))
 
-                Loader {
-                    anchors.fill: parent
-                    active: parent.activeFocus
-                    asynchronous: true
-                    z: -1
-
-                    sourceComponent: PlasmaExtras.Highlight {
-                        hovered: true
-                    }
-                }
+                FocusHighlight {}
 
                 TrafficMonitor {
                     id: trafficMonitorGraph
@@ -207,26 +180,25 @@ PlasmaExtras.ExpandableListItem {
     Component {
         id: passwordDialogComponent
 
-        ColumnLayout {
-            property alias password: passwordField.text
+        RowLayout {
             property alias passwordField: passwordField
 
-            PasswordField {
+            PlasmaExtras.PasswordField {
                 id: passwordField
-
                 Layout.fillWidth: true
                 Layout.leftMargin: Kirigami.Units.gridUnit
                 Layout.rightMargin: Kirigami.Units.gridUnit
-
-                securityType: SecurityType
-
+                validator: RegularExpressionValidator {
+                    regularExpression: SecurityType === PlasmaNM.Enums.StaticWep
+                        ? /^(?:.{5}|[0-9a-fA-F]{10}|.{13}|[0-9a-fA-F]{26})$/
+                        : /^(?:.{8,64})$/
+                }
                 onAccepted: {
                     stateChangeButton.trigger()
                     connectionItem.customExpandedViewContent = detailsComponent
                 }
-
                 Component.onCompleted: {
-                    passwordField.forceActiveFocus()
+                    forceActiveFocus()
                     setDelayModelUpdates(true)
                 }
             }
@@ -264,8 +236,8 @@ PlasmaExtras.ExpandableListItem {
                     handler.addAndActivateConnection(DevicePath, SpecificPath)
                 } else if (connectionItem.customExpandedViewContent == passwordDialogComponent) {
                     const item = connectionItem.customExpandedViewContentItem;
-                    if (item && item.password !== "") {
-                        handler.addAndActivateConnection(DevicePath, SpecificPath, item.password)
+                    if (item && item.passwordField.text !== "") {
+                        handler.addAndActivateConnection(DevicePath, SpecificPath, item.passwordField.text)
                         connectionItem.customExpandedViewContent = detailsComponent
                         connectionItem.collapse()
                     } else {
@@ -277,7 +249,7 @@ PlasmaExtras.ExpandableListItem {
             } else {
                 handler.deactivateConnection(ConnectionPath, DevicePath)
             }
-        } else if (predictableWirelessPassword) {
+        } else {
             setDelayModelUpdates(true)
             connectionItem.customExpandedViewContent = passwordDialogComponent
             connectionItem.expand()
@@ -288,18 +260,8 @@ PlasmaExtras.ExpandableListItem {
        in the popup where the connections can be "Connect"ed and
        "Disconnect"ed. */
     function itemText() {
-        if (ConnectionState === PlasmaNM.Enums.Activating) {
-            if (Type === PlasmaNM.Enums.Vpn) {
-                return VpnState
-            } else {
-                return DeviceState
-            }
-        } else if (ConnectionState === PlasmaNM.Enums.Deactivating) {
-            if (Type === PlasmaNM.Enums.Vpn) {
-                return VpnState
-            } else {
-                return DeviceState
-            }
+        if (ConnectionState === PlasmaNM.Enums.Activating || ConnectionState === PlasmaNM.Enums.Deactivating) {
+            return Type === PlasmaNM.Enums.Vpn ? VpnState : DeviceState
         } else if (Uuid && ConnectionState === PlasmaNM.Enums.Deactivated) {
             return LastUsed
         } else if (ConnectionState === PlasmaNM.Enums.Activated) {
@@ -332,14 +294,8 @@ PlasmaExtras.ExpandableListItem {
         /* Separator is part of section, which is visible only when available connections exist. Need to determine
            if there is a connection in use, to show Separator. Otherwise need to hide it from the top of the list.
            Connections in use are always on top, only need to check the first one. */
-        if (appletProxyModel.data(appletProxyModel.index(0, 0), PlasmaNM.NetworkModel.SectionRole) !== "Available connections") {
-            if (connectionView.showSeparator != true) {
-                connectionView.showSeparator = true
-            }
-            return
-        }
-        connectionView.showSeparator = false
-        return
+        connectionView.showSeparator = appletProxyModel.data(appletProxyModel.index(0, 0), PlasmaNM.NetworkModel.SectionRole)
+            !== "Available connections"
     }
 
     onItemCollapsed: {

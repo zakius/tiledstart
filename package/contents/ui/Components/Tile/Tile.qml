@@ -5,8 +5,6 @@
  */
 
 import QtQuick
-import org.kde.kirigami as Kirigami
-import org.kde.plasma.components as PlasmaComponents
 import '../scripts/util.js' as Utils
 
 Item {
@@ -22,20 +20,10 @@ Item {
     property variant tileData: ({})
     property QtObject internalTile: null
 
-    Loader {
-        anchors.fill: parent
-        anchors.margins: Kirigami.Units.smallSpacing
-        active: root.unavailable
-        sourceComponent: PlasmaComponents.Label {
-            text: i18n("Unavailable: %1", root.model.plugin)
-            wrapMode: Text.WrapAnywhere
-            clip: true
-            background: Rectangle { color: Kirigami.Theme.backgroundColor }
-        }
-    }
     property bool unavailable: false
 
     property alias hover: mouseArea.containsMouse
+    property alias pressed: mouseArea.pressed
 
     width: model.tileWidth * controller.cellSize
     height: model.tileHeight * controller.cellSize
@@ -45,7 +33,14 @@ Item {
     z: 1000
 
     activeFocusOnTab: true
-    onActiveFocusChanged: if (activeFocus) controller.ensureVisible(root)
+    onActiveFocusChanged: {
+        if (activeFocus) {
+            controller.focusedTile = root
+            controller.ensureVisible(root)
+        }
+    }
+    onHoverChanged: if (hover) controller.hoveredTile = root
+    onUnavailableChanged: controller.unavailableLabel.createObject(root, { plugin: model.plugin })
 
     Component.onCompleted: {
         let tileInfo = controller.tiles.find((tile) => tile.plugin == root.model.plugin)
@@ -53,15 +48,15 @@ Item {
             unavailable = true
             return
         }
-        root.config = new Utils.TileData(root, tileInfo.defaults)
+        root.config = Utils.tileData(root, tileInfo.defaults)
 
         // For backward compatibility with API 0.9
-        root.tileData = JSON.parse(root.model.metadata)
+        root.tileData = root.config.metadata
 
         const builtin = tileInfo.path.startsWith(Qt.resolvedUrl("builtin/").toString().replace("file://", ""))
         const tileContent = Qt.createComponent(tileInfo.path + "/" +tileInfo.main)
         if (tileContent.status == Component.Ready) {
-            var intTile = tileContent.createObject(builtin ? root : installedTileParent, {
+            var intTile = tileContent.createObject(builtin ? root : controller.installedTileParent.createObject(root), {
                 metadata: Qt.binding(function() { return root.config }),
                                                    container: root
             } );
@@ -91,7 +86,7 @@ Item {
         if (metadata === root.model.metadata) return
 
         root.model.metadata = metadata
-        root.config = new Utils.TileData(root, root.config.tileDefaults)
+        root.config = Utils.tileData(root, root.config.tileDefaults)
     }
 
     MouseArea {
@@ -103,23 +98,10 @@ Item {
 
 
         onClicked: function (mouse) {
-            // If we are in the same place, acctivate the tile
-            if (mouse.button != Qt.RightButton) {
-                if (root.controller.editMode){
-                    root.openEditor();
-                    return
-                }
-                if (root.internalTile?.activate) {
-                    const activated = root.internalTile.activate(mouse)
-                    if (activated !== false && root.toggleOnActivate)
-                        controller.toggled()
-                }
-                return;
-            }
-            if (mouse.button == Qt.RightButton) {
-                root.showContextMenu(root.index);
-                mouse.accepted = true;
-            }
+            if (mouse.button === Qt.RightButton)
+                root.showContextMenu(root.index)
+            else
+                root.activate(mouse)
         }
 
         onReleased: function(mouse) {
@@ -156,58 +138,13 @@ Item {
         }
     }
 
-    // Arrow presses don't reach the grid past its ScrollView.
-    Keys.onPressed: event => {
-        event.accepted = controller.focusTileInDirection(root, event.key)
-        if (!event.accepted && event.key === Qt.Key_Left) {
-            controller.exitLeft()
-            event.accepted = true
-        }
+    // For a click or Return.
+    function activate(mouse) {
+        if (controller.editMode)
+            openEditor()
+        else if (internalTile?.activate && internalTile.activate(mouse) !== false && toggleOnActivate)
+            controller.toggled()
     }
-
-    Keys.onReturnPressed: {
-        if (root.controller.editMode){
-            root.openEditor();
-            return
-        }
-        if (root.internalTile?.activate) {
-            const activated = root.internalTile.activate({
-                button: Qt.LeftButton
-            })
-            if (activated !== false && root.toggleOnActivate)
-                controller.toggled()
-        }
-    }
-
-    Keys.onMenuPressed: root.showContextMenu(root.index);
-
-    //Keyboard focus indicator
-    Rectangle {
-        visible: root.activeFocus
-        anchors.fill: parent
-        anchors.margins: Kirigami.Units.smallSpacing
-
-        color: Kirigami.Theme.highlightColor
-        opacity: 0.4
-        z: 2
-    }
-
-    HoverOutlineEffect {
-        anchors.fill: parent
-        mouseArea: mouseArea
-        anchors.margins: Kirigami.Units.smallSpacing
-        z: 2
-    }
-
-    // The menu's content stays visible while its window is hidden (see
-    // FullRepresentation). Installed tiles may pause on visible, as they could
-    // in the upstream widgets, so their content goes here.
-    Item {
-        id: installedTileParent
-        anchors.fill: parent
-        visible: root.Window.window !== null && root.Window.window.visible
-    }
-
 
     function showContextMenu(index: int) {
         root.controller.showTileMenu(root, index)

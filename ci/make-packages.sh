@@ -13,7 +13,7 @@ git ls-files -z package LICENSES | tar -cf - --null -T - | tar -xf - -C "$work"
 mv "$work/LICENSES" "$work/package/"
 archive=$PWD/dist/plasma-tiledstart.plasmoid
 rm -f "$archive"
-(cd "$work/package" && zip -q -r "$archive" metadata.json contents LICENSES)
+(cd "$work/package" && zip -9 -q -r -X -D "$archive" metadata.json contents LICENSES)
 cat "$work"/package/LICENSES/{NOTICE,*.txt} > "$work/copyright"
 cat > "$config" <<YAML
 name: plasma-tiledstart
@@ -35,6 +35,11 @@ contents:
     dst: /usr/share/licenses/plasma-tiledstart/COPYING
     type: license
     packager: rpm
+# xz sees that the license texts occur twice, gzip's window is too short to.
+deb:
+  compression: xz
+rpm:
+  compression: xz
 overrides:
   deb:
     depends: ["plasma-workspace (>= 4:6.0)", python3]

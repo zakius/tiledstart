@@ -5,7 +5,6 @@
 
 import QtQuick
 import org.kde.kirigami as Kirigami
-import org.kde.plasma.components as PlasmaComponents
 import "../.."
 import "../../.."
 
@@ -16,8 +15,6 @@ Rectangle {
 
     required property var metadata
     required property Tile container
-
-    property var alignModes: [Qt.AlignLeft, Qt.AlignHCenter, Qt.AlignRight]
 
     color: "transparent"
 
@@ -40,10 +37,11 @@ Rectangle {
         }
     }
 
-    PlasmaComponents.Label {
+    Text {
+        textFormat: Text.PlainText
         id: textLabel
         text: root.metadata.name
-        horizontalAlignment: root.alignModes[root.metadata.alignment]
+        horizontalAlignment: [Qt.AlignLeft, Qt.AlignHCenter, Qt.AlignRight][root.metadata.alignment]
         verticalAlignment: Qt.AlignVCenter
 
         anchors.left: iconLoader.right
@@ -52,7 +50,6 @@ Rectangle {
         anchors.top: parent.top
         anchors.margins: Kirigami.Units.smallSpacing
         elide: Qt.ElideRight
-
 
         color: Kirigami.Theme.textColor
     }

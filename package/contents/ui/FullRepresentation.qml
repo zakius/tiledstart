@@ -7,14 +7,12 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Templates as T
-import org.kde.plasma.core as PlasmaCore
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.plasma.private.kicker as Kicker
 
 import './Components'
 import './Components/Tile' as Tile
-import './Components/Tutorial' as Tutorial
 
 Kicker.DashboardWindow {
     id: root
@@ -89,9 +87,6 @@ Kicker.DashboardWindow {
             menuContent.forceActiveFocus()
     }
 
-    function reloadData() {
-    }
-
     // DashboardWindow.toggle() always opens full screen, over the panels. A
     // maximized frameless window gets the screen minus always-visible panels.
     // Closing hides, and Escape does too: close() (and toggle()) destroys the
@@ -113,9 +108,7 @@ Kicker.DashboardWindow {
     Component.onCompleted: {
         if (plasmoid.configuration.firstRun)
             plasmoid.configuration.showAppList = false
-        kicker.reset.connect(reloadData);
     }
-
 
     // In data, not DashboardWindow's mainItem: the window hides its mainItem
     // on every close and shows it on every open, and showing it recomputed
@@ -195,7 +188,7 @@ Kicker.DashboardWindow {
 
         Rectangle {
             anchors.fill: parent
-            color: Kirigami.Theme.backgroundColor
+            color: menuContent.Kirigami.Theme.backgroundColor
             opacity: plasmoid.configuration.overlayOpacity / 100
         }
 
@@ -203,7 +196,9 @@ Kicker.DashboardWindow {
             anchors.fill: parent
             visible: plasmoid.configuration.firstRun
             active: plasmoid.configuration.firstRun
-            sourceComponent: Tutorial.Guide { launcher: appsView }
+            // Not by its type, which would load it at every start.
+            onActiveChanged: if (active) setSource("Components/Guide.qml", { launcher: appsView })
+            Component.onCompleted: activeChanged()
         }
 
         ColumnLayout{
@@ -250,8 +245,7 @@ Kicker.DashboardWindow {
                             // Square, to line up with the result rows below.
                             leftPadding: Kirigami.Units.largeSpacing
                             rightPadding: clearSearch.visible ? clearSearch.width : Kirigami.Units.largeSpacing
-                            // Plain like ToolBar's button: Plasma's ToolButton
-                            // parsed its SVG theme frame on the first letter.
+                            // Plain like ToolBar's button.
                             T.AbstractButton {
                                 id: clearSearch
                                 anchors.right: parent.right
@@ -264,10 +258,10 @@ Kicker.DashboardWindow {
                                 hoverEnabled: true
                                 onClicked: searchField.clear()
                                 background: Rectangle {
-                                    color: clearSearch.down ? Qt.alpha(Kirigami.Theme.highlightColor, 0.3)
-                                        : clearSearch.hovered ? Qt.alpha(Kirigami.Theme.highlightColor, 0.15) : "transparent"
+                                    color: clearSearch.down ? Qt.alpha(menuContent.Kirigami.Theme.highlightColor, 0.3)
+                                        : clearSearch.hovered ? Qt.alpha(menuContent.Kirigami.Theme.highlightColor, 0.15) : "transparent"
                                     border.width: clearSearch.hovered ? 1 : 0
-                                    border.color: Kirigami.Theme.highlightColor
+                                    border.color: menuContent.Kirigami.Theme.highlightColor
                                 }
                                 contentItem: Text {
                                     text: clearSearch.text
@@ -302,8 +296,8 @@ Kicker.DashboardWindow {
                                 anchors.fill: parent
                                 model: root.appListShown || root.appsReady ? searchView.appsModel : null
                                 sourceModel: searchView.appsModel
-                                iconFiles: searchView.iconFiles
-                                onAddTile: metadata => tileView.addTile("icon", metadata)
+                                apps: searchView.apps
+                                onAddTile: (app, icon) => tileView.addLauncher(app, icon)
                                 onToggle: root.toggleWindow()
                                 onExitUp: searchField.forceActiveFocus()
                                 onExitRight: tileView.focusFirstTile()
@@ -318,7 +312,7 @@ Kicker.DashboardWindow {
                                 appsModel: rootModel.count ? rootModel.modelForRow(0) : null
                                 query: searchField.text
                                 showSettings: plasmoid.configuration.searchSettings
-                                onAddTile: metadata => tileView.addTile("icon", metadata)
+                                onAddTile: (app, icon) => tileView.addLauncher(app, icon)
                                 onToggle: root.toggleWindow()
                                 onExitUp: searchField.forceActiveFocus()
                                 onExitRight: tileView.focusFirstTile()
@@ -340,6 +334,7 @@ Kicker.DashboardWindow {
                     property var pickableApps: searchView.apps
                     property var pickableSettings: searchView.settings
                     iconPaths: searchView.iconPaths
+                    iconsDigest: searchView.digest
 
                     onToggled: root.toggleWindow()
                     onExitLeft: {
@@ -366,7 +361,7 @@ Kicker.DashboardWindow {
 
                     Rectangle {
                         anchors.fill: parent
-                        color: Kirigami.Theme.backgroundColor
+                        color: menuContent.Kirigami.Theme.backgroundColor
                     }
                 }
             }
@@ -375,6 +370,7 @@ Kicker.DashboardWindow {
                 Layout.alignment: Qt.AlignLeft | Qt.AlignBottom
                 iconPaths: searchView.iconPaths
                 onToggle: root.toggleWindow()
+                onOpenAccountSettings: tileView.run("systemsettings kcm_users")
             }
         }
     }

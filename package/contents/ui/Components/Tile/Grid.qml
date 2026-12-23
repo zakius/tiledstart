@@ -21,13 +21,10 @@ pragma ComponentBehavior: Bound
 Item {
     id: root
     anchors.fill: parent
-    property bool invisibleScrollbars: false
 
-    property double gridHeight: grid.implicitHeight
     property int minRows: 0
     property int minColumns: 0
     readonly property real scrollX: scroll.contentX
-    property int count: 0
 
 
     property ListModel itemModel: ListModel {
@@ -46,11 +43,9 @@ Item {
     property real paneWidth: 0
     // Icon name to icon file, from the search index, so tiles load icons off the main thread.
     property var iconPaths: ({})
-    // The editor, the tile selector and the error dialog are made on first
-    // use: until then they only held memory.
-    property Editor sidebar: null
     // Made from their files on first use: naming their types here would
-    // load QtQuick.Dialogs and kquickcontrolsaddons at startup.
+    // load them, and what they import, at startup.
+    property var sidebar: null
     property var tileSelector: null
     property var errorDialog: null
     readonly property bool editMode: sidebar !== null && sidebar.visible
@@ -66,29 +61,6 @@ Item {
         getTiles()
     }
 
-    Component {
-        id: sidebarComponent
-        Editor {
-            anchors {
-                top: parent.top
-                left: parent.left
-                bottom: parent.bottom
-                margins: Kirigami.Units.largeSpacing
-            }
-            width: parent.width * 0.25 - Kirigami.Units.largeSpacing * 2
-
-            onVisibleChanged: {
-                if (visible) {
-                    scaleOut.restart();
-                } else {
-                    scaleAnim.restart();
-                }
-            }
-
-            onCloseClicked: root.closeEditor()
-        }
-    }
-
     // Tile view
     Item {
         id: gridContainer
@@ -99,35 +71,23 @@ Item {
             visible: root.editMode
             opacity: 0.3
             anchors.fill: gridContainer
-            color: Kirigami.Theme.textColor
+            // By id: an item that names Kirigami.Theme itself attaches a theme
+            // object of its own, 5 kB.
+            color: root.Kirigami.Theme.textColor
             z: -1
         }
 
         transformOrigin: Item.Right
 
-        ScaleAnimator {
-            id: scaleAnim
-            from: 0.75
-            to: 1
-            duration: 100
-            target: gridContainer
-            running: false
+        // Small beside the editor.
+        scale: root.editMode ? 0.75 : 1
+        Behavior on scale {
+            ScaleAnimator { duration: 100 }
         }
-
-        ScaleAnimator {
-            id: scaleOut
-            from: 1
-            to: 0.75
-            duration: 100
-            target: gridContainer
-            running: false
-        }
-
-
 
         Loader {
             id: scrollBar
-            active: !root.invisibleScrollbars && scroll.contentHeight > scroll.height
+            active: scroll.contentHeight > scroll.height
             sourceComponent: ScrollBar {
                 parent: scroll
             }
@@ -148,13 +108,8 @@ Item {
 
             Loader {
                 id: horizontalBar
-                active: !root.invisibleScrollbars && scroll.contentWidth > scroll.width
+                active: scroll.contentWidth > scroll.width
                 sourceComponent: ScrollBar { parent: scroll }
-            }
-
-            function getNewIndex(): int {
-                root.count += 1
-                return (root.count - 1);
             }
 
             // The cells exist only as arithmetic. An item per cell, hundreds
@@ -235,6 +190,26 @@ Item {
             Item {
                 id: tileBody
                 anchors.fill:grid
+                // Here, as handlers on the tiles would attach an object to
+                // each. Beyond, the Flickable takes the arrows.
+                function keyTile() {
+                    let item = Window.activeFocusItem
+                    while (item.parent !== tileBody)
+                        item = item.parent
+                    return item
+                }
+                Keys.onPressed: event => {
+                    event.accepted = root.focusTileInDirection(keyTile(), event.key)
+                    if (!event.accepted && event.key === Qt.Key_Left) {
+                        root.exitLeft()
+                        event.accepted = true
+                    }
+                }
+                Keys.onReturnPressed: keyTile().activate({ button: Qt.LeftButton })
+                Keys.onMenuPressed: {
+                    const tile = keyTile()
+                    tile.showContextMenu(tile.index)
+                }
                 Repeater {
                     id: tileRepeater
                     model: root.itemModel
@@ -243,6 +218,29 @@ Item {
                         visible: !root.paneWidth || model.column * root.cellSize - root.scrollX >= root.paneWidth
                     }
                 }
+            }
+
+            // One focus highlight and one hover outline, drawn inside the tile
+            // they are for: with its own pair, each tile held two more
+            // rectangles and their theme objects.
+            Rectangle {
+                parent: root.focusedTile
+                visible: root.focusedTile !== null && root.focusedTile.activeFocus
+                anchors.fill: parent
+                anchors.margins: Kirigami.Units.smallSpacing
+                color: root.Kirigami.Theme.highlightColor
+                opacity: 0.4
+                z: 2
+            }
+            Rectangle {
+                parent: root.hoveredTile
+                visible: root.hoveredTile !== null && root.hoveredTile.hover
+                anchors.fill: parent
+                anchors.margins: Kirigami.Units.smallSpacing
+                color: Qt.alpha(root.Kirigami.Theme.textColor, root.hoveredTile && root.hoveredTile.pressed ? 4 / 16 : 1 / 16)
+                border.color: Qt.alpha(root.Kirigami.Theme.textColor, 8 / 16)
+                border.width: 1
+                z: 2
             }
 
             MouseArea {
@@ -269,7 +267,7 @@ Item {
     // about 5 MB for eight tiles. A fresh one each time also because a menu
     // closed with Escape can stay visible to QML though gone from the
     // screen, and popup() on it then does nothing.
-    property PlasmaComponents.Menu contextMenu: null
+    property Components.SquareMenu contextMenu: null
 
     function showMenu(component: Component, properties) {
         if (contextMenu)
@@ -343,29 +341,28 @@ Item {
     function focusTileInDirection(from, key) {
         const dir = { [Qt.Key_Left]: { x: -1, y: 0 }, [Qt.Key_Right]: { x: 1, y: 0 },
                       [Qt.Key_Up]: { x: 0, y: -1 }, [Qt.Key_Down]: { x: 0, y: 1 } }[key]
-        if (!dir) return false
-        const tiles = tileItems()
-        const box = t => ({ x0: t.model.column, y0: t.model.row,
-                            x1: t.model.column + t.model.tileWidth, y1: t.model.row + t.model.tileHeight })
-        const next = tiles[Utils.nearestInDirection(tiles.map(box), box(from), dir)]
-        if (!next) return false
-        next.forceActiveFocus()
-        return true
+        return dir !== undefined && focusNearest(box(from), dir)
     }
 
     // The first arrow enters the grid from its top-left corner, moving the
     // way the arrow points (Left and Up as Right and Down): with tiles far
     // apart, the topmost tile can be the rightmost one.
     function focusFirstTile(key = Qt.Key_Right) {
+        if (key === Qt.Key_Up || key === Qt.Key_Down)
+            return focusNearest({ x0: 0, y0: -1, x1: 1, y1: 0 }, { x: 0, y: 1 })
+        return focusNearest({ x0: -1, y0: 0, x1: 0, y1: 1 }, { x: 1, y: 0 })
+    }
+
+    function box(tile) {
+        const { column, row, tileWidth, tileHeight } = tile.model
+        return { x0: column, y0: row, x1: column + tileWidth, y1: row + tileHeight }
+    }
+
+    function focusNearest(from, dir) {
         const tiles = tileItems()
-        const box = t => ({ x0: t.model.column, y0: t.model.row,
-                            x1: t.model.column + t.model.tileWidth, y1: t.model.row + t.model.tileHeight })
-        const vertical = key === Qt.Key_Up || key === Qt.Key_Down
-        const corner = vertical ? { x0: 0, y0: -1, x1: 1, y1: 0 } : { x0: -1, y0: 0, x1: 0, y1: 1 }
-        const dir = vertical ? { x: 0, y: 1 } : { x: 1, y: 0 }
-        const first = tiles[Utils.nearestInDirection(tiles.map(box), corner, dir)]
-        if (!first) return false
-        first.forceActiveFocus()
+        const next = tiles[Utils.nearestInDirection(tiles.map(box), from, dir)]
+        if (!next) return false
+        next.forceActiveFocus()
         return true
     }
 
@@ -403,6 +400,43 @@ Item {
     }
 
     property Item addedTile: null
+    // The last tile that got the keyboard focus, and the mouse.
+    property Tile focusedTile: null
+    property Tile hoveredTile: null
+
+    // The menu's content stays visible while its window is hidden (see
+    // FullRepresentation). Installed tiles may pause on visible, as they could
+    // in the upstream widgets, so their content goes in one of these.
+    readonly property Component installedTileParent: Component {
+        Item {
+            anchors.fill: parent
+            visible: Window.window !== null && Window.window.visible
+        }
+    }
+    readonly property Component unavailableLabel: Component {
+        PlasmaComponents.Label {
+            required property string plugin
+            anchors.fill: parent
+            anchors.margins: Kirigami.Units.smallSpacing
+            text: i18n("Unavailable: %1", plugin)
+            wrapMode: Text.WrapAnywhere
+            clip: true
+            background: Rectangle { color: Kirigami.Theme.backgroundColor }
+        }
+    }
+
+    // The picture behind a launcher tile's icon and name.
+    readonly property Component backgroundImage: Component {
+        Image {
+            required property var tile
+            anchors.fill: parent
+            visible: tile.hasBackgroundImage
+            asynchronous: true
+            // An Image loads its source even while hidden.
+            source: tile.hasBackgroundImage ? tile.metadata.backgroundImage : ""
+            fillMode: [Image.Stretch, Image.PreserveAspectCrop, Image.PreserveAspectFit, Image.Pad][tile.metadata.imageMode]
+        }
+    }
 
     function revealTile(index) {
         root.showGrid()
@@ -432,7 +466,7 @@ Item {
         height: root.addedTile ? root.addedTile.height : 0
         color: "transparent"
         border.width: 2
-        border.color: Kirigami.Theme.highlightColor
+        border.color: root.Kirigami.Theme.highlightColor
     }
 
     function reportBlocked() {
@@ -479,8 +513,7 @@ Item {
                 id: undoRow
                 anchors.centerIn: parent
                 PlasmaComponents.Label { text: i18n("Tile deleted") }
-                // Plain like ToolBar's button: Plasma's Button parsed its SVG
-                // theme frame on the first deletion, most of its cost.
+                // Plain like ToolBar's button.
                 T.AbstractButton {
                     id: undoButton
                     text: i18n("Undo")
@@ -532,19 +565,72 @@ Item {
     Plasma5Support.DataSource {
         id: executable
         engine: "executable"
-        connectedSources: []
         onNewData: function(source, data) {
             disconnectSource(source)
+            if (source !== root.tilesCommand)
+                return
             if (data.stderr) {
                 root.showError(data.stderr)
                 return
             }
-            let jsdata = data.stdout
-            root.parseTileData(jsdata)
+            root.parseTileData(data.stdout)
         }
+    }
 
-        function exec(cmd) {
-            executable.connectSource(cmd)
+    // Runs a tile's command.
+    function run(command) {
+        executable.connectSource(command)
+    }
+
+    // The colors Kirigami finds in an icon, { background, foreground } by icon
+    // name. Each icon is read once, however many tiles show it, and its
+    // ImageColors is dropped then, as it holds the icon and its color clusters.
+    property var iconColors: ({})
+    // Kept in the configuration, as reading them takes about as long per icon
+    // as opening the menu. They hold for as long as the search index's digest
+    // and the text color, which symbolic icons take, stay the same.
+    property string iconsDigest
+    readonly property string iconsKey: iconsDigest && iconsDigest + Kirigami.Theme.textColor
+    property var savedColors: JSON.parse(plasmoid.configuration.iconColors)
+
+    function readIconColors(icon) {
+        if (icon in iconColors)
+            return
+        iconColors[icon] = savedColors.colors[icon]
+        if (iconColors[icon])
+            Qt.callLater(iconColorsChanged)
+        else
+            colorReader.createObject(root, { icon: icon })
+    }
+
+    onIconsKeyChanged: {
+        if (savedColors.key && savedColors.key !== iconsKey)
+            for (const icon in iconColors)
+                colorReader.createObject(root, { icon: icon })
+        savedColors.key = iconsKey
+        saveIconColors()
+    }
+
+    function saveIconColors() {
+        if (iconsKey)
+            plasmoid.configuration.iconColors = JSON.stringify({ key: iconsKey, colors: iconColors })
+    }
+
+    Component {
+        id: colorReader
+        Kirigami.ImageColors {
+            required property string icon
+            // Set once, not bound: an ImageColors crashes when its source
+            // changes while it still loads an image file.
+            Component.onCompleted: source = icon
+            onPaletteChanged: {
+                // As text: a color value reads this object again on each use.
+                root.iconColors[icon] = { background: String(background), foreground: String(foreground) }
+                // One signal for the icons read in one go.
+                Qt.callLater(root.iconColorsChanged)
+                Qt.callLater(root.saveIconColors)
+                destroy()
+            }
         }
     }
 
@@ -563,6 +649,20 @@ Item {
         revealTile(index)
     }
 
+    // A tile that opens an app or settings page of the app list or search.
+    function addLauncher(app, icon, col, row) {
+        addTile("icon", {
+            name: app.display,
+            // Settings pages have no icon name, only the file.
+            icon: icon || app.iconFile || "",
+            backColor: Kirigami.Theme.backgroundColor.toString(),
+            frontColor: Kirigami.Theme.textColor.toString(),
+            // Settings pages carry a command instead.
+            actionType: app.command ? 1 : 0,
+            action: app.command || app.favoriteId.replace("applications:", ""),
+        }, 2, 2, col, row)
+    }
+
     function freeSpot(len, breadth, preferredCol, preferredRow) {
         const columns = Math.max(len, grid.columns)
         if (preferredCol >= 0 && preferredCol + len <= columns && preferredRow >= 0 &&
@@ -575,10 +675,11 @@ Item {
         addTile(tile.plugin, tile.defaults, tile.preferredWidth, tile.preferredHeight, col, row)
     }
 
+    readonly property string tilesCommand: "python3 -B " + Utils.localArgument(Qt.resolvedUrl("../scripts/tileLoader.py"))
+        + " " + Utils.localArgument(Qt.resolvedUrl("./builtin/"))
+
     function getTiles() {
-        const script = Utils.localArgument(Qt.resolvedUrl("../scripts/tileLoader.py"))
-        const builtins = Utils.localArgument(Qt.resolvedUrl("./builtin/"))
-        executable.exec("python3 -B " + script + " " + builtins)
+        executable.connectSource(tilesCommand)
     }
 
     function parseTileData(data) {
@@ -624,7 +725,7 @@ Item {
     function openEditor(widget = null, data = {}) {
         root.showGrid()
         if (!sidebar)
-            sidebar = sidebarComponent.createObject(root)
+            sidebar = Qt.createComponent("Editor.qml").createObject(root, { controller: root })
         if (sidebar.currentPage)
             sidebar.currentPage.destroy();
         // Shown first: a page made while hidden computes its theme colors

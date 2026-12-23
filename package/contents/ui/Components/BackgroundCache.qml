@@ -9,6 +9,7 @@ import QtQuick.Effects
 import Qt.labs.folderlistmodel
 import org.kde.plasma.plasmoid
 import org.kde.plasma.plasma5support as Plasma5Support
+import "scripts/util.js" as Utils
 
 // The menu's background image, blurred once into a small file in
 // ~/.cache/tiledstart/ (scripts/background.py names it), so the menu only
@@ -41,13 +42,9 @@ Item {
     }
     readonly property bool dark: (palette.window.r * 11 + palette.window.g * 16 + palette.window.b * 5) / 32 < 192 / 255
 
-    function shellQuote(text) {
-        return "'" + String(text).replace(/'/g, "'\\''") + "'"
-    }
-    readonly property string script: Qt.resolvedUrl("scripts/background.py").toString().replace("file://", "")
     readonly property string command: Plasmoid.configuration.useBackgroundImage
-        ? "python3 " + [script, useWallpaper ? "" : Plasmoid.configuration.backgroundImage,
-            Plasmoid.containment.screen, Screen.width, Screen.height, Plasmoid.configuration.backgroundImageBlur, dark ? 1 : 0].map(shellQuote).join(" ")
+        ? "python3 " + Utils.localArgument(Qt.resolvedUrl("scripts/background.py")) + " " + [useWallpaper ? "" : Plasmoid.configuration.backgroundImage,
+            Plasmoid.containment.screen, Screen.width, Screen.height, Plasmoid.configuration.backgroundImageBlur, dark ? 1 : 0].map(Utils.quote).join(" ")
         : ""
 
     function fileUrl(path) {
@@ -76,7 +73,6 @@ Item {
     Plasma5Support.DataSource {
         id: executable
         engine: "executable"
-        connectedSources: []
         onNewData: function(source, data) {
             disconnectSource(source)
             if (source !== root.command)

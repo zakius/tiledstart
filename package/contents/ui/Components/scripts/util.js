@@ -1,4 +1,38 @@
-// Modified by zakius for Tiled Start, 2026-12-11.
+// Modified by zakius for Tiled Start, 2026-12-23.
+// Shared by every file that imports it: without this each tile made its own
+// copy of all of this file's functions.
+.pragma library
+
+// The class of the configs of tiles with the same defaults object, which has
+// an accessor for each of its keys. Accessors made per config were most of the
+// cost of each config, and every change to a tile makes a new one.
+const configClasses = new WeakMap();
+
+function tileData(root, defaults) {
+  let TileConfig = configClasses.get(defaults);
+  if (!TileConfig) {
+    TileConfig = class extends TileData {};
+    for (const key of Object.keys(defaults)) {
+      Object.defineProperty(TileConfig.prototype, key, {
+        enumerable: true,
+        get() {
+          return this.metadata.hasOwnProperty(key) ? this.metadata[key] : defaults[key];
+        },
+        set(val) {
+          // An editor's fields write their first value back as they load, and
+          // each change makes every binding on the config run again.
+          if (val === this[key] && typeof val !== "object") return;
+          this.metadata[key] = val;
+          this.model.metadata = JSON.stringify(this.metadata);
+          this.setChange();
+        },
+      });
+    }
+    configClasses.set(defaults, TileConfig);
+  }
+  return new TileConfig(root, defaults);
+}
+
 // This keeps track of the tile config and automatically updates the model
 class TileData {
   constructor(root, defaults) {
@@ -6,23 +40,6 @@ class TileData {
     this.model = root.model;
     this.tileDefaults = defaults;
     this.metadata = JSON.parse(this.model.metadata);
-
-    const dataObj = Object.entries(defaults);
-
-    dataObj.forEach(([key, _value]) => {
-      this.__defineGetter__(key, () =>
-        this.metadata.hasOwnProperty(key) ? this.metadata[key] : defaults[key],
-      );
-
-      this.__defineSetter__(key, (val) => {
-        // An editor's fields write their first value back as they load, and
-        // each change makes every binding on the config run again.
-        if (val === this[key] && typeof val !== "object") return;
-        this.metadata[key] = val;
-        this.model.metadata = JSON.stringify(this.metadata);
-        this.setChange();
-      });
-    });
   }
 
   get height() {
@@ -62,23 +79,18 @@ class TileData {
   // QML bindings ignore a property set to the object it already holds, so
   // each change needs a new config and a new tileData (for API 0.9 tiles).
   setChange() {
-    this.root.config = new TileData(this.root, this.tileDefaults);
+    this.root.config = tileData(this.root, this.tileDefaults);
     this.root.tileData = this.root.config.metadata;
   }
 }
 
-/**
- * Picks the tile an arrow key moves to, like the Windows Start screen.
- * Among tiles lying wholly on the arrow's side, ones in line with the
- * current tile (overlapping it on the other axis) always win. Otherwise the
- * nearest wins, weighted as in Android's FocusFinder. On a tie, the tile
- * whose leading edge lines up with the current one wins.
- *
- * @param {Array<{x0, y0, x1, y1}>} boxes Tile rectangles in grid cells, end exclusive.
- * @param {{x0, y0, x1, y1}} from The current tile's rectangle.
- * @param {{x: number, y: number}} dir A unit direction, e.g. {x: 1, y: 0} for Right.
- * @returns {number} Index into boxes, or -1 if no tile lies that way.
- */
+// The index in boxes of the tile an arrow key moves to from the box from, like
+// the Windows Start screen, or -1. Boxes are in grid cells, end exclusive; dir
+// is a unit step, { x: 1, y: 0 } for Right.
+// Among tiles lying wholly on the arrow's side, ones in line with the current
+// tile (overlapping it on the other axis) always win. Otherwise the nearest
+// wins, weighted as in Android's FocusFinder. On a tie, the tile whose leading
+// edge lines up with the current one wins.
 function nearestInDirection(boxes, from, dir) {
   let best = -1;
   let bestScore;
@@ -166,7 +178,11 @@ function readingOrder(a, b) {
   return a.row - b.row || a.column - b.column;
 }
 
+function quote(text) {
+  return "'" + String(text).replace(/'/g, "'\\''") + "'";
+}
+
+// The path of a file URL, for a shell command.
 function localArgument(url) {
-  const path = decodeURIComponent(url.toString().replace(/^file:\/\//, ""));
-  return "'" + path.replace(/'/g, "'\\''") + "'";
+  return quote(decodeURIComponent(url.toString().replace(/^file:\/\//, "")));
 }
