@@ -8,6 +8,7 @@ import QtQuick 2.15
 import QtQuick.Layouts 1.2
 import org.kde.plasma.components 3.0 as PlasmaComponents3
 import org.kde.kirigami 2.20 as Kirigami
+import org.kde.ksvg as KSvg
 import org.kde.plasma.extras 2.0 as PlasmaExtras
 import org.kde.plasma.networkmanagement as PlasmaNM
 import org.kde.networkmanager as NMQt
@@ -44,8 +45,6 @@ ColumnLayout {
     }
 
     PlasmaComponents3.ScrollView {
-        id: scrollView
-
         Layout.fillWidth: true
         Layout.fillHeight: true
         contentWidth: availableWidth - contentItem.leftMargin - contentItem.rightMargin
@@ -53,7 +52,6 @@ ColumnLayout {
         contentItem: ListView {
             id: connectionView
 
-            property int currentVisibleButtonIndex: -1
             property bool showSeparator: false
 
             Keys.onDownPressed: event => {
@@ -80,8 +78,18 @@ ColumnLayout {
             currentIndex: -1
             boundsBehavior: Flickable.StopAtBounds
             section.property: showSeparator ? "Section" : ""
-            section.delegate: ListItem {
-                separator: true
+            section.delegate: Item {
+                width: parent.width
+                // Sections have spacing above but not below. Will use 2 of them below.
+                height: line.height + Kirigami.Units.smallSpacing * 3
+                KSvg.SvgItem {
+                    id: line
+                    x: Kirigami.Units.gridUnit
+                    y: Kirigami.Units.smallSpacing
+                    width: parent.width - x * 2
+                    imagePath: "widgets/line"
+                    elementId: "horizontal-line"
+                }
             }
             highlight: PlasmaExtras.Highlight { }
             highlightMoveDuration: Kirigami.Units.shortDuration

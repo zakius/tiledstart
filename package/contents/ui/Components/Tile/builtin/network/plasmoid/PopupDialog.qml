@@ -19,12 +19,7 @@ PlasmaExtras.Representation {
     required property PlasmaNM.Handler nmHandler
     required property PlasmaNM.NetworkStatus nmStatus
 
-    Component {
-        id: networkModelComponent
-        PlasmaNM.NetworkModel {}
-    }
-
-    property PlasmaNM.NetworkModel connectionModel: null
+    readonly property PlasmaNM.NetworkModel connectionModel: PlasmaNM.NetworkModel {}
 
     PlasmaNM.AppletProxyModel {
         id: appletProxyModel
@@ -108,14 +103,5 @@ PlasmaExtras.Representation {
         }
     }
 
-    Component.onCompleted: {
-        if (full.connectionModel) {
-            full.connectionModel.destroy();
-            full.connectionModel = null;
-        }
-        handler.requestScan();
-        if (!full.connectionModel) {
-            full.connectionModel = networkModelComponent.createObject(full);
-        }
-    }
+    Component.onCompleted: handler.requestScan()
 }

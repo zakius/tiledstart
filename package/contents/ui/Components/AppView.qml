@@ -73,12 +73,12 @@ FocusScope {
             if (contentY - originY + 2 * height > contentHeight)
                 Qt.callLater(root.nearEnd)
         }
-        delegate: AppDelegate{
+        delegate: AppDelegate {
             itemController: root
-            onToggle: {
-                root.toggle()
-            }
         }
+        // Here, as handlers on the rows would attach an object to each.
+        Keys.onReturnPressed: root.trigger(currentItem)
+        Keys.onEnterPressed: root.trigger(currentItem)
     }
 
     // One for the list, as one per row would be a third of each row's items.
@@ -88,12 +88,10 @@ FocusScope {
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         onClicked: mouse => {
             const row = list.itemAt(mouse.x + list.contentX, mouse.y + list.contentY)
-            if (!row || row.heading)
-                return
-            if (mouse.button === Qt.RightButton)
+            if (mouse.button !== Qt.RightButton)
+                root.trigger(row)
+            else if (row && !row.heading)
                 root.showContextMenu(row)
-            else
-                row.trigger()
         }
         onPositionChanged: function(mouse) {
             const index = list.indexAt(mouse.x + list.contentX, mouse.y + list.contentY)
@@ -119,7 +117,7 @@ FocusScope {
             SquareMenuItem{
                 text: "Add to Tiles"
                 icon.name: "emblem-favorite-symbolic"
-                onClicked: root.addTile(contextMenu.item.model, contextMenu.item.decoration)
+                onClicked: root.addTile(contextMenu.item.model, contextMenu.item.decoration())
             }
 
             PlasmaComponents.MenuSeparator {}
@@ -130,7 +128,7 @@ FocusScope {
                     if (!item)
                         return null
                     if (root.sourceModel.actionsFor)
-                        return root.sourceModel.actionsFor(item.sourceRow)
+                        return root.sourceModel.actionsFor(item.sourceRow())
                     return item.model.hasActionList ? item.model.actionList : null
                 }
 
@@ -149,7 +147,7 @@ FocusScope {
                             text: modelData.text
                             icon.name: modelData.icon
                             onTriggered: {
-                                root.sourceModel.trigger(contextMenu.item.sourceRow, modelData.actionId, modelData.actionArgument);
+                                root.sourceModel.trigger(contextMenu.item.sourceRow(), modelData.actionId, modelData.actionArgument);
                                 contextMenu.close();
                             }
                         }
@@ -172,6 +170,11 @@ FocusScope {
             }
         }
         return false
+    }
+
+    function trigger(row) {
+        if (row && !row.heading && sourceModel.trigger(row.sourceRow(), "", null) !== false)
+            toggle()
     }
 
     function showContextMenu(item: Item) {

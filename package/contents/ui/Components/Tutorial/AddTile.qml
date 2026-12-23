@@ -38,7 +38,6 @@ Page {
       itemController: root
       model: {
         return {
-          row: -1, // in no list, so a click launches nothing
           display: "Dolphin",
           decoration: "org.kde.dolphin"
         }

@@ -8,15 +8,12 @@ import org.kde.config as KConfig
 Item {
     id: root
     anchors.fill: parent
-    property string title: "Networks"
 
     readonly property string kcm: "kcm_networkmanagement"
     readonly property bool kcmAuthorized: KConfig.KAuthorized.authorizeControlModule("kcm_networkmanagement")
 
 
-    readonly property bool delayModelUpdates: dialogItem.connectionModel !== null
-    && dialogItem.connectionModel.delayModelUpdates
-    readonly property bool airplaneModeAvailable: availableDevices.modemDeviceAvailable || availableDevices.wirelessDeviceAvailable
+    readonly property bool delayModelUpdates: dialogItem.connectionModel.delayModelUpdates
 
     PlasmaNM.Handler {
         id: handler

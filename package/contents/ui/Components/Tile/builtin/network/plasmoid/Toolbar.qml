@@ -126,8 +126,6 @@ RowLayout {
         PlasmaComponents3.Switch {
             id: planeModeSwitchButton
 
-            property bool initialized: false
-
             checked: PlasmaNM.Configuration.airplaneModeEnabled
 
             icon.name: PlasmaNM.Configuration.airplaneModeEnabled ? "network-flightmode-on" : "network-flightmode-off"

@@ -25,14 +25,13 @@ Image {
     asynchronous: true
 
     // Made only when needed: even with no source, a Kirigami.Icon runs an
-    // icon lookup in every layout pass, which made the first open stall.
-    Loader {
-        active: root.file === ""
-        sourceComponent: Kirigami.Icon {
-            width: root.size
-            height: root.size
-            source: root.fallback
-            color: root.fallbackColor
-        }
+    // icon lookup in every layout pass, which made the first open stall. Not
+    // by a Loader, which each icon in the menu would hold.
+    readonly property bool missing: file === ""
+    property Item fallbackIcon: null
+    onMissingChanged: {
+        if (fallbackIcon)
+            fallbackIcon.destroy()
+        fallbackIcon = missing ? Qt.createComponent("FallbackIcon.qml").createObject(root) : null
     }
 }
