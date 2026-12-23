@@ -575,16 +575,47 @@ Item {
         connectedSources: []
         onNewData: function(source, data) {
             disconnectSource(source)
+            if (source !== root.tilesCommand)
+                return
             if (data.stderr) {
                 root.showError(data.stderr)
                 return
             }
-            let jsdata = data.stdout
-            root.parseTileData(jsdata)
+            root.parseTileData(data.stdout)
         }
+    }
 
-        function exec(cmd) {
-            executable.connectSource(cmd)
+    // Runs a tile's command.
+    function run(command) {
+        executable.connectSource(command)
+    }
+
+    // The colors Kirigami finds in an icon, { background, foreground } by icon
+    // name. Each icon is read once, however many tiles show it, and its
+    // ImageColors is dropped then, as it holds the icon and its color clusters.
+    property var iconColors: ({})
+
+    function readIconColors(icon) {
+        if (icon in iconColors)
+            return
+        iconColors[icon] = undefined
+        colorReader.createObject(root, { icon: icon })
+    }
+
+    Component {
+        id: colorReader
+        Kirigami.ImageColors {
+            required property string icon
+            // Set once, not bound: an ImageColors crashes when its source
+            // changes while it still loads an image file.
+            Component.onCompleted: source = icon
+            onPaletteChanged: {
+                // As text: a color value reads this object again on each use.
+                root.iconColors[icon] = { background: String(background), foreground: String(foreground) }
+                // One signal for the icons read in one go.
+                Qt.callLater(root.iconColorsChanged)
+                destroy()
+            }
         }
     }
 
@@ -615,10 +646,11 @@ Item {
         addTile(tile.plugin, tile.defaults, tile.preferredWidth, tile.preferredHeight, col, row)
     }
 
+    readonly property string tilesCommand: "python3 -B " + Utils.localArgument(Qt.resolvedUrl("../scripts/tileLoader.py"))
+        + " " + Utils.localArgument(Qt.resolvedUrl("./builtin/"))
+
     function getTiles() {
-        const script = Utils.localArgument(Qt.resolvedUrl("../scripts/tileLoader.py"))
-        const builtins = Utils.localArgument(Qt.resolvedUrl("./builtin/"))
-        executable.exec("python3 -B " + script + " " + builtins)
+        executable.connectSource(tilesCommand)
     }
 
     function parseTileData(data) {
