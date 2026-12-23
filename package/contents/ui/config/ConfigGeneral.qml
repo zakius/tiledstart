@@ -33,11 +33,11 @@ FormCard.FormCardPage {
         FormCard.FormButtonDelegate {
             text: i18n("Reset Icon")
             onClicked: icon.iconName = "start-here-kde-symbolic"
-            FormCard.FormSwitchDelegate {
-                id: showAppList
-                text: i18n("Open with All Apps shown")
-                description: i18n("Each time the menu opens, show the app list next to the tiles")
-            }
+        }
+        FormCard.FormSwitchDelegate {
+            id: showAppList
+            text: i18n("Open with All Apps shown")
+            description: i18n("Each time the menu opens, show the app list next to the tiles")
         }
         FormCard.FormDelegateSeparator {}
         FormCard.FormTextFieldDelegate {
