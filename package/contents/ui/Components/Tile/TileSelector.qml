@@ -28,7 +28,6 @@ Kirigami.Dialog {
     required property var controller
     property point position: Qt.point(0, 0)
 
-
     property var installer: Plasma5Support.DataSource {
         engine: "executable"
         onNewData: function(source, data) {
@@ -42,14 +41,9 @@ Kirigami.Dialog {
             root.statusDialog.text = data.stdout || "Successfully installed"
             root.statusDialog.open()
         }
-
-        function install(file) {
-            const script = Utils.localArgument(Qt.resolvedUrl("../scripts/tileInstaller.py"))
-            root.installer.connectSource("python3 -B " + script + " " + Utils.localArgument(file))
-        }
     }
 
-    property var statusDialog:Kirigami.Dialog {
+    property var statusDialog: Kirigami.Dialog {
         Component.onCompleted: background.radius = 0
         property alias text: statusDialogLabel.text
         ColumnLayout {
@@ -65,7 +59,8 @@ Kirigami.Dialog {
         currentFolder: StandardPaths.standardLocations(StandardPaths.DownloadLocation)[0]
         nameFilters: ["Tile zip archive (*.tile.zip)"]
         onAccepted: {
-            root.installer.install(selectedFile.toString())
+            const script = Utils.localArgument(Qt.resolvedUrl("../scripts/tileInstaller.py"))
+            root.installer.connectSource("python3 -B " + script + " " + Utils.localArgument(selectedFile))
         }
     }
 
@@ -109,7 +104,6 @@ Kirigami.Dialog {
         const query = Match.fold(filter.text)
         const source = (picking === "apps" ? root.controller.pickableApps : root.controller.pickableSettings) || []
         return source.filter(entry => entry.name.includes(query) || entry.english.includes(query))
-            .sort((a, b) => a.order - b.order)
     }
 
     function choose(index) {
@@ -165,8 +159,7 @@ Kirigami.Dialog {
             // Rows draw their own highlight, so it never trails the mouse.
             highlightFollowsCurrentItem: false
 
-            // Only what a row shows: the view copies the model, and with it
-            // everything its entries hold.
+            // Only what a row shows, as the view copies the model.
             model: root.entries.map(entry => ({
                 name: entry.display || entry.name,
                 description: entry.description || "",

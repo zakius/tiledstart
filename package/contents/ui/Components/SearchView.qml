@@ -74,10 +74,11 @@ FocusScope {
     // When apps are installed or removed, Kicker replaces the app list
     // model, and the entries' rows then point at other apps. The index runs
     // again too, for the new apps' icons and keywords. The first model comes
-    // at startup, when the index runs anyway.
+    // at startup, when the index runs anyway and rebuilds the entries.
     property bool hadApps: false
     onAppsModelChanged: {
-        Qt.callLater(rebuild)
+        if (hadApps || extras.digest)
+            Qt.callLater(rebuild)
         if (!appsModel)
             return
         if (hadApps)
@@ -134,10 +135,6 @@ FocusScope {
                 englishLetters: s[2] === s[1] ? nameLetters : Match.letters(s[2]),
             }
         })
-        // Alphabetical place, to order equal scores without a slow
-        // localeCompare per comparison on each keystroke.
-        for (const list of [root.apps, root.settings])
-            list.slice().sort((a, b) => a.name.localeCompare(b.name)).forEach((entry, i) => entry.order = i)
         search()
     }
 
@@ -148,20 +145,11 @@ FocusScope {
             write(root.apps.slice(0, pageSize))
     }
 
-    // The English name is skipped where it is the shown name, as in an
-    // English session, where it otherwise doubled the work per keystroke.
-    function nameScore(entry, query, letters) {
-        const name = Match.possible(query, letters, entry.nameLetters) ? Match.fuzzy(query, entry.name) : 0
-        if (name >= 100 || !entry.english || entry.english === entry.name
-                || !Match.possible(query, letters, entry.englishLetters))
-            return name
-        return Math.max(name, Match.fuzzy(query, entry.english))
-    }
-
-    // Entries with a score above 0, best first. One loop, without the
-    // per-entry closures and arrays a map/filter chain makes per keystroke.
+    // Entries with a score above 0, best first, equal ones alphabetically, as
+    // both lists come sorted. One loop, without the per-entry closures and
+    // arrays a map/filter chain makes per keystroke.
     function ranked(hits) {
-        hits.sort((a, b) => b.score - a.score || a.entry.order - b.entry.order)
+        hits.sort((a, b) => b.score - a.score || a.entry.row - b.entry.row)
         const entries = new Array(hits.length)
         for (let i = 0; i < hits.length; i++)
             entries[i] = hits[i].entry
@@ -176,6 +164,11 @@ FocusScope {
             root.shownQuery = ""
             return
         }
+        // Typed before the index came: search by name alone until then.
+        if (root.apps.length === 0 && root.appsModel?.count > 0) {
+            rebuild()
+            return
+        }
         const letters = Match.letters(query)
         const named = []
         const described = []
@@ -184,7 +177,7 @@ FocusScope {
         const apps = root.apps
         for (let i = 0; i < apps.length; i++) {
             const entry = apps[i]
-            const score = nameScore(entry, query, letters)
+            const score = Match.nameScore(entry, query, letters)
             if (score > 0) {
                 named.push({ entry: entry, score: score })
                 continue
@@ -199,7 +192,7 @@ FocusScope {
         if (root.showSettings) {
             const pages = root.settings
             for (let i = 0; i < pages.length; i++) {
-                const score = nameScore(pages[i], query, letters)
+                const score = Match.nameScore(pages[i], query, letters)
                 if (score > 0)
                     matchedSettings.push({ entry: pages[i], score: score })
             }
@@ -338,6 +331,7 @@ FocusScope {
                 index = JSON.parse(data.stdout)
             } catch (e) {
                 console.warn("searchIndex.py:", data.stderr)
+                rebuild()
                 return
             }
             root.iconPaths = index.icons
@@ -401,8 +395,16 @@ FocusScope {
     property bool preloadIcons: false
     // Joined, as a string only counts as changed when an icon did. A new
     // array would remake every image each time the entries are rebuilt.
-    readonly property string preloadFiles: !preloadIcons ? "" : [...new Set(root.apps.map(app => app.iconFile)
-        .concat(root.showSettings ? root.settings.map(s => s.iconFile) : []))].filter(f => f).join("\n")
+    readonly property string preloadFiles: {
+        const files = new Set()
+        const add = entry => files.add(entry.iconFile)
+        if (preloadIcons)
+            root.apps.forEach(add)
+        if (preloadIcons && root.showSettings)
+            root.settings.forEach(add)
+        files.delete("")
+        return [...files].join("\n")
+    }
     // Made one by one: as a Repeater's delegates, with bindings, the images
     // took more memory than most of the icons they hold.
     onPreloadFilesChanged: {

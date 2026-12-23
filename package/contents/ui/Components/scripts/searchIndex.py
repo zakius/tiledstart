@@ -289,6 +289,9 @@ for storage_id, entry in entries.items():
         name = localized(entry, "Name")
         settings.append([name, fold(name), english, icon, entry["Exec"]])
 
+# As Kicker sorts the app list: search shows equal matches in this order.
+settings.sort(key=lambda page: page[1])
+
 for name in sys.argv[1:]:
     icons[name] = icon_file(name)
 
