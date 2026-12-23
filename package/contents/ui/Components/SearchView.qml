@@ -22,7 +22,7 @@ FocusScope {
     property bool showSettings: true
 
 
-    signal addTile(metadata: variant)
+    signal addTile(app: variant, icon: variant)
     signal toggle
     signal exitUp
     signal exitRight
@@ -333,7 +333,6 @@ FocusScope {
     Plasma5Support.DataSource {
         id: executable
         engine: "executable"
-        connectedSources: []
         onNewData: function(source, data) {
             disconnectSource(source)
             if (source !== indexRun)
@@ -444,7 +443,7 @@ FocusScope {
         skip: index => root.shown[index] !== undefined && root.shown[index].kind === "heading"
         onExitUp: root.exitUp()
         onExitRight: root.exitRight()
-        onAddTile: metadata => root.addTile(metadata)
+        onAddTile: (app, icon) => root.addTile(app, icon)
         onToggle: root.toggle()
         onNearEnd: root.showMore()
     }

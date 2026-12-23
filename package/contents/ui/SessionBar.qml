@@ -28,7 +28,6 @@ Item {
     Plasma5Support.DataSource {
         id: executable
         engine: "executable"
-        connectedSources: []
         onNewData: source => disconnectSource(source)
     }
 

@@ -76,7 +76,6 @@ Item {
     Plasma5Support.DataSource {
         id: executable
         engine: "executable"
-        connectedSources: []
         onNewData: function(source, data) {
             disconnectSource(source)
             if (source !== root.command)

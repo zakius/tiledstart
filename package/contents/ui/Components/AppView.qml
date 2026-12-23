@@ -21,7 +21,7 @@ FocusScope {
     Layout.fillHeight: true
     Layout.margins: Kirigami.Units.largeSpacing
 
-    signal addTile(metadata: variant)
+    signal addTile(app: variant, icon: variant)
     signal toggle
     // Arrow presses past the first or last row, for a view stacked with others.
     signal exitUp
@@ -119,21 +119,7 @@ FocusScope {
             SquareMenuItem{
                 text: "Add to Tiles"
                 icon.name: "emblem-favorite-symbolic"
-                onClicked: {
-                    var metadata = {
-                        name: contextMenu.item.model.display,
-                        // Settings pages have no icon name, only the file.
-                        icon: contextMenu.item.decoration || contextMenu.item.model.iconFile || "",
-                        useCustomBack: false,
-                        useCustomFront: false,
-                        backColor: Kirigami.Theme.backgroundColor.toString(),
-                        frontColor: Kirigami.Theme.textColor.toString(),
-                        // Settings pages from search carry a command instead.
-                        actionType: contextMenu.item.model.command ? 1 : 0,
-                        action: contextMenu.item.model.command || contextMenu.item.model.favoriteId.replace("applications:", "")
-                    }
-                    root.addTile(metadata);
-                }
+                onClicked: root.addTile(contextMenu.item.model, contextMenu.item.decoration)
             }
 
             PlasmaComponents.MenuSeparator {}

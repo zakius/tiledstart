@@ -572,7 +572,6 @@ Item {
     Plasma5Support.DataSource {
         id: executable
         engine: "executable"
-        connectedSources: []
         onNewData: function(source, data) {
             disconnectSource(source)
             if (source !== root.tilesCommand)
@@ -632,6 +631,20 @@ Item {
         })
         updateGrid()
         revealTile(index)
+    }
+
+    // A tile that opens an app or settings page of the app list or search.
+    function addLauncher(app, icon, col, row) {
+        addTile("icon", {
+            name: app.display,
+            // Settings pages have no icon name, only the file.
+            icon: icon || app.iconFile || "",
+            backColor: Kirigami.Theme.backgroundColor.toString(),
+            frontColor: Kirigami.Theme.textColor.toString(),
+            // Settings pages carry a command instead.
+            actionType: app.command ? 1 : 0,
+            action: app.command || app.favoriteId.replace("applications:", ""),
+        }, 2, 2, col, row)
     }
 
     function freeSpot(len, breadth, preferredCol, preferredRow) {

@@ -297,7 +297,7 @@ Kicker.DashboardWindow {
                                 model: root.appListShown || root.appsReady ? searchView.appsModel : null
                                 sourceModel: searchView.appsModel
                                 iconFiles: searchView.iconFiles
-                                onAddTile: metadata => tileView.addTile("icon", metadata)
+                                onAddTile: (app, icon) => tileView.addLauncher(app, icon)
                                 onToggle: root.toggleWindow()
                                 onExitUp: searchField.forceActiveFocus()
                                 onExitRight: tileView.focusFirstTile()
@@ -312,7 +312,7 @@ Kicker.DashboardWindow {
                                 appsModel: rootModel.count ? rootModel.modelForRow(0) : null
                                 query: searchField.text
                                 showSettings: plasmoid.configuration.searchSettings
-                                onAddTile: metadata => tileView.addTile("icon", metadata)
+                                onAddTile: (app, icon) => tileView.addLauncher(app, icon)
                                 onToggle: root.toggleWindow()
                                 onExitUp: searchField.forceActiveFocus()
                                 onExitRight: tileView.focusFirstTile()
