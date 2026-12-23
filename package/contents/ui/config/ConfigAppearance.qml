@@ -4,11 +4,6 @@
  SPDX-License-Identifier: LGPL-2.1-or-later
  */
 
-/*
- SPDX-FileCopyrightText: 2024 Kavinu Nethsara <kavinunethsarakoswattage@gmail.com>
- SPDX-License-Identifier: LGPL-2.1-or-later
- */
-
 import QtQuick
 import QtCore
 import QtQuick.Dialogs as Dialogs
@@ -58,7 +53,6 @@ FormCard.FormCardPage {
             label: i18n("Image Blur")
             from: 0
             to: 100
-            stepSize: 1
             enabled: useImage.checked
         }
         FormCard.FormSpinBoxDelegate {
@@ -66,7 +60,6 @@ FormCard.FormCardPage {
             label: i18n("Background Opacity")
             from: 0
             to: 100
-            stepSize: 1
             enabled: useImage.checked
         }
         FormCard.FormSpinBoxDelegate {
@@ -74,7 +67,6 @@ FormCard.FormCardPage {
             label: i18n("Background Overlay Opacity")
             from: 0
             to: 100
-            stepSize: 1
         }
     }
 

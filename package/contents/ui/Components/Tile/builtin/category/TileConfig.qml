@@ -9,40 +9,29 @@ import ".." as Shared
 import "../../../" as Utils
 
 FormCard.FormCardPage {
-    id: root
     anchors.fill: parent
     required property variant config
 
     FormCard.FormHeader { title: i18n("General") }
     FormCard.FormCard {
-        FormCard.FormTextFieldDelegate {
+        Shared.TileConfig.TextField {
             label: i18n("Name")
             placeholderText: i18n("Name to display on tile")
-            text: config.name
-            onTextChanged: config.name = text
+            key: "name"
         }
-        Shared.TileConfig.NumberField {
-            label: i18n("Width")
-            key: "width"
-        }
-        Shared.TileConfig.NumberField {
-            label: i18n("Height")
-            key: "height"
-        }
+        Shared.TileConfig.SizeFields {}
     }
 
     FormCard.FormHeader { title: i18n("Appearance") }
 
-    FormCard.FormComboBoxDelegate {
+    Shared.TileConfig.ChoiceField {
         text: i18n("Text Align")
         model: [i18n("Left"), i18n("Center"), i18n("Right")]
-        currentIndex: config.alignment
-        onCurrentIndexChanged: config.alignment = currentIndex
+        key: "alignment"
     }
 
     FormCard.FormCard {
         Utils.FormIconDelegate {
-            text: i18n("Icon")
             iconName: config.icon
             onIconNameChanged: config.icon = iconName
         }

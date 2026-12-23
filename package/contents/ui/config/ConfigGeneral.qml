@@ -28,14 +28,11 @@ FormCard.FormCardPage {
     FormCard.FormCard {
         Utils.FormIconDelegate {
             id: icon
-            text: i18n("Icon")
         }
 
         FormCard.FormButtonDelegate {
             text: i18n("Reset Icon")
-            onClicked: {
-                icon.iconName = "start-here-kde-symbolic"
-            }
+            onClicked: icon.iconName = "start-here-kde-symbolic"
             FormCard.FormSwitchDelegate {
                 id: showAppList
                 text: i18n("Open with All Apps shown")
@@ -100,7 +97,6 @@ FormCard.FormCardPage {
                         Layout.margins: Kirigami.Units.smallSpacing
                     }
                     Controls.Label {
-                        id: dialLabel
                         text: "You need to log out and log back in for this to take effect."
                         Layout.margins: Kirigami.Units.smallSpacing
                     }

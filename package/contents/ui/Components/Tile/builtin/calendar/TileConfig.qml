@@ -8,20 +8,12 @@ import org.kde.kirigamiaddons.formcard as FormCard
 import ".." as Shared
 
 FormCard.FormCardPage {
-    id: root
     anchors.fill: parent
     required property variant config
 
     FormCard.FormHeader { title: "General" }
     FormCard.FormCard {
-        Shared.TileConfig.NumberField {
-            label: "Width"
-            key: "width"
-        }
-        Shared.TileConfig.NumberField {
-            label: "Height"
-            key: "height"
-        }
+        Shared.TileConfig.SizeFields {}
         Shared.TileConfig.SwitchField {
             text: "Show week number"
             key: "showWeeks"
@@ -40,16 +32,11 @@ FormCard.FormCardPage {
             from: 0
             key: "borderWidth"
         }
-        Shared.TileConfig.SwitchField {
-            id: customBorderColor
+        Shared.TileConfig.CustomColor {
             text: "Use custom colors"
             key: "useCustomBorder"
-        }
-
-        Shared.TileConfig.ColorField {
-            text: "Text and Border color"
-            enabled: customBorderColor.checked
-            key: "borderColor"
+            colorText: "Text and Border color"
+            colorKey: "borderColor"
         }
     }
 }

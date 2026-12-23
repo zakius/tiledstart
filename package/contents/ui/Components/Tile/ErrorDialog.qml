@@ -22,9 +22,7 @@ Kirigami.Dialog {
   customFooterActions: Kirigami.Action {
     text: "Copy"
     icon.name: "clipboard"
-    onTriggered: {
-      clipboard.content = root.error
-    }
+    onTriggered: clipboard.content = root.error
   }
 
   KQuickControlsAddons.Clipboard {

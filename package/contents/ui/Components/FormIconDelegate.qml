@@ -14,9 +14,11 @@ FormCard.AbstractFormDelegate {
 
     property alias iconName: buttonIcon.source
 
-    text: i18nc("@action:button", "Icon")
-    icon.name: "color-picker"
-    onClicked: iconDialog.open()
+    text: i18n("Icon")
+    onClicked: {
+        dialog.active = true;
+        dialog.item.open();
+    }
 
     contentItem: RowLayout {
         spacing: 0
@@ -39,8 +41,6 @@ FormCard.AbstractFormDelegate {
 
         Kirigami.Icon {
             id: buttonIcon
-
-            source: "addressbook-details-symbolic"
             Layout.preferredWidth: Kirigami.Units.iconSizes.small
             Layout.preferredHeight: Kirigami.Units.iconSizes.small
             Layout.rightMargin: Kirigami.Units.largeSpacing + Kirigami.Units.smallSpacing
@@ -54,8 +54,11 @@ FormCard.AbstractFormDelegate {
         }
     }
 
-    KIconThemes.IconDialog {
-        id: iconDialog
-        onIconNameChanged: () => {buttonIcon.source = iconName}
+    Loader {
+        id: dialog
+        active: false
+        sourceComponent: KIconThemes.IconDialog {
+            onIconNameChanged: buttonIcon.source = iconName
+        }
     }
 }

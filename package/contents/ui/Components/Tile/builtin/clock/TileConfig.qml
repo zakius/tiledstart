@@ -26,13 +26,6 @@ FormCard.FormCardPage {
             text: i18n("Show background")
             key: "showBackground"
         }
-        Shared.TileConfig.NumberField {
-            label: i18n("Width")
-            key: "width"
-        }
-        Shared.TileConfig.NumberField {
-            label: i18n("Height")
-            key: "height"
-        }
+        Shared.TileConfig.SizeFields {}
     }
 }
