@@ -77,8 +77,7 @@ GenericBackground {
         }
     }
 
-    // A template button with a plain frame, as Plasma's Button parses its SVG
-    // theme frame on the first open.
+    // Plain like ToolBar's button.
     component PlayerButton: T.AbstractButton {
         id: button
         required property string iconName

@@ -245,8 +245,7 @@ Kicker.DashboardWindow {
                             // Square, to line up with the result rows below.
                             leftPadding: Kirigami.Units.largeSpacing
                             rightPadding: clearSearch.visible ? clearSearch.width : Kirigami.Units.largeSpacing
-                            // Plain like ToolBar's button: Plasma's ToolButton
-                            // parsed its SVG theme frame on the first letter.
+                            // Plain like ToolBar's button.
                             T.AbstractButton {
                                 id: clearSearch
                                 anchors.right: parent.right

@@ -45,8 +45,7 @@ GenericBackground {
         }
     }
 
-    // A template slider with plain rectangles: Plasma's Slider parses its SVG
-    // theme frame on the first open.
+    // Plain like ToolBar's button.
     T.Slider {
         id: slider
         anchors {

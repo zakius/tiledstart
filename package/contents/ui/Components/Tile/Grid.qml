@@ -341,29 +341,28 @@ Item {
     function focusTileInDirection(from, key) {
         const dir = { [Qt.Key_Left]: { x: -1, y: 0 }, [Qt.Key_Right]: { x: 1, y: 0 },
                       [Qt.Key_Up]: { x: 0, y: -1 }, [Qt.Key_Down]: { x: 0, y: 1 } }[key]
-        if (!dir) return false
-        const tiles = tileItems()
-        const box = t => ({ x0: t.model.column, y0: t.model.row,
-                            x1: t.model.column + t.model.tileWidth, y1: t.model.row + t.model.tileHeight })
-        const next = tiles[Utils.nearestInDirection(tiles.map(box), box(from), dir)]
-        if (!next) return false
-        next.forceActiveFocus()
-        return true
+        return dir !== undefined && focusNearest(box(from), dir)
     }
 
     // The first arrow enters the grid from its top-left corner, moving the
     // way the arrow points (Left and Up as Right and Down): with tiles far
     // apart, the topmost tile can be the rightmost one.
     function focusFirstTile(key = Qt.Key_Right) {
+        if (key === Qt.Key_Up || key === Qt.Key_Down)
+            return focusNearest({ x0: 0, y0: -1, x1: 1, y1: 0 }, { x: 0, y: 1 })
+        return focusNearest({ x0: -1, y0: 0, x1: 0, y1: 1 }, { x: 1, y: 0 })
+    }
+
+    function box(tile) {
+        const { column, row, tileWidth, tileHeight } = tile.model
+        return { x0: column, y0: row, x1: column + tileWidth, y1: row + tileHeight }
+    }
+
+    function focusNearest(from, dir) {
         const tiles = tileItems()
-        const box = t => ({ x0: t.model.column, y0: t.model.row,
-                            x1: t.model.column + t.model.tileWidth, y1: t.model.row + t.model.tileHeight })
-        const vertical = key === Qt.Key_Up || key === Qt.Key_Down
-        const corner = vertical ? { x0: 0, y0: -1, x1: 1, y1: 0 } : { x0: -1, y0: 0, x1: 0, y1: 1 }
-        const dir = vertical ? { x: 0, y: 1 } : { x: 1, y: 0 }
-        const first = tiles[Utils.nearestInDirection(tiles.map(box), corner, dir)]
-        if (!first) return false
-        first.forceActiveFocus()
+        const next = tiles[Utils.nearestInDirection(tiles.map(box), from, dir)]
+        if (!next) return false
+        next.forceActiveFocus()
         return true
     }
 
@@ -514,8 +513,7 @@ Item {
                 id: undoRow
                 anchors.centerIn: parent
                 PlasmaComponents.Label { text: i18n("Tile deleted") }
-                // Plain like ToolBar's button: Plasma's Button parsed its SVG
-                // theme frame on the first deletion, most of its cost.
+                // Plain like ToolBar's button.
                 T.AbstractButton {
                     id: undoButton
                     text: i18n("Undo")

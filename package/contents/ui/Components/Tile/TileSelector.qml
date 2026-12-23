@@ -38,24 +38,23 @@ Kirigami.Dialog {
             }
             if (!data.stdout)
                 root.controller.getTiles()
-            root.statusDialog.text = data.stdout || "Successfully installed"
-            root.statusDialog.open()
+            root.statusDialog.createObject(root, { text: data.stdout || "Successfully installed" }).open()
         }
     }
 
-    property var statusDialog: Kirigami.Dialog {
+    // These and the filter row were a quarter of the first open.
+    readonly property Component statusDialog: Kirigami.Dialog {
         Component.onCompleted: background.radius = 0
-        property alias text: statusDialogLabel.text
-        ColumnLayout {
-            PlasmaComponents.Label {
-                id: statusDialogLabel
-                Layout.fillWidth: true
-                Layout.margins: Kirigami.Units.largeSpacing
-            }
+        onClosed: destroy()
+        padding: Kirigami.Units.largeSpacing
+        property alias text: label.text
+        PlasmaComponents.Label {
+            id: label
         }
     }
 
-    property var fileDialog: FileDialog {
+    property var fileDialog: null
+    readonly property Component fileDialogComponent: FileDialog {
         currentFolder: StandardPaths.standardLocations(StandardPaths.DownloadLocation)[0]
         nameFilters: ["Tile zip archive (*.tile.zip)"]
         onAccepted: {
@@ -75,22 +74,25 @@ Kirigami.Dialog {
         Kirigami.Action {
             text: i18n("Install from file")
             icon.name: "install"
-            onTriggered: root.fileDialog.open()
+            onTriggered: {
+                if (!root.fileDialog)
+                    root.fileDialog = root.fileDialogComponent.createObject(root)
+                root.fileDialog.open()
+            }
         }
     ]
 
     // "" lists the tile types; "apps" and "settings" list the programs or
     // settings pages a launcher tile can open, with a filter.
     property string picking: ""
-    onClosed: {
-        picking = ""
-        filter.text = ""
-    }
+    onClosed: picking = ""
     onPickingChanged: {
-        filter.text = ""
         listView.currentIndex = 0
-        if (picking !== "")
-            filter.forceActiveFocus()
+        if (picking !== "") {
+            filterRow.active = true
+            filterRow.item.filter.forceActiveFocus()
+        } else
+            filterRow.item.filter.text = ""
     }
 
     // Tile types, or rows of SearchView's lists.
@@ -101,7 +103,7 @@ Kirigami.Dialog {
                 { kind: "settings", name: i18n("Settings page"), description: i18n("A tile that opens a System Settings page"), icon: "preferences-system" },
                 ...root.tiles.slice().sort((a, b) => a.name.localeCompare(b.name))
             ]
-        const query = Match.fold(filter.text)
+        const query = Match.fold(filterRow.item?.filter.text)
         const source = (picking === "apps" ? root.controller.pickableApps : root.controller.pickableSettings) || []
         return source.filter(entry => entry.name.includes(query) || entry.english.includes(query))
     }
@@ -125,25 +127,30 @@ Kirigami.Dialog {
     ColumnLayout {
         spacing: Kirigami.Units.smallSpacing
 
-        RowLayout {
+        Loader {
+            id: filterRow
+            active: false
             visible: root.picking !== ""
             Layout.fillWidth: true
             Layout.margins: Kirigami.Units.smallSpacing
-            QQC2.Button {
-                icon.name: "go-previous"
-                text: i18n("Back")
-                display: QQC2.AbstractButton.IconOnly
-                onClicked: root.picking = ""
-            }
-            Kirigami.SearchField {
-                id: filter
-                Layout.fillWidth: true
-                // Picks only on Enter, not while typing.
-                autoAccept: false
-                onTextChanged: listView.currentIndex = 0
-                Keys.onDownPressed: listView.incrementCurrentIndex()
-                Keys.onUpPressed: listView.decrementCurrentIndex()
-                onAccepted: root.choose(listView.currentIndex)
+            sourceComponent: RowLayout {
+                property alias filter: filter
+                QQC2.Button {
+                    icon.name: "go-previous"
+                    text: i18n("Back")
+                    display: QQC2.AbstractButton.IconOnly
+                    onClicked: root.picking = ""
+                }
+                Kirigami.SearchField {
+                    id: filter
+                    Layout.fillWidth: true
+                    // Picks only on Enter, not while typing.
+                    autoAccept: false
+                    onTextChanged: listView.currentIndex = 0
+                    Keys.onDownPressed: listView.incrementCurrentIndex()
+                    Keys.onUpPressed: listView.decrementCurrentIndex()
+                    onAccepted: root.choose(listView.currentIndex)
+                }
             }
         }
 
