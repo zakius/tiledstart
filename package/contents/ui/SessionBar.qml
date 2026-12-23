@@ -9,13 +9,17 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.private.sessions as Sessions
 import org.kde.coreaddons 1.0 as KCoreAddons
-import org.kde.plasma.plasma5support as Plasma5Support
 import './Components'
 
 // User, lock and shutdown, in the bottom left corner as in the Windows 10 start menu.
 Item {
     id: root
     signal toggle
+    // Upstream started a new session here (switch user). Logging in as the
+    // same user again then starts a second Plasma session, which fights the
+    // first over the per-user services and hangs the desktop.
+    signal openAccountSettings
+    onOpenAccountSettings: toggle()
     // Icon name to icon file, from the search index.
     property var iconPaths: ({})
     implicitHeight: row.implicitHeight
@@ -23,20 +27,6 @@ Item {
 
     Sessions.SessionManagement {
         id: sm
-    }
-
-    Plasma5Support.DataSource {
-        id: executable
-        engine: "executable"
-        onNewData: source => disconnectSource(source)
-    }
-
-    // Upstream started a new session here (switch user). Logging in as the
-    // same user again then starts a second Plasma session, which fights the
-    // first over the per-user services and hangs the desktop.
-    function openAccountSettings() {
-        executable.connectSource("systemsettings kcm_users")
-        root.toggle()
     }
 
     KCoreAddons.KUser {
@@ -52,7 +42,7 @@ Item {
 
             activeFocusOnTab: true
 
-            color: mouseArea.containsMouse || activeFocus ? Kirigami.Theme.highlightColor : "transparent"
+            color: mouseArea.containsMouse || activeFocus ? root.Kirigami.Theme.highlightColor : "transparent"
             Layout.preferredWidth: userIcon.width + userLabel.width + Kirigami.Units.mediumSpacing * 4
             Layout.preferredHeight: userIcon.height + Kirigami.Units.mediumSpacing * 2
 
@@ -69,14 +59,14 @@ Item {
                 height: Kirigami.Units.gridUnit * 2
                 width: height
                 radius: height / 2
-                color: Kirigami.Theme.alternateBackgroundColor
+                color: root.Kirigami.Theme.alternateBackgroundColor
 
                 Text {
                     anchors.centerIn: parent
                     visible: picture.status !== Image.Ready
                     text: (plasmoid.configuration.userInfoStyle == 0 ? userInfo.fullName : userInfo.loginName)
                         .split(" ").filter(word => word !== "").slice(0, 2).map(word => word[0].toUpperCase()).join("")
-                    color: Kirigami.Theme.textColor
+                    color: root.Kirigami.Theme.textColor
                     font.pixelSize: userIcon.height * 0.4
                 }
 
@@ -106,7 +96,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.margins: Kirigami.Units.mediumSpacing
 
-                color: mouseArea.containsMouse || parent.activeFocus ? Kirigami.Theme.highlightedTextColor :Kirigami.Theme.textColor
+                color: mouseArea.containsMouse || parent.activeFocus ? root.Kirigami.Theme.highlightedTextColor : root.Kirigami.Theme.textColor
             }
 
             MouseArea {
@@ -122,6 +112,7 @@ Item {
             visible: plasmoid.configuration.showLockButton
             source: "lock"
             iconPaths: root.iconPaths
+            highlightColor: root.Kirigami.Theme.highlightColor
             hint: "Lock Screen"
             onActivated: {
                 sm.lock();
@@ -133,6 +124,7 @@ Item {
             hint: "Shutdown / Restart"
             source: "system-shutdown"
             iconPaths: root.iconPaths
+            highlightColor: root.Kirigami.Theme.highlightColor
             onActivated: {
                 sm.requestLogoutPrompt();
                 root.toggle();

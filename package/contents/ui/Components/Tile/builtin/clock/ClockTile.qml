@@ -34,7 +34,7 @@ Rectangle {
         anchors.top: parent.top
         width: parent.width
         height: parent.height - dateLabel.height
-        color: Kirigami.Theme.textColor
+        color: root.Kirigami.Theme.textColor
         font.pixelSize: Math.max(1, height * 0.8)
         fontSizeMode: Text.Fit
         horizontalAlignment: Text.AlignHCenter
@@ -49,7 +49,7 @@ Rectangle {
         width: parent.width
         height: visible ? parent.height * 0.32 : 0
         visible: root.metadata.showDate
-        color: Kirigami.Theme.textColor
+        color: root.Kirigami.Theme.textColor
         font.pixelSize: Math.max(1, height * 0.8)
         fontSizeMode: Text.Fit
         horizontalAlignment: Text.AlignHCenter

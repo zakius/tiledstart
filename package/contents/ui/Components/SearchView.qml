@@ -21,14 +21,13 @@ FocusScope {
     property string query
     property bool showSettings: true
 
-
     signal addTile(app: variant, icon: variant)
     signal toggle
     signal exitUp
     signal exitRight
 
-    // From scripts/searchIndex.py.
-    property var extras: ({ apps: {}, settings: [], shrink: [], digest: "" })
+    // Of scripts/searchIndex.py's output, which the entries take over.
+    property string digest
     // One entry per app row and per settings page, with folded texts.
     property var apps: []
     property var settings: []
@@ -38,21 +37,14 @@ FocusScope {
 
     onQueryChanged: search()
     onShowSettingsChanged: search()
-    onExtrasChanged: {
-        unwritten = new Set(extras.shrink.map(([, small]) => small))
-        iconsToShrink = extras.shrink
-        rebuild()
-    }
     // [icon file, small copy] pairs, which CompactRepresentation writes and
-    // reports to iconShrunk. Emptied after the last one, as each pair holds
-    // a decoded image there.
+    // reports to iconShrunk. Emptied then, as each holds a decoded image.
     property var iconsToShrink: []
     property var unwritten: new Set()
-    property var smallCopies: ({})
+    property bool copiesMade: false
 
     function iconShrunk(file, small, saved) {
-        if (saved)
-            smallCopies[file] = small
+        copiesMade = copiesMade || saved
         // Deferred: the caller is one of the images this destroys.
         if (unwritten.delete(small) && unwritten.size === 0)
             Qt.callLater(useSmallCopies)
@@ -63,27 +55,31 @@ FocusScope {
         if (unwritten.size > 0)
             return
         iconsToShrink = []
-        for (const extra of Object.values(extras.apps))
-            extra[2] = smallCopies[extra[2]] || extra[2]
-        for (const page of extras.settings)
-            page[3] = smallCopies[page[3]] || page[3]
-        smallCopies = {}
-        rebuild()
+        // The next index names the copies.
+        if (copiesMade)
+            runIndex()
+        copiesMade = false
     }
 
     // When apps are installed or removed, Kicker replaces the app list
     // model, and the entries' rows then point at other apps. The index runs
-    // again too, for the new apps' icons and keywords. The first model comes
-    // at startup, when the index runs anyway and rebuilds the entries.
+    // again for the new apps' icons and keywords, as it does at startup.
     property bool hadApps: false
     onAppsModelChanged: {
-        if (hadApps || extras.digest)
-            Qt.callLater(rebuild)
         if (!appsModel)
             return
-        if (hadApps)
+        if (hadApps || digest) {
+            Qt.callLater(rebuildKept)
             Qt.callLater(runIndex)
+        }
         hadApps = true
+    }
+    function rebuildKept() {
+        const kept = {}
+        for (const app of apps)
+            kept[app.favoriteId.replace("applications:", "")] = [app.english, app.about, app.iconFile]
+        if (apps.length > 0)
+            rebuild(kept)
     }
 
     // Kicker's roles, from its actionlist.h. Read through data(): a
@@ -93,17 +89,15 @@ FocusScope {
     readonly property int hasActionListRole: Qt.UserRole + 8
     readonly property int actionListRole: Qt.UserRole + 9
 
-    function rebuild() {
+    // From { app id: [English name, other texts, icon file] }.
+    function rebuild(extras) {
         const apps = []
-        const extras = root.extras
         const model = root.appsModel
-        const count = model ? model.count : 0
-        for (let i = 0; i < count; i++) {
+        for (let i = 0; i < model?.count; i++) {
             const index = model.index(i, 0)
             const display = model.data(index, Qt.DisplayRole)
             const favoriteId = String(model.data(index, favoriteIdRole) || "")
-            const id = favoriteId.replace("applications:", "")
-            const extra = extras.apps[id] || ["", "\n", ""]
+            const extra = extras[favoriteId.replace("applications:", "")] || ["", "\n", ""]
             const name = Match.fold(display)
             const nameLetters = Match.letters(name)
             const description = Match.fold(model.data(index, descriptionRole)) + "\n"
@@ -121,20 +115,6 @@ FocusScope {
             })
         }
         root.apps = apps
-        root.settings = extras.settings.map((s, i) => {
-            const nameLetters = Match.letters(s[1])
-            return {
-                row: i,
-                display: s[0],
-                decoration: "",
-                iconFile: s[3],
-                command: s[4],
-                name: s[1],
-                english: s[2],
-                nameLetters: nameLetters,
-                englishLetters: s[2] === s[1] ? nameLetters : Match.letters(s[2]),
-            }
-        })
         search()
     }
 
@@ -166,7 +146,7 @@ FocusScope {
         }
         // Typed before the index came: search by name alone until then.
         if (root.apps.length === 0 && root.appsModel?.count > 0) {
-            rebuild()
+            rebuild({})
             return
         }
         const letters = Match.letters(query)
@@ -331,14 +311,32 @@ FocusScope {
                 index = JSON.parse(data.stdout)
             } catch (e) {
                 console.warn("searchIndex.py:", data.stderr)
-                rebuild()
+                rebuild({})
                 return
             }
             root.iconPaths = index.icons
             // A run for a tile's new icon mostly finds the same apps, whose
             // entries and rows then stay as they are.
-            if (index.digest !== root.extras.digest)
-                root.extras = index
+            if (index.digest === root.digest && root.apps.length > 0)
+                return
+            root.digest = index.digest
+            root.unwritten = new Set(index.shrink.map(([, small]) => small))
+            root.iconsToShrink = index.shrink
+            root.settings = index.settings.map((s, i) => {
+                const nameLetters = Match.letters(s[1])
+                return {
+                    row: i,
+                    display: s[0],
+                    decoration: "",
+                    iconFile: s[3],
+                    command: s[4],
+                    name: s[1],
+                    english: s[2],
+                    nameLetters: nameLetters,
+                    englishLetters: s[2] === s[1] ? nameLetters : Match.letters(s[2]),
+                }
+            })
+            rebuild(index.apps)
         }
     }
 
@@ -389,9 +387,8 @@ FocusScope {
     // the pixmap cache, so result rows show theirs at once. They stay held
     // while the menu is closed: 250 icons of 36x36 pixels take about 1.3 MB,
     // and making the images again cost every open a long frame.
-    // Only the icons a row can show: those of the listed apps, and of the
-    // settings pages while search shows them. The index also names the
-    // icons of hidden entries, most of the .desktop files.
+    // Only the icons a row can show: of the listed apps, and of the settings
+    // pages while search shows them.
     property bool preloadIcons: false
     // Joined, as a string only counts as changed when an icon did. A new
     // array would remake every image each time the entries are rebuilt.
@@ -429,7 +426,7 @@ FocusScope {
         anchors.margins: Kirigami.Units.largeSpacing
         visible: root.query.length > 0 && root.shown.length === 0
         text: i18n("No matches")
-        color: Kirigami.Theme.textColor
+        color: results.textColor
     }
 
     AppView {

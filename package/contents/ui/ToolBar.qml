@@ -31,10 +31,10 @@ Item {
         Keys.onReturnPressed: clicked()
         Keys.onEnterPressed: clicked()
         background: Rectangle {
-            color: appListButton.checked || appListButton.down ? Qt.alpha(Kirigami.Theme.highlightColor, 0.3)
-                : appListButton.hovered ? Qt.alpha(Kirigami.Theme.highlightColor, 0.15) : "transparent"
+            color: appListButton.checked || appListButton.down ? Qt.alpha(root.Kirigami.Theme.highlightColor, 0.3)
+                : appListButton.hovered ? Qt.alpha(root.Kirigami.Theme.highlightColor, 0.15) : "transparent"
             border.width: appListButton.checked || appListButton.hovered || appListButton.visualFocus ? 1 : 0
-            border.color: Kirigami.Theme.highlightColor
+            border.color: root.Kirigami.Theme.highlightColor
         }
         // AppIcon loads the file the index resolved; a Kirigami.Icon would
         // search the icon theme for the name.

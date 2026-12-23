@@ -188,7 +188,7 @@ Kicker.DashboardWindow {
 
         Rectangle {
             anchors.fill: parent
-            color: Kirigami.Theme.backgroundColor
+            color: menuContent.Kirigami.Theme.backgroundColor
             opacity: plasmoid.configuration.overlayOpacity / 100
         }
 
@@ -259,10 +259,10 @@ Kicker.DashboardWindow {
                                 hoverEnabled: true
                                 onClicked: searchField.clear()
                                 background: Rectangle {
-                                    color: clearSearch.down ? Qt.alpha(Kirigami.Theme.highlightColor, 0.3)
-                                        : clearSearch.hovered ? Qt.alpha(Kirigami.Theme.highlightColor, 0.15) : "transparent"
+                                    color: clearSearch.down ? Qt.alpha(menuContent.Kirigami.Theme.highlightColor, 0.3)
+                                        : clearSearch.hovered ? Qt.alpha(menuContent.Kirigami.Theme.highlightColor, 0.15) : "transparent"
                                     border.width: clearSearch.hovered ? 1 : 0
-                                    border.color: Kirigami.Theme.highlightColor
+                                    border.color: menuContent.Kirigami.Theme.highlightColor
                                 }
                                 contentItem: Text {
                                     text: clearSearch.text
@@ -335,7 +335,7 @@ Kicker.DashboardWindow {
                     property var pickableApps: searchView.apps
                     property var pickableSettings: searchView.settings
                     iconPaths: searchView.iconPaths
-                    iconsDigest: searchView.extras.digest
+                    iconsDigest: searchView.digest
 
                     onToggled: root.toggleWindow()
                     onExitLeft: {
@@ -362,7 +362,7 @@ Kicker.DashboardWindow {
 
                     Rectangle {
                         anchors.fill: parent
-                        color: Kirigami.Theme.backgroundColor
+                        color: menuContent.Kirigami.Theme.backgroundColor
                     }
                 }
             }
@@ -371,6 +371,7 @@ Kicker.DashboardWindow {
                 Layout.alignment: Qt.AlignLeft | Qt.AlignBottom
                 iconPaths: searchView.iconPaths
                 onToggle: root.toggleWindow()
+                onOpenAccountSettings: tileView.run("systemsettings kcm_users")
             }
         }
     }

@@ -15,6 +15,7 @@ Item {
     property string source
     property var iconPaths: ({})
     property string hint
+    property color highlightColor
     activeFocusOnTab: true
 
     signal activated
@@ -53,7 +54,7 @@ Item {
             verticalCenter: parent.verticalCenter
         }
         height: parent.width
-        color: Kirigami.Theme.highlightColor
+        color: root.highlightColor
         opacity: mouseArea.containsMouse || root.activeFocus ? 1 : 0
     }
 }

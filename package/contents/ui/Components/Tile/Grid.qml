@@ -71,7 +71,9 @@ Item {
             visible: root.editMode
             opacity: 0.3
             anchors.fill: gridContainer
-            color: Kirigami.Theme.textColor
+            // By id: an item that names Kirigami.Theme itself attaches a theme
+            // object of its own, 5 kB.
+            color: root.Kirigami.Theme.textColor
             z: -1
         }
 
@@ -226,7 +228,7 @@ Item {
                 visible: root.focusedTile !== null && root.focusedTile.activeFocus
                 anchors.fill: parent
                 anchors.margins: Kirigami.Units.smallSpacing
-                color: Kirigami.Theme.highlightColor
+                color: root.Kirigami.Theme.highlightColor
                 opacity: 0.4
                 z: 2
             }
@@ -235,8 +237,8 @@ Item {
                 visible: root.hoveredTile !== null && root.hoveredTile.hover
                 anchors.fill: parent
                 anchors.margins: Kirigami.Units.smallSpacing
-                color: Qt.alpha(Kirigami.Theme.textColor, root.hoveredTile && root.hoveredTile.pressed ? 4 / 16 : 1 / 16)
-                border.color: Qt.alpha(Kirigami.Theme.textColor, 8 / 16)
+                color: Qt.alpha(root.Kirigami.Theme.textColor, root.hoveredTile && root.hoveredTile.pressed ? 4 / 16 : 1 / 16)
+                border.color: Qt.alpha(root.Kirigami.Theme.textColor, 8 / 16)
                 border.width: 1
                 z: 2
             }
@@ -465,7 +467,7 @@ Item {
         height: root.addedTile ? root.addedTile.height : 0
         color: "transparent"
         border.width: 2
-        border.color: Kirigami.Theme.highlightColor
+        border.color: root.Kirigami.Theme.highlightColor
     }
 
     function reportBlocked() {
