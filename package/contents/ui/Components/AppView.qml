@@ -98,7 +98,7 @@ FocusScope {
     }
 
     // Made on each right-click, not kept per list: idle, it only held memory.
-    property PlasmaComponents.Menu openMenu: null
+    property SquareMenu openMenu: null
 
     Component {
         id: contextMenuComponent

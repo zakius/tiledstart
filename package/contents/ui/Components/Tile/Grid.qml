@@ -285,7 +285,7 @@ Item {
     // about 5 MB for eight tiles. A fresh one each time also because a menu
     // closed with Escape can stay visible to QML though gone from the
     // screen, and popup() on it then does nothing.
-    property PlasmaComponents.Menu contextMenu: null
+    property Components.SquareMenu contextMenu: null
 
     function showMenu(component: Component, properties) {
         if (contextMenu)

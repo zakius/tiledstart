@@ -22,8 +22,6 @@ PlasmoidItem {
     compactRepresentation: null
     fullRepresentation: compactRepresentationComponent
 
-    signal reset
-
     Component {
         id: compactRepresentationComponent
         CompactRepresentation {
@@ -48,44 +46,12 @@ PlasmoidItem {
         showRecentDocs: false
         showFavoritesPlaceholder: false
 
-        Component.onCompleted: {
-            favoritesModel.initForClient("whjjackwhite.tiledstart.favorites.instance-" + Plasmoid.id)
-
-            rootModel.refresh();
-        }
-    }
-
-    Kicker.WindowSystem {
-        id: windowSystem
-    }
-
-    Connections {
-        target: kicker
-
-        function onExpandedChanged(expanded) {
-            if (expanded) {
-                windowSystem.monitorWindowVisibility(Plasmoid.fullRepresentationItem);
-                //justOpenedTimer.start();
-            } else {
-                kicker.reset();
-            }
-        }
-    }
-
-    function enableHideOnWindowDeactivate() {
-        kicker.hideOnWindowDeactivate = true;
+        Component.onCompleted: refresh()
     }
 
     Component.onCompleted: {
         if (Plasmoid.hasOwnProperty("activationTogglesExpanded")) {
             Plasmoid.activationTogglesExpanded = false
         }
-
-        windowSystem.focusIn.connect(enableHideOnWindowDeactivate);
-        kicker.hideOnWindowDeactivate = true;
-
-        rootModel.refreshed.connect(reset);
-        if (rootModel.status == Component.Ready) rootModel.refresh();
-
     }
 }

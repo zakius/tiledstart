@@ -88,9 +88,6 @@ Kicker.DashboardWindow {
             menuContent.forceActiveFocus()
     }
 
-    function reloadData() {
-    }
-
     // DashboardWindow.toggle() always opens full screen, over the panels. A
     // maximized frameless window gets the screen minus always-visible panels.
     // Closing hides, and Escape does too: close() (and toggle()) destroys the
@@ -112,9 +109,7 @@ Kicker.DashboardWindow {
     Component.onCompleted: {
         if (plasmoid.configuration.firstRun)
             plasmoid.configuration.showAppList = false
-        kicker.reset.connect(reloadData);
     }
-
 
     // In data, not DashboardWindow's mainItem: the window hides its mainItem
     // on every close and shows it on every open, and showing it recomputed

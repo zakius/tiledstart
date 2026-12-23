@@ -44,8 +44,6 @@ Item {
 
     Layout.minimumWidth: sizing.preferredWidth
 
-    signal reset
-
     RowLayout{
         id: rootLayout
         anchors.fill: parent
@@ -121,7 +119,6 @@ Item {
         id: mouseArea
 
         anchors.fill: parent
-        property bool wasExpanded: false;
 
         activeFocusOnTab: true
         hoverEnabled: !dashWindow.visible
@@ -137,7 +134,6 @@ Item {
 
         function onActivated(): void {
             dashWindow.toggleWindow();
-            //justOpenedTimer.start();
         }
     }
 }
