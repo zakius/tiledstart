@@ -10,8 +10,7 @@ Item {
     anchors.fill: parent
 
     readonly property string kcm: "kcm_networkmanagement"
-    readonly property bool kcmAuthorized: KConfig.KAuthorized.authorizeControlModule("kcm_networkmanagement")
-
+    readonly property bool kcmAuthorized: KConfig.KAuthorized.authorizeControlModule(kcm)
 
     readonly property bool delayModelUpdates: dialogItem.connectionModel.delayModelUpdates
 

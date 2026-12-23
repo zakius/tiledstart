@@ -106,36 +106,14 @@ ColumnLayout {
                 asynchronous: true
                 visible: status === Loader.Ready
                 sourceComponent: PlasmaExtras.PlaceholderMessage {
-                    iconName: {
-                        if (toolbar.displayplaneModeMessage) {
-                            return "network-flightmode-on"
-                        }
-                        if (toolbar.displayWifiMessage) {
-                            return "network-wireless-off"
-                        }
-                        if (toolbar.displayWwanMessage) {
-                            return "network-mobile-off"
-                        }
-                        return "edit-none"
-                    }
-                    text: {
-                        if (toolbar.displayplaneModeMessage) {
-                            return i18n("Airplane mode is enabled")
-                        }
-                        if (toolbar.displayWifiMessage) {
-                            if (toolbar.displayWwanMessage) {
-                                return i18n("Wireless and mobile networks are deactivated")
-                            }
-                            return i18n("Wireless is deactivated")
-                        }
-                        if (toolbar.displayWwanMessage) {
-                            return i18n("Mobile network is deactivated")
-                        }
-                        if (toolbar.searchTextField.text.length > 0) {
-                            return i18n("No matches")
-                        }
-                        return i18n("No available connections")
-                    }
+                    iconName: toolbar.displayplaneModeMessage ? "network-flightmode-on"
+                        : toolbar.displayWifiMessage ? "network-wireless-off"
+                        : toolbar.displayWwanMessage ? "network-mobile-off" : "edit-none"
+                    text: toolbar.displayplaneModeMessage ? i18n("Airplane mode is enabled")
+                        : toolbar.displayWifiMessage && toolbar.displayWwanMessage ? i18n("Wireless and mobile networks are deactivated")
+                        : toolbar.displayWifiMessage ? i18n("Wireless is deactivated")
+                        : toolbar.displayWwanMessage ? i18n("Mobile network is deactivated")
+                        : toolbar.searchTextField.text.length > 0 ? i18n("No matches") : i18n("No available connections")
                 }
             }
         }
