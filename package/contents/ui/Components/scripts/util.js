@@ -84,18 +84,13 @@ class TileData {
   }
 }
 
-/**
- * Picks the tile an arrow key moves to, like the Windows Start screen.
- * Among tiles lying wholly on the arrow's side, ones in line with the
- * current tile (overlapping it on the other axis) always win. Otherwise the
- * nearest wins, weighted as in Android's FocusFinder. On a tie, the tile
- * whose leading edge lines up with the current one wins.
- *
- * @param {Array<{x0, y0, x1, y1}>} boxes Tile rectangles in grid cells, end exclusive.
- * @param {{x0, y0, x1, y1}} from The current tile's rectangle.
- * @param {{x: number, y: number}} dir A unit direction, e.g. {x: 1, y: 0} for Right.
- * @returns {number} Index into boxes, or -1 if no tile lies that way.
- */
+// The index in boxes of the tile an arrow key moves to from the box from, like
+// the Windows Start screen, or -1. Boxes are in grid cells, end exclusive; dir
+// is a unit step, { x: 1, y: 0 } for Right.
+// Among tiles lying wholly on the arrow's side, ones in line with the current
+// tile (overlapping it on the other axis) always win. Otherwise the nearest
+// wins, weighted as in Android's FocusFinder. On a tie, the tile whose leading
+// edge lines up with the current one wins.
 function nearestInDirection(boxes, from, dir) {
   let best = -1;
   let bestScore;
@@ -183,7 +178,11 @@ function readingOrder(a, b) {
   return a.row - b.row || a.column - b.column;
 }
 
+function quote(text) {
+  return "'" + String(text).replace(/'/g, "'\\''") + "'";
+}
+
+// The path of a file URL, for a shell command.
 function localArgument(url) {
-  const path = decodeURIComponent(url.toString().replace(/^file:\/\//, ""));
-  return "'" + path.replace(/'/g, "'\\''") + "'";
+  return quote(decodeURIComponent(url.toString().replace(/^file:\/\//, "")));
 }

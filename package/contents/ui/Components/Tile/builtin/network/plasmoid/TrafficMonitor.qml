@@ -18,6 +18,15 @@ ColumnLayout {
 
     spacing: Kirigami.Units.largeSpacing
 
+    component History: QuickCharts.HistoryProxySource {
+        property alias value: current.value
+        source: QuickCharts.SingleValueSource {
+            id: current
+        }
+        maximumHistory: 40
+        fillMode: QuickCharts.HistoryProxySource.FillFromStart
+    }
+
     Item {
         Layout.leftMargin: Kirigami.Units.smallSpacing
         Layout.fillWidth: true
@@ -70,19 +79,11 @@ ColumnLayout {
                 increment: 100 * 1024
             }
             valueSources: [
-                QuickCharts.HistoryProxySource {
-                    source: QuickCharts.SingleValueSource {
-                        id: upload
-                    }
-                    maximumHistory: 40
-                    fillMode: QuickCharts.HistoryProxySource.FillFromStart
+                History {
+                    id: upload
                 },
-                QuickCharts.HistoryProxySource {
-                    source: QuickCharts.SingleValueSource {
-                        id: download
-                    }
-                    maximumHistory: 40
-                    fillMode: QuickCharts.HistoryProxySource.FillFromStart
+                History {
+                    id: download
                 }
             ]
             nameSource: QuickCharts.ArraySource {

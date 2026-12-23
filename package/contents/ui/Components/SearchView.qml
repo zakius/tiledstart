@@ -7,6 +7,7 @@ import org.kde.kirigami as Kirigami
 import org.kde.plasma.plasma5support as Plasma5Support
 import org.kde.plasma.plasmoid
 import "scripts/match.js" as Match
+import "scripts/util.js" as Utils
 
 // Searches the menu's own app list in place, on every keystroke. KRunner,
 // which this replaced, answered in bursts from worker threads, so results
@@ -362,11 +363,8 @@ FocusScope {
             return []
         }
     }
-    function shellQuote(text) {
-        return "'" + text.replace(/'/g, "'\\''") + "'"
-    }
     // Sorted, so that rearranging tiles leaves the command as it is.
-    readonly property string indexCommand: "python3 " + shellQuote(Qt.resolvedUrl("scripts/searchIndex.py").toString().replace("file://", "")) + " " + [...new Set(buttonIcons.concat(builtinTileIcons, tileTypeIcons, tileIcons))].sort().map(shellQuote).join(" ")
+    readonly property string indexCommand: "python3 " + Utils.localArgument(Qt.resolvedUrl("scripts/searchIndex.py")) + " " + [...new Set(buttonIcons.concat(builtinTileIcons, tileTypeIcons, tileIcons))].sort().map(Utils.quote).join(" ")
     // The command whose result is awaited, "" for none.
     property string indexRun: ""
     // Always through callLater, which makes one run of several triggers.

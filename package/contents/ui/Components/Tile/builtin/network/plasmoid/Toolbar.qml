@@ -16,27 +16,35 @@ import org.kde.kcmutils as KCMUtils
 RowLayout {
     id: toolbar
 
-    readonly property var displayWifiMessage: !wifiSwitchButton.checked && wifiSwitchButton.visible
-    readonly property var displayWwanMessage: !wwanSwitchButton.checked && wwanSwitchButton.visible
-    readonly property var displayplaneModeMessage: planeModeSwitchButton.checked && planeModeSwitchButton.visible
+    readonly property bool displayWifiMessage: !wifiSwitchButton.checked && wifiSwitchButton.visible
+    readonly property bool displayWwanMessage: !wwanSwitchButton.checked && wwanSwitchButton.visible
+    readonly property bool displayplaneModeMessage: planeModeSwitchButton.checked && planeModeSwitchButton.visible
 
     property bool hasConnections
     property alias searchTextField: searchTextField
 
     PlasmaNM.EnabledConnections {
         id: enabledConnections
+    }
 
+    component DeviceSwitch: PlasmaComponents3.Switch {
+        // As in the icon names.
+        required property string device
+        required property bool available
+        required property bool hardwareEnabled
+        required property bool deviceEnabled
+        // can't overload Item::enabled, because it's being used for other things, like Edit Mode on a desktop
+        readonly property bool administrativelyEnabled:
+            !PlasmaNM.Configuration.airplaneModeEnabled && available && hardwareEnabled
+
+        checked: administrativelyEnabled && deviceEnabled
         // When user interactively toggles a checkbox, a binding may be
         // preserved, but the state gets out of sync until next relevant
         // notify signal is dispatched. So, we refresh the bindings here.
-
-        onWirelessEnabledChanged: wifiSwitchButton.checked = Qt.binding(() =>
-            wifiSwitchButton.administrativelyEnabled && enabledConnections.wirelessEnabled
-        );
-
-        onWwanEnabledChanged: wwanSwitchButton.checked = Qt.binding(() =>
-            wwanSwitchButton.administrativelyEnabled && enabledConnections.wwanEnabled
-        );
+        onDeviceEnabledChanged: checked = Qt.binding(() => administrativelyEnabled && deviceEnabled)
+        enabled: administrativelyEnabled
+        visible: available
+        icon.name: `network-${device}-${administrativelyEnabled ? "on" : "off"}`
     }
 
     spacing: Kirigami.Units.smallSpacing * 3
@@ -50,20 +58,12 @@ RowLayout {
         // Only show when switches are visible (and avoid parent spacing otherwise)
         visible: availableDevices.wirelessDeviceAvailable || availableDevices.modemDeviceAvailable
 
-        PlasmaComponents3.Switch {
+        DeviceSwitch {
             id: wifiSwitchButton
-
-            // can't overload Item::enabled, because it's being used for other things, like Edit Mode on a desktop
-            readonly property bool administrativelyEnabled:
-                !PlasmaNM.Configuration.airplaneModeEnabled
-                && availableDevices.wirelessDeviceAvailable
-                && enabledConnections.wirelessHwEnabled
-
-            checked: administrativelyEnabled && enabledConnections.wirelessEnabled
-            enabled: administrativelyEnabled
-
-            icon.name: administrativelyEnabled ? "network-wireless-on" : "network-wireless-off"
-            visible: availableDevices.wirelessDeviceAvailable
+            device: "wireless"
+            available: availableDevices.wirelessDeviceAvailable
+            hardwareEnabled: enabledConnections.wirelessHwEnabled
+            deviceEnabled: enabledConnections.wirelessEnabled
 
             KeyNavigation.right: wwanSwitchButton.visible ? wwanSwitchButton : wwanSwitchButton.KeyNavigation.right
 
@@ -98,20 +98,12 @@ RowLayout {
             }
         }
 
-        PlasmaComponents3.Switch {
+        DeviceSwitch {
             id: wwanSwitchButton
-
-            // can't overload Item::enabled, because it's being used for other things, like Edit Mode on a desktop
-            readonly property bool administrativelyEnabled:
-                !PlasmaNM.Configuration.airplaneModeEnabled
-                && availableDevices.modemDeviceAvailable
-                && enabledConnections.wwanHwEnabled
-
-            checked: administrativelyEnabled && enabledConnections.wwanEnabled
-            enabled: administrativelyEnabled
-
-            icon.name: administrativelyEnabled ? "network-mobile-on" : "network-mobile-off"
-            visible: availableDevices.modemDeviceAvailable
+            device: "mobile"
+            available: availableDevices.modemDeviceAvailable
+            hardwareEnabled: enabledConnections.wwanHwEnabled
+            deviceEnabled: enabledConnections.wwanEnabled
 
             KeyNavigation.left: wifiSwitchButton
             KeyNavigation.right: planeModeSwitchButton.visible ? planeModeSwitchButton : planeModeSwitchButton.KeyNavigation.right

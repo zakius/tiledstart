@@ -36,30 +36,12 @@ AbstractToggle {
     }
 
     function checkInhibition() {
-        var inhibited = false
-
-        if (!NotificationManager.Server.valid) {
-            return false;
-        }
-
-        var inhibitedUntil = notificationSettings.notificationsInhibitedUntil;
-        if (!isNaN(inhibitedUntil.getTime())) {
-            inhibited |= (Date.now() < inhibitedUntil.getTime());
-        }
-
-        if (notificationSettings.notificationsInhibitedByApplication) {
-            inhibited |= true;
-        }
-
-        if (notificationSettings.inhibitNotificationsWhenFullscreen) {
-            inhibited |= notificationSettings.fullscreenFocused;
-        }
-
-        if (notificationSettings.inhibitNotificationsWhenScreensMirrored) {
-            inhibited |= notificationSettings.screensMirrored;
-        }
-
-        return inhibited
+        const settings = notificationSettings
+        return NotificationManager.Server.valid
+            && (settings.notificationsInhibitedUntil.getTime() > Date.now()
+                || settings.notificationsInhibitedByApplication
+                || (settings.inhibitNotificationsWhenFullscreen && settings.fullscreenFocused)
+                || (settings.inhibitNotificationsWhenScreensMirrored && settings.screensMirrored))
     }
 
     icon: root.toggled? "notifications-disabled" : "notifications"

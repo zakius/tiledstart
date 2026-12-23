@@ -48,11 +48,6 @@ PlasmaExtras.Representation {
                     stack.pop()
                 }
             }
-
-            Loader {
-                sourceComponent: stack.currentItem?.headerItems
-                visible: !!item
-            }
         }
     }
 
@@ -64,16 +59,7 @@ PlasmaExtras.Representation {
                 return;
             }
 
-            const showQRComponent = Qt.createComponent("ShareNetworkQrCodePage.qml");
-            if (showQRComponent.status === Component.Error) {
-                console.warn("Cannot create QR code component:", showQRComponent.errorString());
-                return;
-            }
-
-            stack.push(showQRComponent, {
-                content: data,
-                ssid
-            });
+            stack.push(Qt.createComponent("ShareNetworkQrCodePage.qml"), { content: data, ssid });
         }
     }
 
