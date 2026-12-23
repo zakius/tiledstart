@@ -21,7 +21,7 @@
         "Id": "com.github.zakius.tiledstart",
         "License": "LGPL-2.1+",
         "Name": "Tiled Start",
-        "Version": "0.1.5",
+        "Version": "0.1.6",
         "Website": "https://github.com/zakius/tiledstart"
     },
     "X-Plasma-API-Minimum-Version": "6.0",
