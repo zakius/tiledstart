@@ -3,19 +3,24 @@
  SPDX-License-Identifier: LGPL-2.1-or-later
  */
 
-import QtQuick
+import org.kde.plasma.private.brightnesscontrolplugin
+import org.kde.plasma.workspace.dbus as DBus
 import ".."
 
 AbstractToggle {
     id: root
 
-    toggled: brightnessControl.runningNightToggle
-    BrightnessSource {
-        id: brightnessControl
+    toggled: Boolean(nightLight.properties.running)
+    DBus.Properties {
+        id: nightLight
+        busType: DBus.BusType.Session
+        service: "org.kde.KWin.NightLight"
+        path: "/org/kde/KWin/NightLight"
+        iface: "org.kde.KWin.NightLight"
     }
 
     function activate(mouse) {
-        brightnessControl.nightMode()
+        NightLightInhibitor.toggleInhibition()
     }
 
     icon: root.toggled ? "redshift-status-on" : "redshift-status-off"

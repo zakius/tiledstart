@@ -5,7 +5,6 @@
 
 import QtQuick
 import org.kde.kirigami as Kirigami
-import org.kde.plasma.components as PlasmaComponents
 import "../.."
 import "../../.."
 
@@ -51,7 +50,8 @@ Rectangle {
         }
     }
 
-    PlasmaComponents.Label {
+    Text {
+        textFormat: Text.PlainText
         id: textLabel
         text: root.metadata.name
         horizontalAlignment: Qt.AlignHCenter

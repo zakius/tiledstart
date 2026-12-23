@@ -36,7 +36,7 @@ GenericBackground {
         // Only the fallback can take the custom color.
         file: root.metadata.useCustomFront ? "" : root.container.controller.iconPaths[root.icon] || ""
         fallback: root.icon
-        fallbackColor: root.metadata.useCustomFront ? root.metadata.frontColor : Kirigami.Theme.textColor
+        fallbackColor: root.frontColor
 
         MouseArea {
             anchors.fill: parent
@@ -66,13 +66,13 @@ GenericBackground {
             width: slider.width
             height: Kirigami.Units.smallSpacing
             radius: height / 2
-            color: Qt.alpha(Kirigami.Theme.textColor, 0.25)
+            color: Qt.alpha(root.textColor, 0.25)
 
             Rectangle {
                 width: slider.handle.x + slider.handle.width / 2
                 height: parent.height
                 radius: parent.radius
-                color: Kirigami.Theme.highlightColor
+                color: root.highlightColor
             }
         }
         handle: Rectangle {
@@ -81,10 +81,10 @@ GenericBackground {
             implicitWidth: Kirigami.Units.gridUnit
             implicitHeight: Kirigami.Units.gridUnit
             radius: width / 2
-            color: slider.pressed ? Kirigami.Theme.highlightColor : Kirigami.Theme.backgroundColor
+            color: slider.pressed ? root.highlightColor : root.backgroundColor
             border.width: slider.visualFocus ? 2 : 1
-            border.color: slider.hovered || slider.visualFocus ? Kirigami.Theme.highlightColor
-                : Qt.alpha(Kirigami.Theme.textColor, 0.5)
+            border.color: slider.hovered || slider.visualFocus ? root.highlightColor
+                : Qt.alpha(root.textColor, 0.5)
         }
     }
 }

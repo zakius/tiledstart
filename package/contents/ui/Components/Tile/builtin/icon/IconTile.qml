@@ -6,7 +6,6 @@
 
 import QtQuick
 import org.kde.kirigami as Kirigami
-import org.kde.plasma.components as PlasmaComponents
 import "../.."
 import "../../.."
 
@@ -39,51 +38,43 @@ Rectangle {
             container.controller.readIconColors(iconName)
     }
 
-    // Background Image
-    Image {
-        id: backImage
-        anchors.fill: parent
-        visible: root.metadata.useBackgroundImage
-        asynchronous: true
-
-        // An Image loads its source even while hidden.
-        source: root.metadata.useBackgroundImage ? root.metadata.backgroundImage : ""
-        fillMode: [Image.Stretch, Image.PreserveAspectCrop, Image.PreserveAspectFit, Image.Pad][root.metadata.imageMode]
-    }
-
     color: root.metadata.useCustomBack? root.metadata.backColor : root.iconColors?.background ?? "transparent"
 
-    Item {
-        visible: root.metadata.showIcon
-        anchors {
-            left: parent.left
-            right: parent.right
-            top: parent.top
-            bottom: textLabel.visible ? textLabel.top : parent.bottom
-        }
-        // Loads off the main thread, before the menu first opens; Kirigami.Icon
-        // would load on the first open, during layout.
-        AppIcon {
-            anchors.centerIn: parent
-            // Small, medium and large, as a share of the free area's shorter side.
-            size: Math.round(Math.min(parent.width, parent.height) * [0.4, 0.6, 0.85][root.metadata.iconSize])
-            file: root.container.controller.iconPaths[root.metadata.icon] || ""
-            fallback: root.metadata.icon
-        }
-
+    // Made by the grid only for the tiles that have one.
+    readonly property bool hasBackgroundImage: metadata.useBackgroundImage
+    onHasBackgroundImageChanged: {
+        if (!hasBackgroundImage || root.children.length > 2)
+            return
+        container.controller.backgroundImage.createObject(root, { tile: root })
+        icon.z = name.z = 1
     }
 
-    PlasmaComponents.Label {
-        id: textLabel
+    // Loads off the main thread, before the menu first opens; Kirigami.Icon
+    // would load on the first open, during layout.
+    AppIcon {
+        id: icon
+        // The space above the name.
+        readonly property real freeHeight: name.visible ? name.y : root.height
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: Math.round((freeHeight - size) / 2)
+        visible: root.metadata.showIcon
+        // Small, medium and large, as a share of the free area's shorter side.
+        size: Math.round(Math.min(root.width, freeHeight) * [0.4, 0.6, 0.85][root.metadata.iconSize])
+        file: root.container.controller.iconPaths[root.metadata.icon] || ""
+        fallback: root.metadata.icon
+    }
+
+    // Text, not PlasmaComponents.Label, which attaches a theme object to
+    // each tile.
+    Text {
+        id: name
         text: root.metadata.name
+        textFormat: Text.PlainText
         horizontalAlignment: [Qt.AlignLeft, Qt.AlignHCenter, Qt.AlignRight][root.metadata.alignment]
         visible: root.metadata.showLabel && root.container.model.tileHeight > 1
-        anchors {
-            left: parent.left
-            right: parent.right
-            bottom: parent.bottom
-            margins: Kirigami.Units.smallSpacing
-        }
+        x: root.anchors.margins
+        y: root.height - height - x
+        width: root.width - 2 * x
         elide: Qt.ElideRight
 
         color: root.metadata.useCustomFront? root.metadata.frontColor : root.iconColors?.foreground ?? "white"

@@ -4,7 +4,6 @@
  */
 import QtQuick
 import org.kde.kirigami as Kirigami
-import org.kde.plasma.components as PlasmaComponents
 import "../.."
 
 GenericBackground {
@@ -22,7 +21,7 @@ GenericBackground {
         visible: root.toggled
         anchors.fill: parent
         radius: parent.radius
-        color: Kirigami.Theme.highlightColor
+        color: root.highlightColor
         opacity: 0.3
     }
 
@@ -40,12 +39,13 @@ GenericBackground {
             // Only the fallback can take the custom color.
             file: root.metadata.useCustomFront ? "" : root.container.controller.iconPaths[root.icon] || ""
             fallback: root.icon
-            fallbackColor: root.metadata.useCustomFront ? root.metadata.frontColor : Kirigami.Theme.textColor
+            fallbackColor: root.frontColor
         }
     }
 
-    PlasmaComponents.Label {
+    Text {
         id: label
+        color: root.textColor
         visible: root.metadata.width > 1 && root.metadata.height > 1 && root.metadata.showLabel
         anchors {
             left: parent.left

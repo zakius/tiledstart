@@ -444,6 +444,19 @@ Item {
         }
     }
 
+    // The picture behind a launcher tile's icon and name.
+    readonly property Component backgroundImage: Component {
+        Image {
+            required property var tile
+            anchors.fill: parent
+            visible: tile.hasBackgroundImage
+            asynchronous: true
+            // An Image loads its source even while hidden.
+            source: tile.hasBackgroundImage ? tile.metadata.backgroundImage : ""
+            fillMode: [Image.Stretch, Image.PreserveAspectCrop, Image.PreserveAspectFit, Image.Pad][tile.metadata.imageMode]
+        }
+    }
+
     function revealTile(index) {
         root.showGrid()
         addedTile = tileRepeater.itemAt(index)

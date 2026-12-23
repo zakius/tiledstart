@@ -27,9 +27,10 @@ Image {
     // Made only when needed: even with no source, a Kirigami.Icon runs an
     // icon lookup in every layout pass, which made the first open stall.
     Loader {
-        anchors.fill: parent
         active: root.file === ""
         sourceComponent: Kirigami.Icon {
+            width: root.size
+            height: root.size
             source: root.fallback
             color: root.fallbackColor
         }

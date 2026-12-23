@@ -16,5 +16,12 @@ Rectangle {
     required property var metadata
     required property Tile container
 
-    color: root.metadata.useCustomBack? root.metadata.backColor : Kirigami.Theme.backgroundColor
+    // For the items inside: each one that reads the theme itself attaches a
+    // theme object of its own.
+    readonly property color textColor: Kirigami.Theme.textColor
+    readonly property color highlightColor: Kirigami.Theme.highlightColor
+    readonly property color backgroundColor: Kirigami.Theme.backgroundColor
+    readonly property color frontColor: metadata.useCustomFront ? metadata.frontColor : textColor
+
+    color: root.metadata.useCustomBack? root.metadata.backColor : backgroundColor
 }

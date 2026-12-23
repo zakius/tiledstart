@@ -10,7 +10,6 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Templates as T
 import org.kde.kirigami as Kirigami
-import org.kde.plasma.components as PlasmaComponents
 import ".."
 import "../../.."
 
@@ -21,11 +20,6 @@ GenericBackground {
     SourceMultimedia {
         id: player
     }
-
-    property color defaultBack: root.metadata.useCustomBack? root.metadata.backColor : Kirigami.Theme.backgroundColor
-    property color defaultFront: root.metadata.useCustomFront? root.metadata.frontColor : Kirigami.Theme.textColor
-
-    color: defaultBack
 
     // The cover to show. It follows the player only while the menu is open,
     // so tracks that play meanwhile don't decode theirs.
@@ -53,7 +47,7 @@ GenericBackground {
         // In the background color, so that the text stays readable on it.
         Rectangle {
             anchors.fill: parent
-            color: Qt.alpha(root.defaultBack, 0.75)
+            color: Qt.alpha(root.color, 0.75)
         }
     }
 
@@ -79,7 +73,7 @@ GenericBackground {
             size: Math.max(1, Math.min(Kirigami.Units.iconSizes.medium, cover.height))
             file: root.metadata.useCustomFront ? "" : root.container.controller.iconPaths[fallback] || ""
             fallback: "emblem-music-symbolic"
-            fallbackColor: root.defaultFront
+            fallbackColor: root.frontColor
         }
     }
 
@@ -93,10 +87,10 @@ GenericBackground {
         hoverEnabled: true
         Accessible.name: text
         background: Rectangle {
-            color: button.down ? Qt.alpha(Kirigami.Theme.highlightColor, 0.3)
-                : button.hovered ? Qt.alpha(Kirigami.Theme.highlightColor, 0.15) : "transparent"
+            color: button.down ? Qt.alpha(root.highlightColor, 0.3)
+                : button.hovered ? Qt.alpha(root.highlightColor, 0.15) : "transparent"
             border.width: button.hovered || button.visualFocus ? 1 : 0
-            border.color: Kirigami.Theme.highlightColor
+            border.color: root.highlightColor
         }
         contentItem: Item {
             AppIcon {
@@ -116,13 +110,17 @@ GenericBackground {
             right: buttons.left
             margins: Kirigami.Units.mediumSpacing
         }
-        PlasmaComponents.Label {
+        Text {
+            textFormat: Text.PlainText
+            color: root.textColor
             text: player.trackName || "No Media Playing"
             Layout.fillWidth: true
             font.weight: Font.Bold
             elide: Qt.ElideRight
         }
-        PlasmaComponents.Label {
+        Text {
+            textFormat: Text.PlainText
+            color: root.textColor
             visible: player.albumName !== "" || player.artistName !== ""
             text: player.albumName + " | " + player.artistName
             Layout.fillWidth: true
